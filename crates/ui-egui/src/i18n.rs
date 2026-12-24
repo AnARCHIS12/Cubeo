@@ -15,6 +15,7 @@ pub(crate) enum Lang {
 impl Lang {
     pub(crate) const ALL: [Self; 4] = [Self::En, Self::Fr, Self::Es, Self::Eo];
 
+    #[cfg(test)]
     pub(crate) fn code(self) -> &'static str {
         match self {
             Self::En => "en",
@@ -98,32 +99,41 @@ fn tr_for(lang: Lang, en: &'static str, fr: &'static str, es: &'static str, eo: 
 
 /// Modal window titles.
 pub(crate) fn modal_title(key: &str) -> &'static str {
+    modal_title_for(current(), key)
+}
+
+fn modal_title_for(lang: Lang, key: &str) -> &'static str {
     match key {
-        "machine_tools" => tr("Machine tools", "Outils de machine", "Herramientas de máquina", "Maŝiniloj"),
-        "media_library" => tr("Media library", "Bibliothèque de médias", "Biblioteca de medios", "Medibiblioteko"),
-        "download_iso" => tr("Download ISO", "Télécharger une ISO", "Descargar ISO", "Elŝuti ISO"),
-        "preferences" => tr("Preferences", "Préférences", "Preferencias", "Agordoj"),
-        "support_bundle" => tr("Support bundle", "Dossier de diagnostic", "Paquete de soporte", "Subtena pakaĵo"),
+        "machine_tools" => tr_for(lang, "Machine tools", "Outils de machine", "Herramientas de máquina", "Maŝiniloj"),
+        "media_library" => tr_for(lang, "Media library", "Bibliothèque de médias", "Biblioteca de medios", "Medibiblioteko"),
+        "download_iso" => tr_for(lang, "Download ISO", "Télécharger une ISO", "Descargar ISO", "Elŝuti ISO"),
+        "preferences" => tr_for(lang, "Preferences", "Préférences", "Preferencias", "Agordoj"),
+        "support_bundle" => tr_for(lang, "Support bundle", "Dossier de diagnostic", "Paquete de soporte", "Subtena pakaĵo"),
         "keyboard_shortcuts" => {
-            tr("Keyboard shortcuts", "Raccourcis clavier", "Atajos de teclado", "Klavar-kombinoj")
+            tr_for(lang, "Keyboard shortcuts", "Raccourcis clavier", "Atajos de teclado", "Klavar-kombinoj")
         }
         "third_party" => {
-            tr("Third-party software", "Logiciels tiers", "Software de terceros", "Triaparta programaro")
+            tr_for(lang, "Third-party software", "Logiciels tiers", "Software de terceros", "Triaparta programaro")
         }
-        "about_nightly" => tr("About Cubeo Nightly", "À propos de Cubeo Nightly", "Acerca de Cubeo Nightly", "Pri Cubeo Nightly"),
-        "about" => tr("About Cubeo", "À propos de Cubeo", "Acerca de Cubeo", "Pri Cubeo"),
-        "add_existing" => tr(
+        "about_nightly" => {
+            tr_for(lang, "About Cubeo Nightly", "À propos de Cubeo Nightly", "Acerca de Cubeo Nightly", "Pri Cubeo Nightly")
+        }
+        "about" => tr_for(lang, "About Cubeo", "À propos de Cubeo", "Acerca de Cubeo", "Pri Cubeo"),
+        "add_existing" => tr_for(
+            lang,
             "Add existing machine",
             "Ajouter une machine existante",
             "Añadir máquina existente",
             "Aldoni ekzistantan maŝinon",
         ),
         "import_appliance" => {
-            tr("Import appliance", "Importer une appliance", "Importar dispositivo", "Importi aparaton")
+            tr_for(lang, "Import appliance", "Importer une appliance", "Importar dispositivo", "Importi aparaton")
         }
-        "new_vm" => tr("New virtual machine", "Nouvelle machine virtuelle", "Nueva máquina virtual", "Nova virtuala maŝino"),
+        "new_vm" => {
+            tr_for(lang, "New virtual machine", "Nouvelle machine virtuelle", "Nueva máquina virtual", "Nova virtuala maŝino")
+        }
         "machine_settings" => {
-            tr("Machine settings", "Configuration de la machine", "Configuración de la máquina", "Maŝinaj agordoj")
+            tr_for(lang, "Machine settings", "Configuration de la machine", "Configuración de la máquina", "Maŝinaj agordoj")
         }
         _ => "Cubeo",
     }
@@ -131,27 +141,35 @@ pub(crate) fn modal_title(key: &str) -> &'static str {
 
 /// Wizard step labels for New virtual machine.
 pub(crate) fn wizard_step(index: usize) -> &'static str {
+    wizard_step_for(current(), index)
+}
+
+fn wizard_step_for(lang: Lang, index: usize) -> &'static str {
     match index {
-        0 => tr("1. Name & OS", "1. Nom et OS", "1. Nombre y SO", "1. Nomo kaj OS"),
-        1 => tr("2. Hardware", "2. Matériel", "2. Hardware", "2. Aparataro"),
-        2 => tr("3. Storage & Network", "3. Stockage et réseau", "3. Almacenamiento y red", "3. Konservejo kaj reto"),
-        _ => tr("4. Summary", "4. Résumé", "4. Resumen", "4. Resumo"),
+        0 => tr_for(lang, "1. Name & OS", "1. Nom et OS", "1. Nombre y SO", "1. Nomo kaj OS"),
+        1 => tr_for(lang, "2. Hardware", "2. Matériel", "2. Hardware", "2. Aparataro"),
+        2 => tr_for(lang, "3. Storage & Network", "3. Stockage et réseau", "3. Almacenamiento y red", "3. Konservejo kaj reto"),
+        _ => tr_for(lang, "4. Summary", "4. Résumé", "4. Resumen", "4. Resumo"),
     }
 }
 
 /// Settings category labels.
 pub(crate) fn settings_category(id: &str) -> &'static str {
+    settings_category_for(current(), id)
+}
+
+fn settings_category_for(lang: Lang, id: &str) -> &'static str {
     match id {
-        "general" => tr("General", "Général", "General", "Ĝenerala"),
-        "system" => tr("System", "Système", "Sistema", "Sistemo"),
-        "display" => tr("Display", "Affichage", "Pantalla", "Ekrano"),
-        "storage" => tr("Storage", "Stockage", "Almacenamiento", "Konservejo"),
-        "sound" => tr("Sound", "Audio", "Sonido", "Sono"),
-        "network" => tr("Network", "Réseau", "Red", "Reto"),
-        "ports" => tr("Serial port", "Port série", "Puerto serie", "Seria pordo"),
-        "devices" => tr("Devices", "Périphériques", "Dispositivos", "Aparatoj"),
-        "shares" => tr("Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
-        "security" => tr("Security", "Sécurité", "Seguridad", "Sekureco"),
+        "general" => tr_for(lang, "General", "Général", "General", "Ĝenerala"),
+        "system" => tr_for(lang, "System", "Système", "Sistema", "Sistemo"),
+        "display" => tr_for(lang, "Display", "Affichage", "Pantalla", "Ekrano"),
+        "storage" => tr_for(lang, "Storage", "Stockage", "Almacenamiento", "Konservejo"),
+        "sound" => tr_for(lang, "Sound", "Audio", "Sonido", "Sono"),
+        "network" => tr_for(lang, "Network", "Réseau", "Red", "Reto"),
+        "ports" => tr_for(lang, "Serial port", "Port série", "Puerto serie", "Seria pordo"),
+        "devices" => tr_for(lang, "Devices", "Périphériques", "Dispositivos", "Aparatoj"),
+        "shares" => tr_for(lang, "Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
+        "security" => tr_for(lang, "Security", "Sécurité", "Seguridad", "Sekureco"),
         _ => "",
     }
 }
@@ -191,15 +209,14 @@ mod tests {
         ];
         for lang in Lang::ALL {
             assert!(!lang.code().is_empty() && !lang.label().is_empty());
-            set(lang);
             for k in keys {
-                assert!(!modal_title(k).is_empty(), "{lang:?} missing {k}");
+                assert!(!modal_title_for(lang, k).is_empty(), "{lang:?} missing {k}");
             }
             for i in 0..4 {
-                assert!(!wizard_step(i).is_empty(), "{lang:?} missing step {i}");
+                assert!(!wizard_step_for(lang, i).is_empty(), "{lang:?} missing step {i}");
             }
             for c in cats {
-                assert!(!settings_category(c).is_empty(), "{lang:?} missing cat {c}");
+                assert!(!settings_category_for(lang, c).is_empty(), "{lang:?} missing cat {c}");
             }
         }
         assert_eq!(tr_for(Lang::Fr, "Back", "Retour", "Atrás", "Reen"), "Retour");

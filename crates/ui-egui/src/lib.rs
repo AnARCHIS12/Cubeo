@@ -466,10 +466,13 @@ impl Desktop {
 
     fn library(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            Text::new("Machines").role(TypeRole::Title).show(ui);
+            Text::new(i18n::tr("Machines", "Machines", "Máquinas", "Maŝinoj")).role(TypeRole::Title).show(ui);
             Badge::count(self.manager.machines().len() as u32).show(ui);
-            let button =
-                Button::new("Sort").icon(IconId::new("sort")).popup(PopupKind::Menu).variant(Variant::GHOST).show(ui);
+            let button = Button::new(i18n::tr("Sort", "Trier", "Ordenar", "Ordigi"))
+                .icon(IconId::new("sort"))
+                .popup(PopupKind::Menu)
+                .variant(Variant::GHOST)
+                .show(ui);
             Menu::new("Sort machines").opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
                 for &order in Sort::ALL {
                     if MenuItem::new(order.label()).radio_mark(self.sort == order).show(ui).ran {
@@ -480,8 +483,11 @@ impl Desktop {
         });
         ui.add_space(10.);
         ui.allocate_ui(egui::vec2(ui.available_width(), 32.), |ui| {
-            TextField::search("Search machines", Bind::bound(&mut self.filter))
-                .placeholder("Search machines")
+            TextField::search(
+                i18n::tr("Search machines", "Rechercher des machines", "Buscar máquinas", "Serĉi maŝinojn"),
+                Bind::bound(&mut self.filter),
+            )
+            .placeholder(i18n::tr("Search machines", "Rechercher des machines", "Buscar máquinas", "Serĉi maŝinojn"))
                 .sizing(Sizing::Fill)
                 .show(ui);
         });
@@ -497,7 +503,12 @@ impl Desktop {
             caption(
                 ui,
                 if self.manager.machines().is_empty() {
-                    "Your machines will appear here."
+                    i18n::tr(
+                        "Your machines will appear here.",
+                        "Vos machines apparaîtront ici.",
+                        "Tus máquinas aparecerán aquí.",
+                        "Viaj maŝinoj aperos ĉi tie.",
+                    )
                 } else {
                     "No matching machines"
                 },
@@ -1107,13 +1118,23 @@ impl Desktop {
             caption(ui, &engines);
             ui.add_space(gaps(ui).inline);
             ui.horizontal_wrapped(|ui| {
-                if action(ui, "Back", "arrow_left_fixed", Variant::GHOST) {
+                if action(ui, i18n::tr("Back", "Retour", "Atrás", "Reen"), "arrow_left_fixed", Variant::GHOST) {
                     self.about = false;
                 }
-                if action(ui, "Keyboard shortcuts", "keyboard", Variant::SECONDARY) {
+                if action(
+                    ui,
+                    i18n::tr("Keyboard shortcuts", "Raccourcis clavier", "Atajos de teclado", "Klavar-kombinoj"),
+                    "keyboard",
+                    Variant::SECONDARY,
+                ) {
                     self.shortcuts = true;
                 }
-                if action(ui, "Third-party software", "info", Variant::SECONDARY) {
+                if action(
+                    ui,
+                    i18n::tr("Third-party software", "Logiciels tiers", "Software de terceros", "Triaparta programaro"),
+                    "info",
+                    Variant::SECONDARY,
+                ) {
                     self.notices = Some((boxcraft_engine::third_party::third_party(), None));
                 }
             });

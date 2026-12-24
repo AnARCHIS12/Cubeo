@@ -827,23 +827,47 @@ impl Editor {
             ui.add_space(super::gaps(ui).stack);
         }
         ui.horizontal_wrapped(|ui| {
-            if new && self.setup_step > 0 && action(ui, "Back", "arrow_left_fixed", Variant::SECONDARY) {
+            if new
+                && self.setup_step > 0
+                && action(ui, super::i18n::tr("Back", "Retour", "Atrás", "Reen"), "arrow_left_fixed", Variant::SECONDARY)
+            {
                 self.setup_step -= 1;
             }
-            if new && self.setup_step < 3 && action(ui, "Next", "arrow_right", Variant::PRIMARY) {
+            if new
+                && self.setup_step < 3
+                && action(ui, super::i18n::tr("Next", "Suivant", "Siguiente", "Sekva"), "arrow_right", Variant::PRIMARY)
+            {
                 self.setup_step += 1;
             }
             let start = matches!(boot, Ok(BootOffer::Live | BootOffer::LiveAndInstall));
             let install = matches!(boot, Ok(BootOffer::LiveAndInstall | BootOffer::Install));
             let ready = !new || self.setup_step == 3;
-            if ready && install && action(ui, "Create and Install…", "drive", Variant::PRIMARY) {
+            if ready
+                && install
+                && action(
+                    ui,
+                    super::i18n::tr(
+                        "Create and Install…",
+                        "Créer et installer…",
+                        "Crear e instalar…",
+                        "Krei kaj instali…",
+                    ),
+                    "drive",
+                    Variant::PRIMARY,
+                )
+            {
                 event = Some(Event::Save(Some(AfterSave::ReviewInstall)));
             }
             if ready
                 && start
                 && action(
                     ui,
-                    "Create and Preview",
+                    super::i18n::tr(
+                        "Create and Preview",
+                        "Créer et aperçu",
+                        "Crear y vista previa",
+                        "Krei kaj antaŭrigardi",
+                    ),
                     "play_filled",
                     if install { Variant::SECONDARY } else { Variant::PRIMARY },
                 )
@@ -854,11 +878,11 @@ impl Editor {
                 && action(
                     ui,
                     if start {
-                        "Create only"
+                        super::i18n::tr("Create only", "Créer seulement", "Solo crear", "Nur krei")
                     } else if new {
-                        "Create machine"
+                        super::i18n::tr("Create machine", "Créer la machine", "Crear máquina", "Krei maŝinon")
                     } else {
-                        "Save changes"
+                        super::i18n::tr("Save changes", "Enregistrer", "Guardar cambios", "Konservi")
                     },
                     "save",
                     if start { Variant::SECONDARY } else { Variant::PRIMARY },

@@ -1077,12 +1077,20 @@ impl Desktop {
         ui.horizontal_wrapped(|ui| {
             ui.add_space(7.);
             for (name, cmd, enabled) in [
-                ("New", New, available),
-                ("Add", AddExisting, available),
-                ("Settings", Settings, idle),
-                ("Export", Export, state.machine_items().iter().any(|item| item.2 == Export && item.3)),
-                ("Remove", Remove, state.machine_items().iter().any(|item| item.2 == Remove && item.3)),
-                ("Download ISO", Download, available),
+                (crate::i18n::tr("New", "Nouvelle", "Nueva", "Nova"), New, available),
+                (crate::i18n::tr("Add", "Ajouter", "Añadir", "Aldoni"), AddExisting, available),
+                (crate::i18n::tr("Settings", "Configuration", "Configuración", "Agordoj"), Settings, idle),
+                (
+                    crate::i18n::tr("Export", "Exporter", "Exportar", "Eksporti"),
+                    Export,
+                    state.machine_items().iter().any(|item| item.2 == Export && item.3),
+                ),
+                (
+                    crate::i18n::tr("Remove", "Supprimer", "Eliminar", "Forigi"),
+                    Remove,
+                    state.machine_items().iter().any(|item| item.2 == Remove && item.3),
+                ),
+                (crate::i18n::tr("Download ISO", "Télécharger ISO", "Descargar ISO", "Elŝuti ISO"), Download, available),
             ] {
                 // A control that is off says why when pointed at.
                 let why = state.unavailable(cmd).filter(|_| !enabled);
@@ -2188,7 +2196,7 @@ fn native_layout(
         )
         .role(MenuRole::App),
         Menu::new(
-            "File",
+            crate::i18n::tr("File", "Fichier", "Archivo", "Dosiero"),
             vec![
                 file("boxcraft.new", "New Machine…", Command::New),
                 file("boxcraft.download", "Download ISO…", Command::Download),
@@ -2202,7 +2210,7 @@ fn native_layout(
         )
         .role(MenuRole::File),
         Menu::new(
-            "Help",
+            crate::i18n::tr("Help", "Aide", "Ayuda", "Helpo"),
             vec![
                 item("boxcraft.help", "Keyboard Shortcuts"),
                 item("boxcraft.updates", "Check for Updates…"),
@@ -2237,7 +2245,7 @@ fn native_layout(
                 if *title == "View" { menu.role(MenuRole::View) } else { menu }
             })
             .collect(),
-        None => vec![Menu::new("Machine", {
+        None => vec![Menu::new(crate::i18n::tr("Machine", "Machine", "Máquina", "Maŝino"), {
             let mut nodes = Vec::new();
             let mut last = None;
             for (id, label, command, enabled) in state.machine_items() {
