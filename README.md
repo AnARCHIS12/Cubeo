@@ -16,7 +16,7 @@ English · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es
 You need Rust 1.95 or newer, Git, QEMU and access to `/dev/kvm`.
 
 ```sh
-git clone https://github.com/AnARCHIS12/boxcraft.git cubeo && cd cubeo && cargo run --release --locked
+git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --release --locked
 ```
 
 ## What it does

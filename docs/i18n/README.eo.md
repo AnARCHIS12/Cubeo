@@ -16,7 +16,7 @@ Cubeo estas simpla programo por krei kaj ruli virtualajn maŝinojn.
 Necesas Rust 1.95 aŭ pli nova, Git, QEMU kaj aliro al `/dev/kvm`.
 
 ```sh
-git clone https://github.com/AnARCHIS12/boxcraft.git cubeo && cd cubeo && cargo run --release --locked
+git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --release --locked
 ```
 
 ## Kion ĝi faras

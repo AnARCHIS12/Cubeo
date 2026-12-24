@@ -8,7 +8,7 @@ use egui::Ui;
 
 /// BoxCraft as its releases and installers know it.
 pub const UPDATE_APP: craft_update::App =
-    craft_update::App::new("boxcraft", "Cubeo", "Virtual machines on your own hypervisor", "AnARCHIS12/boxcraft");
+    craft_update::App::new("boxcraft", "Cubeo", "Virtual machines on your own hypervisor", "AnARCHIS12/Cubeo");
 
 /// The version this build reports to the check.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
