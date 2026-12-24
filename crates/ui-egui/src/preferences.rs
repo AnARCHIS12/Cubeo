@@ -306,6 +306,17 @@ impl Desktop {
             "For every machine and library you use on this computer. A machine's own choices are in its Settings. A change is saved as you make it.",
         );
         ui.add_space(gaps(ui).item);
+        ui.horizontal_wrapped(|ui| {
+            Text::new(super::i18n::tr("Language", "Langue", "Idioma", "Lingvo")).show(ui);
+            let active = super::i18n::current();
+            for lang in super::i18n::Lang::ALL {
+                let variant = if active == lang { Variant::PRIMARY } else { Variant::SECONDARY };
+                if Button::new(lang.label()).variant(variant).show(ui).clicked() {
+                    super::i18n::set(lang);
+                }
+            }
+        });
+        ui.add_space(gaps(ui).inline);
         for note in self.preferences.store.notes() {
             Notice::new(Tone::Warn, note.clone()).show(ui);
         }

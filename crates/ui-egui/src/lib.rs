@@ -15,6 +15,7 @@ mod fonts;
 mod guest_icons;
 mod guest_tools;
 mod guests;
+mod i18n;
 mod install;
 mod macos;
 mod manager;
@@ -978,27 +979,35 @@ impl Desktop {
 
     fn overlay_title(&self) -> Option<&'static str> {
         if self.page.is_some() || self.job.is_some() {
-            Some("Machine tools")
+            Some(i18n::modal_title("machine_tools"))
         } else if self.files.is_some() {
-            Some("Media library")
+            Some(i18n::modal_title("media_library"))
         } else if self.catalog.is_some() {
-            Some("Download ISO")
+            Some(i18n::modal_title("download_iso"))
         } else if self.preferences.open {
-            Some("Preferences")
+            Some(i18n::modal_title("preferences"))
         } else if self.about && self.support.is_some() {
-            Some("Support bundle")
+            Some(i18n::modal_title("support_bundle"))
         } else if self.about && self.shortcuts {
-            Some("Keyboard shortcuts")
+            Some(i18n::modal_title("keyboard_shortcuts"))
         } else if self.about && self.notices.is_some() {
-            Some("Third-party software")
+            Some(i18n::modal_title("third_party"))
         } else if self.about {
-            if self.nightly.is_some() { Some("About Cubeo Nightly") } else { Some("About Cubeo") }
+            if self.nightly.is_some() {
+                Some(i18n::modal_title("about_nightly"))
+            } else {
+                Some(i18n::modal_title("about"))
+            }
         } else if self.existing.is_some() {
-            Some("Add existing machine")
+            Some(i18n::modal_title("add_existing"))
         } else if self.preview.is_some() {
-            Some("Import appliance")
+            Some(i18n::modal_title("import_appliance"))
         } else if let Some(editor) = &self.editor {
-            if editor.id.is_none() { Some("New virtual machine") } else { Some("Machine settings") }
+            if editor.id.is_none() {
+                Some(i18n::modal_title("new_vm"))
+            } else {
+                Some(i18n::modal_title("machine_settings"))
+            }
         } else {
             None
         }

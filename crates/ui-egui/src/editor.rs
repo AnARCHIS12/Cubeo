@@ -78,16 +78,16 @@ impl Category {
 
     fn label(self) -> &'static str {
         match self {
-            Self::General => "General",
-            Self::System => "System",
-            Self::Display => "Display",
-            Self::Storage => "Storage",
-            Self::Sound => "Sound",
-            Self::Network => "Network",
-            Self::Ports => "Serial port",
-            Self::Devices => "Devices",
-            Self::Shares => "Shared folders",
-            Self::Security => "Security",
+            Self::General => super::i18n::settings_category("general"),
+            Self::System => super::i18n::settings_category("system"),
+            Self::Display => super::i18n::settings_category("display"),
+            Self::Storage => super::i18n::settings_category("storage"),
+            Self::Sound => super::i18n::settings_category("sound"),
+            Self::Network => super::i18n::settings_category("network"),
+            Self::Ports => super::i18n::settings_category("ports"),
+            Self::Devices => super::i18n::settings_category("devices"),
+            Self::Shares => super::i18n::settings_category("shares"),
+            Self::Security => super::i18n::settings_category("security"),
         }
     }
 
@@ -893,8 +893,7 @@ impl Editor {
                 }
             }
         }
-        const STEPS: [&str; 4] = ["1. Name & OS", "2. Hardware", "3. Storage & Network", "4. Summary"];
-        heading(ui, "New virtual machine");
+        heading(ui, super::i18n::modal_title("new_vm"));
         caption(
             ui,
             if super::APPLE_MANAGED_HOST {
@@ -905,9 +904,9 @@ impl Editor {
         );
         ui.add_space(10.);
         ui.horizontal_wrapped(|ui| {
-            for (idx, label) in STEPS.iter().enumerate() {
+            for idx in 0..4 {
                 let variant = if self.setup_step == idx { Variant::PRIMARY } else { Variant::SECONDARY };
-                if Button::new(*label).variant(variant).show(ui).clicked() {
+                if Button::new(super::i18n::wizard_step(idx)).variant(variant).show(ui).clicked() {
                     self.setup_step = idx;
                 }
             }

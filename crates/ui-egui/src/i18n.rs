@@ -1,0 +1,209 @@
+//! Lightweight UI localization for Cubeo (English, French, Spanish, Esperanto).
+//! Uses the system locale when no explicit choice is active.
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// Supported interface languages.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Lang {
+    #[default]
+    En = 0,
+    Fr = 1,
+    Es = 2,
+    Eo = 3,
+}
+
+impl Lang {
+    pub(crate) const ALL: [Self; 4] = [Self::En, Self::Fr, Self::Es, Self::Eo];
+
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Fr => "fr",
+            Self::Es => "es",
+            Self::Eo => "eo",
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::En => "English",
+            Self::Fr => "Français",
+            Self::Es => "Español",
+            Self::Eo => "Esperanto",
+        }
+    }
+
+    pub(crate) fn from_locale(tag: &str) -> Self {
+        let lower = tag.trim().to_ascii_lowercase();
+        let prefix = lower.split(['-', '_', '.']).next().unwrap_or("");
+        match prefix {
+            "fr" => Self::Fr,
+            "es" => Self::Es,
+            "eo" => Self::Eo,
+            _ => Self::En,
+        }
+    }
+
+    fn from_u8(value: u8) -> Self {
+        match value {
+            1 => Self::Fr,
+            2 => Self::Es,
+            3 => Self::Eo,
+            _ => Self::En,
+        }
+    }
+}
+
+/// Active language stored globally for immediate switching without threading state everywhere.
+static CURRENT: AtomicU8 = AtomicU8::new(u8::MAX);
+
+pub(crate) fn current() -> Lang {
+    let raw = CURRENT.load(Ordering::Relaxed);
+    if raw != u8::MAX {
+        return Lang::from_u8(raw);
+    }
+    let detected = detect_system();
+    CURRENT.store(detected as u8, Ordering::Relaxed);
+    detected
+}
+
+pub(crate) fn set(lang: Lang) {
+    CURRENT.store(lang as u8, Ordering::Relaxed);
+}
+
+fn detect_system() -> Lang {
+    for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(val) = std::env::var(var)
+            && !val.trim().is_empty()
+        {
+            return Lang::from_locale(&val);
+        }
+    }
+    Lang::En
+}
+
+/// Pick the localized string for the active language.
+pub(crate) fn tr(en: &'static str, fr: &'static str, es: &'static str, eo: &'static str) -> &'static str {
+    tr_for(current(), en, fr, es, eo)
+}
+
+fn tr_for(lang: Lang, en: &'static str, fr: &'static str, es: &'static str, eo: &'static str) -> &'static str {
+    match lang {
+        Lang::En => en,
+        Lang::Fr => fr,
+        Lang::Es => es,
+        Lang::Eo => eo,
+    }
+}
+
+/// Modal window titles.
+pub(crate) fn modal_title(key: &str) -> &'static str {
+    match key {
+        "machine_tools" => tr("Machine tools", "Outils de machine", "Herramientas de máquina", "Maŝiniloj"),
+        "media_library" => tr("Media library", "Bibliothèque de médias", "Biblioteca de medios", "Medibiblioteko"),
+        "download_iso" => tr("Download ISO", "Télécharger une ISO", "Descargar ISO", "Elŝuti ISO"),
+        "preferences" => tr("Preferences", "Préférences", "Preferencias", "Agordoj"),
+        "support_bundle" => tr("Support bundle", "Dossier de diagnostic", "Paquete de soporte", "Subtena pakaĵo"),
+        "keyboard_shortcuts" => {
+            tr("Keyboard shortcuts", "Raccourcis clavier", "Atajos de teclado", "Klavar-kombinoj")
+        }
+        "third_party" => {
+            tr("Third-party software", "Logiciels tiers", "Software de terceros", "Triaparta programaro")
+        }
+        "about_nightly" => tr("About Cubeo Nightly", "À propos de Cubeo Nightly", "Acerca de Cubeo Nightly", "Pri Cubeo Nightly"),
+        "about" => tr("About Cubeo", "À propos de Cubeo", "Acerca de Cubeo", "Pri Cubeo"),
+        "add_existing" => tr(
+            "Add existing machine",
+            "Ajouter une machine existante",
+            "Añadir máquina existente",
+            "Aldoni ekzistantan maŝinon",
+        ),
+        "import_appliance" => {
+            tr("Import appliance", "Importer une appliance", "Importar dispositivo", "Importi aparaton")
+        }
+        "new_vm" => tr("New virtual machine", "Nouvelle machine virtuelle", "Nueva máquina virtual", "Nova virtuala maŝino"),
+        "machine_settings" => {
+            tr("Machine settings", "Configuration de la machine", "Configuración de la máquina", "Maŝinaj agordoj")
+        }
+        _ => "Cubeo",
+    }
+}
+
+/// Wizard step labels for New virtual machine.
+pub(crate) fn wizard_step(index: usize) -> &'static str {
+    match index {
+        0 => tr("1. Name & OS", "1. Nom et OS", "1. Nombre y SO", "1. Nomo kaj OS"),
+        1 => tr("2. Hardware", "2. Matériel", "2. Hardware", "2. Aparataro"),
+        2 => tr("3. Storage & Network", "3. Stockage et réseau", "3. Almacenamiento y red", "3. Konservejo kaj reto"),
+        _ => tr("4. Summary", "4. Résumé", "4. Resumen", "4. Resumo"),
+    }
+}
+
+/// Settings category labels.
+pub(crate) fn settings_category(id: &str) -> &'static str {
+    match id {
+        "general" => tr("General", "Général", "General", "Ĝenerala"),
+        "system" => tr("System", "Système", "Sistema", "Sistemo"),
+        "display" => tr("Display", "Affichage", "Pantalla", "Ekrano"),
+        "storage" => tr("Storage", "Stockage", "Almacenamiento", "Konservejo"),
+        "sound" => tr("Sound", "Audio", "Sonido", "Sono"),
+        "network" => tr("Network", "Réseau", "Red", "Reto"),
+        "ports" => tr("Serial port", "Port série", "Puerto serie", "Seria pordo"),
+        "devices" => tr("Devices", "Périphériques", "Dispositivos", "Aparatoj"),
+        "shares" => tr("Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
+        "security" => tr("Security", "Sécurité", "Seguridad", "Sekureco"),
+        _ => "",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locale_detection_handles_supported_prefixes() {
+        assert_eq!(Lang::from_locale("fr_FR.UTF-8"), Lang::Fr);
+        assert_eq!(Lang::from_locale("es-ES"), Lang::Es);
+        assert_eq!(Lang::from_locale("eo"), Lang::Eo);
+        assert_eq!(Lang::from_locale("de_DE.UTF-8"), Lang::En);
+        assert_eq!(Lang::from_locale(""), Lang::En);
+    }
+
+    #[test]
+    fn every_language_returns_non_empty_labels() {
+        let keys = [
+            "machine_tools",
+            "media_library",
+            "download_iso",
+            "preferences",
+            "support_bundle",
+            "keyboard_shortcuts",
+            "third_party",
+            "about_nightly",
+            "about",
+            "add_existing",
+            "import_appliance",
+            "new_vm",
+            "machine_settings",
+        ];
+        let cats = [
+            "general", "system", "display", "storage", "sound", "network", "ports", "devices", "shares", "security",
+        ];
+        for lang in Lang::ALL {
+            assert!(!lang.code().is_empty() && !lang.label().is_empty());
+            set(lang);
+            for k in keys {
+                assert!(!modal_title(k).is_empty(), "{lang:?} missing {k}");
+            }
+            for i in 0..4 {
+                assert!(!wizard_step(i).is_empty(), "{lang:?} missing step {i}");
+            }
+            for c in cats {
+                assert!(!settings_category(c).is_empty(), "{lang:?} missing cat {c}");
+            }
+        }
+        assert_eq!(tr_for(Lang::Fr, "Back", "Retour", "Atrás", "Reen"), "Retour");
+        assert_eq!(tr_for(Lang::Es, "Next", "Suivant", "Siguiente", "Sekva"), "Siguiente");
+        assert_eq!(tr_for(Lang::Eo, "Summary", "Résumé", "Resumen", "Resumo"), "Resumo");
+    }
+}
