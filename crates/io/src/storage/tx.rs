@@ -245,7 +245,8 @@ fn clean_stray_staging(dir: &Path) -> Result<(), Error> {
         let entry = entry?;
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        if is_staging_entry(name) {
+        // A folder such as `snapshot-vars` is never a leftover.
+        if is_staging_entry(name) || super::folder::interrupted(name) && entry.file_type()?.is_file() {
             let path = entry.path();
             drop(private_file(&path)?);
             fs::remove_file(&path)?;

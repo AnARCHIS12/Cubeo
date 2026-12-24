@@ -48,6 +48,27 @@ fn with_id(name: &str, prefix: &str, suffix: &str) -> bool {
         .is_some()
 }
 
+/// A temporary file a QEMU disk operation writes before renaming it into place, left behind when BoxCraft was
+/// killed: a `tempfile` name (our prefix and six letters or digits) or an atomic write of one of our records.
+pub(super) fn interrupted(name: &str) -> bool {
+    const PREFIXES: [&str; 10] = [
+        "snapshot-",
+        "meta-",
+        "restored-",
+        "tx-journal-",
+        "tx-copy-",
+        "vars-",
+        "spec-",
+        "allocating-",
+        "clone-",
+        "encrypting-",
+    ];
+    let staged = |prefix: &str| {
+        name.strip_prefix(prefix).is_some_and(|rest| rest.len() == 6 && rest.bytes().all(|b| b.is_ascii_alphanumeric()))
+    };
+    PREFIXES.into_iter().any(staged) || name.starts_with(".snapshots.json.") && name.ends_with(".craft_tmp")
+}
+
 /// Whether BoxCraft puts an entry of this name and kind in a machine folder whose disk `engine` runs.
 /// `efi` is a QEMU disk with UEFI firmware, whose variables live beside it.
 pub(super) fn ours(engine: Engine, name: &str, kind: Kind, efi: bool) -> bool {
@@ -89,6 +110,7 @@ pub(super) fn ours(engine: Engine, name: &str, kind: Kind, efi: bool) -> bool {
                             | "tx-save-meta.json"
                     ) || with_id(name, "data-", ".qcow2")
                         || with_id(name, "tx-data-", ".qcow2")
+                        || interrupted(name)
                         || efi
                             && matches!(
                                 name,
@@ -286,6 +308,16 @@ fn remove(folder: &Path, path: &Path, depth: usize, freed: &mut u64) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_left_by_a_killed_snapshot_is_ours_and_a_users_file_is_not() {
+        for name in ["snapshot-6bWjYF", "meta-a1B2c3", "tx-journal-000000", ".snapshots.json.12-0.craft_tmp"] {
+            assert!(ours(Engine::Qemu, name, Kind::File, false), "{name}");
+        }
+        for name in ["snapshot-of-my-disk", "meta-notes.txt", "snapshot-backup.qcow2", ".notes.craft_tmp"] {
+            assert!(!ours(Engine::Qemu, name, Kind::File, false), "{name}");
+        }
+    }
 
     #[test]
     fn each_engine_keeps_only_its_own_names_and_none_of_the_others() {
