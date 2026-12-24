@@ -2144,6 +2144,34 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
         if plan.setup.is_none() && cfg.network_delay_ms > 0 {
             cmd.arg("-object").arg(delay(cfg.network_delay_ms).to_string());
         }
+        if plan.setup.is_none() {
+            for (i, adapter) in cfg.extra_adapters.iter().take(3).enumerate() {
+                if !adapter.enabled || adapter.mode == Network::Disconnected {
+                    continue;
+                }
+                let idx = (i + 1) as u8;
+                let net_id = format!("nat{idx}");
+                let extra_netdev = match adapter.mode {
+                    Network::Internal => internal(plan.dir.parent().unwrap_or(plan.dir)).replace("id=nat0", &format!("id={net_id}")),
+                    Network::Nat => nat(&[], false)?.replace("id=nat0", &format!("id={net_id}")),
+                    Network::HostOnly => nat(&[], true)?.replace("id=nat0", &format!("id={net_id}")),
+                    Network::Bridged => bridged(cfg)?.replace("id=nat0", &format!("id={net_id}")),
+                    Network::Disconnected => continue,
+                };
+                if extra_netdev.starts_with("bridge,") {
+                    uses_bridge_helper = true;
+                }
+                let extra_model = if cfg.architecture.resolved() == Architecture::Aarch64 {
+                    "virtio-net-pci"
+                } else {
+                    adapter.card.device()
+                };
+                cmd.args(["-netdev", &extra_netdev, "-device"]).arg(format!(
+                    "{extra_model},id=nic{idx},netdev={net_id},mac={}",
+                    super::live::mac_for(run.id, idx)
+                ));
+            }
+        }
     } else {
         cmd.args(["-nic", "none"]);
     }

@@ -353,6 +353,7 @@ pub struct Editor {
     guest_agent: Option<bool>,
     rng: bool,
     gpu_partition: bool,
+    extra_adapters: Vec<boxcraft_engine::NetworkAdapter>,
     /// What Hyper-V reports about GPU partitioning, read once when the settings open on Windows.
     gpu_report: Option<boxcraft_engine::gpu_partition::GpuPartitioning>,
 }
@@ -478,6 +479,7 @@ impl Editor {
             guest_agent: config.guest_agent,
             rng: config.rng,
             gpu_partition: config.gpu_partition,
+            extra_adapters: config.extra_adapters.clone(),
             gpu_report: super::HYPERV_MANAGED_HOST.then(boxcraft_engine::gpu_partition::host_report),
             keep_running_on_close: config.keep_running_on_close,
             guest_reset: config.guest_reset,
@@ -712,6 +714,7 @@ impl Editor {
             guest_agent: self.guest_agent.filter(|&on| on != agent_by_default(self.guest.trim())),
             rng: self.rng,
             gpu_partition: self.gpu_partition,
+            extra_adapters: self.extra_adapters.clone(),
         };
         definition.validate().map_err(|invalid| Refused {
             field: boxcraft_engine::rule_setting(&invalid).and_then(Field::of),
@@ -1490,6 +1493,70 @@ impl Editor {
         } else {
             readout(ui, "Saved network", self.network.label());
             caption(ui, "Guests on this host run offline. The saved configuration is unchanged.");
+        }
+        if super::PERSISTENT_HOST {
+            ui.add_space(14.);
+            super::section(
+                ui,
+                super::i18n::tr(
+                    "Additional network adapters",
+                    "Cartes réseau supplémentaires",
+                    "Adaptadores de red adicionales",
+                    "Pliaj retadaptiloj",
+                ),
+            );
+            let mut remove_idx = None;
+            for (i, adapter) in self.extra_adapters.iter_mut().enumerate() {
+                ui.push_id(("extra_nic", i), |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        let label = format!("{} {}", super::i18n::tr("Adapter", "Carte", "Adaptador", "Adaptilo"), i + 2);
+                        Checkbox::new(Bind::bound(&mut adapter.enabled)).label(label).show(ui);
+                        for mode in Network::ALL {
+                            if Button::new(mode.label())
+                                .variant(if adapter.mode == mode { Variant::PRIMARY } else { Variant::SECONDARY })
+                                .selected(adapter.mode == mode)
+                                .enabled(adapter.enabled && network_offered(mode))
+                                .show(ui)
+                                .clicked()
+                            {
+                                adapter.mode = mode;
+                            }
+                        }
+                        if adapter.enabled && adapter.mode != Network::Disconnected {
+                            choices(
+                                ui,
+                                super::i18n::tr("Card", "Carte", "Tarjeta", "Karto"),
+                                &mut adapter.card,
+                                NetworkCard::ALL,
+                                NetworkCard::label,
+                            );
+                        }
+                        if Button::new(super::i18n::tr("Remove", "Supprimer", "Eliminar", "Forigi"))
+                            .variant(Variant::GHOST)
+                            .show(ui)
+                            .clicked()
+                        {
+                            remove_idx = Some(i);
+                        }
+                    });
+                });
+            }
+            if let Some(i) = remove_idx {
+                self.extra_adapters.remove(i);
+            }
+            if self.extra_adapters.len() < 3
+                && Button::new(super::i18n::tr(
+                    "Add network adapter",
+                    "Ajouter une carte réseau",
+                    "Añadir adaptador de red",
+                    "Aldoni retadaptilon",
+                ))
+                .variant(Variant::SECONDARY)
+                .show(ui)
+                .clicked()
+            {
+                self.extra_adapters.push(boxcraft_engine::NetworkAdapter::default());
+            }
         }
         // Only QEMU forwards ports, for the disks it runs on Linux and on a Mac. The line above says so on Windows.
         if super::HYPERV_MANAGED_HOST {

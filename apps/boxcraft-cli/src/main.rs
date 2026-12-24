@@ -986,6 +986,7 @@ impl Options {
             guest_agent: self.guest_agent.or(current.guest_agent),
             rng: self.rng.unwrap_or(current.rng),
             gpu_partition: self.gpu_partition.unwrap_or(current.gpu_partition),
+            extra_adapters: current.extra_adapters.clone(),
         }
     }
 }

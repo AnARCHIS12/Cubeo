@@ -317,8 +317,12 @@ impl LiveSession {
 /// The NAT adapter's address: a locally administered prefix and the last three bytes of the machine ID.
 #[cfg(any(test, target_os = "windows", qemu_host))]
 pub(crate) fn mac(id: boxcraft_model::MachineId) -> String {
+    mac_for(id, 0)
+}
+
+pub(crate) fn mac_for(id: boxcraft_model::MachineId, index: u8) -> String {
     let b = id.as_bytes();
-    format!("52:54:00:{:02x}:{:02x}:{:02x}", b[13], b[14], b[15])
+    format!("52:54:00:{:02x}:{:02x}:{:02x}", b[13], b[14], b[15] ^ index)
 }
 
 #[test]

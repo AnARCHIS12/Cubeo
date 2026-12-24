@@ -107,7 +107,7 @@ pub use boxcraft_io::{Appliance, Declared, inspect};
 use boxcraft_model::Library;
 pub use boxcraft_model::{
     Architecture, BootMenu, Clipboard, Clock, CpuModel, Definition, DiskController, DisplayAdapter, Firmware,
-    GuestReset, Machine, MachineId, Network, NetworkCard, Processor, SecureBoot, Serial, SnapshotHardware, Sort,
+    GuestReset, Machine, MachineId, Network, NetworkAdapter, NetworkCard, Processor, SecureBoot, Serial, SnapshotHardware, Sort,
     agent_by_default, balloon_floor_mib, time_label, utc_label,
 };
 pub use network::SummarizedCapture;

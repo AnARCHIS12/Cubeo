@@ -472,6 +472,28 @@ pub struct Definition {
     /// A partition of this computer's GPU for a Windows guest on a Windows host's Hyper-V. Left out while off.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gpu_partition: bool,
+    /// Additional network adapters (Adapter 2..4). Adapter 1 stays in `network` / `network_card`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_adapters: Vec<NetworkAdapter>,
+}
+
+/// An additional network adapter attached to a VM (up to 3 extra, alongside the primary adapter).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NetworkAdapter {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub mode: Network,
+    #[serde(default)]
+    pub card: NetworkCard,
+    #[serde(default)]
+    pub delay_ms: u16,
+}
+
+impl Default for NetworkAdapter {
+    fn default() -> Self {
+        Self { enabled: true, mode: Network::Nat, card: NetworkCard::default(), delay_ms: 0 }
+    }
 }
 
 /// A render node path as the kernel names them: /dev/dri/renderD and a number.
@@ -540,6 +562,7 @@ impl Default for Definition {
             guest_agent: None,
             rng: true,
             gpu_partition: false,
+            extra_adapters: Vec::new(),
         }
     }
 }
