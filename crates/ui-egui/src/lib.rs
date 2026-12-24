@@ -1,6 +1,7 @@
 //! The native Craft manager. Media selections live in this window. The Linux host also saves them beside the library.
 mod activity;
 mod appliance;
+mod art;
 mod commands;
 mod console;
 mod credits;
@@ -274,14 +275,14 @@ impl Desktop {
         // shortcut: BoxCraft ships one dark theme, so egui's own panels stay dark on a light
         // system. Only the visuals change: switching the window theme leaves Windows with a
         // white title bar and white buttons. Follow the system once a light theme pair exists.
-        ctx.set_visuals_of(egui::Theme::Light, egui::Visuals::dark());
+        ctx.set_visuals_of(egui::Theme::Dark, egui::Visuals::light());
         let app = AppId::parse("boxcraft").expect("valid suite app ID");
         let appearance = SuiteFollow::open(
             ctx,
             app,
             AppDefaults {
-                theme: ThemePair::same(ThemeId::parse("craft.artcraft").expect("valid theme ID")),
-                mode: ModeChoice::Dark,
+                theme: ThemePair::same(ThemeId::parse("craft.classic").expect("valid theme ID")),
+                mode: ModeChoice::Light,
                 size: Size::Comfortable,
                 sizes: Default::default(),
                 set: ComponentSet::Creative,
@@ -1417,10 +1418,20 @@ impl Desktop {
         ui.scope_builder(egui::UiBuilder::new().max_rect(room.with_max_y(split)), |ui| {
             egui::Frame::NONE.inner_margin(12).show(ui, |ui| self.library(ui));
         });
+        // A host with nothing to say keeps quiet: the list takes the whole height, as in a classic machine
+        // manager. The macOS system menu has no remote host item, so a Mac keeps the panel and its button.
+        let ready = matches!(self.host.status, Status::Available { .. } | Status::NativeReady);
+        let quiet = ready && self.host.fallback.is_none() && !cfg!(target_os = "macos");
         let host = ui.scope_builder(egui::UiBuilder::new().max_rect(room.with_min_y(split)), |ui| {
             egui::Frame::side_top_panel(ui.style()).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                egui::Frame::NONE.inner_margin(12).show(ui, |ui| self.host_info(ui, short));
+                egui::Frame::NONE.inner_margin(12).show(ui, |ui| {
+                    if !quiet {
+                        self.host_info(ui, short);
+                    }
+                    // Read from the package, so every release shows its own number.
+                    caption(ui, concat!("Version ", env!("CARGO_PKG_VERSION")));
+                });
             });
         });
         // The line a bottom panel draws over its top edge.

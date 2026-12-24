@@ -1,7 +1,6 @@
 use super::*;
 use crate::drives::{Request, clone_supported, snapshots_supported};
 use boxcraft_engine::{boot_desktop, live_compatibility, local_label};
-use craft_behavior::Proposal;
 use craft_ui::contract::{ShowContainer as _, TooltipSpec};
 use craft_ui::menu::{Menu, MenuBar, MenuItem, MenuTitle};
 
@@ -16,6 +15,8 @@ enum Command {
     AddExisting,
     /// Every disk and disc of the library, with what uses each and what can be deleted.
     DisksAndMedia,
+    /// Use BoxCraft on another computer over SSH.
+    RemoteHost,
     Reload,
     Remove,
     About,
@@ -96,6 +97,39 @@ impl Command {
             _ => return None,
         };
         Some(Chord::new(Mods::CMD, key))
+    }
+
+    /// The colour icon of this command in the menus.
+    fn art(self) -> Option<&'static crate::guest_icons::Logo> {
+        use crate::art::{
+            ADD, CLONE, DOWNLOAD, EXPORT, FOLDER, GENERAL, HELP, LOG, MEDIA, NETWORK, NEW, PAUSE, POWER, REMOVE, RESET,
+            SETTINGS, SHOW, SNAPSHOT, START, STORAGE, SYSTEM,
+        };
+        use Command::*;
+        Some(match self {
+            Home => &GENERAL,
+            New => &NEW,
+            Settings | Preferences => &SETTINGS,
+            Download => &DOWNLOAD,
+            Inspect | Log | Support | RawConfig => &LOG,
+            AddExisting => &ADD,
+            DisksAndMedia | Media | Eject => &MEDIA,
+            RemoteHost => &NETWORK,
+            Reload | Reset | Updates => &RESET,
+            Remove | DiscardState => &REMOVE,
+            About | Shortcuts => &HELP,
+            Start | StartDisk | StartBackground | Install => &START,
+            Connect | Console | RemoteDisplay => &SHOW,
+            Pause | Suspend => &PAUSE,
+            Shutdown | PowerOff | Detach => &POWER,
+            Snapshots | Captures => &SNAPSHOT,
+            Clone => &CLONE,
+            Export => &EXPORT,
+            Forwarding => &NETWORK,
+            Shares | Reveal => &FOLDER,
+            GpuDrivers => &SYSTEM,
+            Encryption => &STORAGE,
+        })
     }
 
     /// The shortcut in words: Ctrl+N, or Cmd+N on a Mac. The native menu draws ⌘ itself, and
@@ -383,8 +417,8 @@ impl ToolbarState {
         let live = background || running || connect;
         Some(match command {
             _ if !available => "Close the open page or wait for the current task first.",
-            Home | Download | Inspect | AddExisting | DisksAndMedia | Reload | About | Updates | Support | Detach
-            | Preferences => {
+            Home | Download | Inspect | AddExisting | DisksAndMedia | RemoteHost | Reload | About | Updates
+            | Support | Detach | Preferences => {
                 return None;
             }
             Pause | Shutdown | Reset | Connect if running => "This guest runs in this window. Use its console.",
@@ -546,6 +580,7 @@ impl Desktop {
         self.files = None;
         self.message.clear();
         match cmd {
+            Command::RemoteHost => self.remote.open(),
             Command::DisksAndMedia => self.open_media_library(),
             Command::New => self.editor = Some(Editor::new(None, self.new_machine())),
             Command::Preferences => self.open_preferences(),
@@ -876,7 +911,10 @@ impl Desktop {
                     Divider::horizontal().show(ui);
                 }
                 last = Some(command.group());
-                let item = MenuItem::new(label);
+                let mut item = MenuItem::new(label);
+                if let Some(logo) = command.art() {
+                    item = item.icon(crate::art::spec(logo));
+                }
                 let item = match why {
                     Some(why) => item.disabled_reason(why),
                     None => item,
@@ -961,6 +999,9 @@ impl Desktop {
         if show_window_menu {
             let item = |ui: &mut Ui, label: &'static str, cmd: Command, enabled: bool| {
                 let mut item = MenuItem::new(label).enabled(enabled);
+                if let Some(logo) = cmd.art() {
+                    item = item.icon(crate::art::spec(logo));
+                }
                 if let Some(chord) = cmd.shortcut_text() {
                     item = item.shortcut(chord);
                 }
@@ -983,19 +1024,42 @@ impl Desktop {
                             item(ui, "Inspect appliance…", Inspect, available);
                             item(ui, "Add existing machine or disk…", AddExisting, available);
                             item(ui, "Disks and media…", DisksAndMedia, available);
+                            item(ui, "Remote host…", RemoteHost, available);
                             item(ui, "Reload library", Reload, available);
                             Divider::horizontal().show(ui);
                             item(ui, "Preferences…", Preferences, available);
                         }),
                         MenuTitle::new("&Machine", |ui| {
-                            let mut last = None;
-                            for (_, label, command, enabled) in state.machine_items() {
-                                if last.is_some_and(|group| group != command.group()) {
-                                    Divider::horizontal().show(ui);
+                            // Short, as in a classic machine manager: the rest folds into three submenus.
+                            let items = state.machine_items();
+                            let one = |ui: &mut Ui, wanted: Command| {
+                                if let Some(&(_, label, command, on)) = items.iter().find(|i| i.2 == wanted) {
+                                    item(ui, label, command, on);
                                 }
-                                last = Some(command.group());
-                                item(ui, label, command, enabled);
-                            }
+                            };
+                            let many = |ui: &mut Ui, wanted: &[Command]| {
+                                for &(_, label, command, on) in items.iter().filter(|i| wanted.contains(&i.2)) {
+                                    item(ui, label, command, on);
+                                }
+                            };
+                            one(ui, New);
+                            item(ui, "Add existing…", AddExisting, available);
+                            Divider::horizontal().show(ui);
+                            many(ui, &[Settings, Clone, Export, Remove]);
+                            Divider::horizontal().show(ui);
+                            Menu::submenu_row(ui, "Start", |ui, _| {
+                                many(ui, &[Start, StartDisk, StartBackground, Install, Connect, Console]);
+                            });
+                            many(ui, &[Pause, Reset]);
+                            Menu::submenu_row(ui, "Close", |ui, _| {
+                                many(ui, &[Suspend, Shutdown, PowerOff, DiscardState])
+                            });
+                            Divider::horizontal().show(ui);
+                            one(ui, Snapshots);
+                            Menu::submenu_row(ui, "Tools", |ui, _| {
+                                many(ui, &[Media, Eject, Forwarding, Shares, RemoteDisplay, RawConfig, GpuDrivers]);
+                                many(ui, &[Encryption, Reveal, Captures, Log]);
+                            });
                         }),
                         MenuTitle::new("&Help", |ui| {
                             let about_label = if state.nightly { "About BoxCraft Nightly" } else { "About BoxCraft" };
@@ -1011,46 +1075,21 @@ impl Desktop {
             Divider::horizontal().show(ui);
         }
         ui.horizontal_wrapped(|ui| {
-            let width = ui.available_width();
             ui.add_space(7.);
-            for (name, icon, cmd, enabled) in [
-                ("New", "plus", New, available),
-                ("Download ISO", "arrow_line_down", Download, available),
-                ("Inspect appliance", "file_text", Inspect, available),
-                ("Settings", "settings", Settings, idle),
-                ("Choose ISO", "folder_open", Media, idle && !state.macos),
+            for (name, cmd, enabled) in [
+                ("New", New, available),
+                ("Add", AddExisting, available),
+                ("Settings", Settings, idle),
+                ("Export", Export, state.machine_items().iter().any(|item| item.2 == Export && item.3)),
+                ("Remove", Remove, state.machine_items().iter().any(|item| item.2 == Remove && item.3)),
+                ("Download ISO", Download, available),
             ] {
-                let mut button = Button::new(name).icon(IconId::new(icon)).variant(Variant::GHOST).enabled(enabled);
                 // A control that is off says why when pointed at.
                 let why = state.unavailable(cmd).filter(|_| !enabled);
-                if let Some(reason) = why {
-                    button = button.tooltip(TooltipSpec::new(name).disabled_text(reason));
-                }
-                let compact = if matches!(cmd, Download) {
-                    // Measure the full label with the live theme, not the total toolbar width.
-                    // Under pressure, show the icon with the same accessible name and tooltip.
-                    button.measure_in(ui, Proposal::Ideal).x > ui.available_size_before_wrap().x
-                } else {
-                    width
-                        < match cmd {
-                            Inspect => 900.,
-                            Settings | Media => 620.,
-                            _ => 470.,
-                        }
-                };
-                let clicked = if compact {
-                    craft_ui::buttons::IconButton::new(IconId::new(icon))
-                        .label(name)
-                        .tooltip(TooltipSpec::new(name).disabled_text(why.unwrap_or(name)))
-                        .variant(Variant::GHOST)
-                        .enabled(enabled)
-                        .show(ui)
-                        .clicked()
-                } else {
-                    button.show(ui).clicked()
-                };
+                let clicked = cmd.art().is_some_and(|logo| tool_button(ui, name, logo, enabled, why));
                 let pressed = enabled
                     && keys_free
+                    && matches!(cmd, New | Settings | Download)
                     && cmd
                         .shortcut()
                         .is_some_and(|chord| ui.input_mut(|i| i.consume_shortcut(&chord.to_egui_shortcut())));
@@ -1058,14 +1097,9 @@ impl Desktop {
                     pick.set(Some(cmd))
                 }
             }
-            let mut primary = Button::new(primary_label)
-                .icon(IconId::new("play_filled"))
-                .variant(Variant::PRIMARY)
-                .enabled(primary_enabled);
-            if let Some(reason) = state.unavailable(primary_action).filter(|_| !primary_enabled) {
-                primary = primary.tooltip(TooltipSpec::new(primary_label).disabled_text(reason));
-            }
-            if primary.show(ui).clicked() {
+            let logo = primary_action.art().unwrap_or(&crate::art::START);
+            let why = state.unavailable(primary_action).filter(|_| !primary_enabled);
+            if tool_button(ui, primary_label, logo, primary_enabled, why) {
                 pick.set(Some(primary_action));
             }
             // The menus' keys, for the commands with no toolbar button. On a Mac the system menu runs them.
@@ -1157,7 +1191,6 @@ impl Desktop {
         // Apple's framework installs it from a restore image. No ISO and no live session apply.
         let macos = APPLE_MANAGED_HOST && !attached && boxcraft_engine::is_macos(&cfg);
         let engine = self.manager.disk_engine(id);
-        let snapshots = snapshots_supported(m, engine);
         let forwarding = self.manager.forwarding(id).is_ok();
         let background = self.background.contains(&id);
         let reconnect = background && BACKGROUND_HOST && self.outside.reconnectable.contains(&id);
@@ -1441,6 +1474,8 @@ impl Desktop {
         let quiet_offered = !live && BACKGROUND_HOST && (state.disk || state.media);
         let quiet_on = state.start && state.disk && firmware.is_ok();
         let quiet_off = state.unavailable(Command::StartBackground).filter(|_| !quiet_on);
+        // A powered-off machine's usual actions are in the toolbar, the Machine menu and the right click,
+        // so the page keeps only what a running guest needs and what those places lack.
         let choice = ui
             .horizontal_wrapped(|ui| {
                 let mut choice = None;
@@ -1452,7 +1487,7 @@ impl Desktop {
                     if BACKGROUND_HOST && reconnect && action(ui, "Reconnect", "monitor", Variant::PRIMARY) {
                         choice = Some(Choice::Run(Command::Connect));
                     }
-                } else if running.is_none() {
+                } else if running.is_none() && !MANAGED_DISK_HOST {
                     if let Some((label, command, enabled)) = state.boot_action(MANAGED_DISK_HOST) {
                         if offer(ui, label, "play_filled", Variant::PRIMARY, enabled && firmware.is_ok(), None) {
                             choice = Some(Choice::Run(command));
@@ -1498,7 +1533,9 @@ impl Desktop {
                         choice = Some(Choice::Run(command));
                     }
                 };
-                run(ui, "Settings", "settings", Variant::SECONDARY, state.settings(), Command::Settings);
+                if live {
+                    run(ui, "Settings", "settings", Variant::SECONDARY, state.settings(), Command::Settings);
+                }
                 if console && persistent {
                     run(ui, "Detach console", "arrow_left_fixed", Variant::SECONDARY, true, Command::Detach);
                 }
@@ -1533,23 +1570,9 @@ impl Desktop {
                             choice = Some(Choice::Run(Command::Install));
                         }
                     }
-                    if snapshots && offer(ui, "Snapshots", "camera", Variant::SECONDARY, state.manage, off) {
-                        choice = Some(Choice::Run(Command::Snapshots));
-                    }
-                    // A clone copies one disk, so a machine with data disks has no Clone button.
-                    if clone_supported(engine)
-                        && attached
-                        && data_disks.is_empty()
-                        && offer(ui, "Clone…", "cube", Variant::SECONDARY, state.manage, off)
-                    {
-                        choice = Some(Choice::Run(Command::Clone));
-                    }
                 }
                 if !live {
                     let off = state.unavailable(Command::Forwarding);
-                    if forwarding && offer(ui, "Port forwarding…", "network", Variant::SECONDARY, state.idle, off) {
-                        choice = Some(Choice::Run(Command::Forwarding));
-                    }
                     if cfg!(all(target_os = "linux", target_arch = "x86_64"))
                         && offer(ui, "USB & GPU", "settings", Variant::SECONDARY, state.idle, off)
                     {
@@ -1564,7 +1587,7 @@ impl Desktop {
                     }
                 }
                 // With the machine's other actions, and red: it is the one that cannot be taken back.
-                if offer(ui, "Remove…", "trash", Variant::DANGER, remove, remove_off) {
+                if live && offer(ui, "Remove…", "trash", Variant::DANGER, remove, remove_off) {
                     choice = Some(Choice::Run(Command::Remove));
                 }
                 choice
@@ -1845,8 +1868,11 @@ impl Desktop {
                                 ui.set_min_size(size);
                                 ui.vertical_centered(|ui| {
                                     ui.add_space(size.y * 0.35);
-                                    Icon::new(IconId::new("monitor").into()).show(ui);
-                                    Text::new(self.status(id)).show(ui);
+                                    // The screen stays dark in a light theme, so its words are painted light.
+                                    let at = ui.cursor().center_top();
+                                    let font = egui::TextStyle::Body.resolve(ui.style());
+                                    let ink = UNLIT_INK;
+                                    ui.painter().text(at, egui::Align2::CENTER_TOP, self.status(id), font, ink);
                                 });
                             })
                             .response
@@ -2262,14 +2288,108 @@ fn shares_section(ui: &mut Ui, shares: &[boxcraft_engine::Share], (on, reason): 
     button.show(ui).clicked()
 }
 
+/// Words on the unlit screen of the preview, which stays dark under a light theme.
+#[expect(clippy::disallowed_methods, reason = "the unlit screen is content, dark under every theme")]
+const UNLIT_INK: egui::Color32 = egui::Color32::from_gray(200);
+/// Corner radius of a raised face.
+const BEVEL_RADIUS: f32 = 2.;
+/// Width of the light and shadow edges of a raised face.
+const BEVEL_EDGE: f32 = 1.5;
+/// Height of a toolbar button, and its least width.
+const TOOL_HEIGHT: f32 = 72.;
+/// Side of the picture on a toolbar button.
+const TOOL_ICON: f32 = 40.;
+/// Room added to the label's width on a toolbar button.
+const TOOL_PADDING: f32 = 20.;
+/// Room above the picture on a toolbar button.
+const TOOL_TOP: f32 = 6.;
+/// Room between a toolbar button's picture and its label.
+const TOOL_LABEL_GAP: f32 = 3.;
+/// Side of the picture in a section's band.
+const BAND_ICON: f32 = 20.;
+/// Room above a section's band.
+const BAND_ABOVE: f32 = 6.;
+/// Room under a section's last line.
+const BAND_BELOW: f32 = 3.;
+/// Room for a setting's indent under a section's band.
+const BAND_INDENT: f32 = 28.;
+/// Padding inside a section's band.
+const BAND_MARGIN: egui::Margin = egui::Margin::symmetric(8, 5);
+
+/// A raised face, sunk while pressed: a light edge on two sides and a shadow on the others.
+fn bevel(painter: &egui::Painter, rect: egui::Rect, face: egui::Color32, pressed: bool) {
+    painter.rect_filled(rect, BEVEL_RADIUS, face);
+    let (light, shadow) =
+        (face.lerp_to_gamma(egui::Color32::WHITE, 0.8), face.lerp_to_gamma(egui::Color32::BLACK, 0.45)); // design: allow(bevel edges are mixed from the face colour)
+    let (top, bottom) = if pressed { (shadow, light) } else { (light, shadow) };
+    painter.line_segment([rect.left_top(), rect.right_top()], (BEVEL_EDGE, top));
+    painter.line_segment([rect.left_top(), rect.left_bottom()], (BEVEL_EDGE, top));
+    painter.line_segment([rect.left_bottom(), rect.right_bottom()], (BEVEL_EDGE, bottom));
+    painter.line_segment([rect.right_top(), rect.right_bottom()], (BEVEL_EDGE, bottom));
+}
+
+/// The icon above its label, as on a classic machine manager's toolbar.
+fn tool_button(
+    ui: &mut Ui,
+    name: &str,
+    logo: &'static crate::guest_icons::Logo,
+    enabled: bool,
+    why: Option<&str>,
+) -> bool {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(name.to_owned(), font, ui.visuals().text_color());
+    let size = egui::vec2((galley.size().x + TOOL_PADDING).max(TOOL_HEIGHT), TOOL_HEIGHT);
+    let sense = if enabled { egui::Sense::click() } else { egui::Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(size, sense);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
+    let visuals = ui.visuals();
+    let look = match response.hovered() || response.has_focus() {
+        true if enabled => &visuals.widgets.hovered,
+        _ => &visuals.widgets.inactive,
+    };
+    bevel(ui.painter(), rect, look.weak_bg_fill, enabled && response.is_pointer_button_down_on());
+    let art = egui::Rect::from_center_size(
+        rect.center_top() + egui::vec2(0., TOOL_TOP + TOOL_ICON / 2.),
+        egui::Vec2::splat(TOOL_ICON),
+    );
+    let mut painter = ui.painter().clone();
+    if !enabled {
+        painter.multiply_opacity(0.35);
+    }
+    let ink = visuals.text_color();
+    logo.draw(&painter, art);
+    let at = egui::pos2(rect.center().x - galley.size().x / 2., art.bottom() + TOOL_LABEL_GAP);
+    painter.galley(at, galley, ink);
+    let clicked = response.clicked();
+    if let Some(why) = why {
+        craft_ui::contract::tooltip::attach(&response, &why.to_owned().into());
+    }
+    clicked
+}
+
+/// A section of the details page: a titled band with its colour icon, then one line per setting.
 fn group(ui: &mut Ui, name: &'static str, icon: &'static str, items: &[(&str, &str)]) {
-    Divider::horizontal().show(ui);
-    ui.horizontal(|ui| {
-        Icon::new(IconId::new(icon).into()).show(ui);
-        Text::new(name).role(TypeRole::Title).show(ui);
+    let logo = match icon {
+        "cube" => &crate::art::GENERAL,
+        "settings" => &crate::art::SYSTEM,
+        "drive" => &crate::art::STORAGE,
+        "network" => &crate::art::NETWORK,
+        "monitor" => &crate::art::SHOW,
+        _ => &crate::art::FOLDER,
+    };
+    ui.add_space(BAND_ABOVE);
+    let band = ui.visuals().widgets.inactive.weak_bg_fill;
+    egui::Frame::NONE.fill(band).inner_margin(BAND_MARGIN).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(BAND_ICON), egui::Sense::hover());
+            logo.draw(ui.painter(), rect);
+            Text::new(name).role(TypeRole::Title).show(ui);
+        });
     });
     for &(key, value) in items {
         ui.horizontal_top(|ui| {
+            ui.add_space(BAND_INDENT);
             ui.vertical(|ui| {
                 ui.set_width(118.);
                 caption(ui, key);
@@ -2277,7 +2397,7 @@ fn group(ui: &mut Ui, name: &'static str, icon: &'static str, items: &[(&str, &s
             Text::new(value.to_string()).show(ui);
         });
     }
-    ui.add_space(3.);
+    ui.add_space(BAND_BELOW);
 }
 
 #[cfg(all(test, target_os = "macos"))]

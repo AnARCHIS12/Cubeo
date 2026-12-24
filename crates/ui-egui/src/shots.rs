@@ -549,7 +549,7 @@ fn a_running_machines_settings_keep_only_notes_and_list_labels_editable() {
 /// Every action of a machine's page is in the row under its name: Shared folders follows Settings,
 /// Remove ends the row, nothing is left under the sections, and a narrow window wraps the row.
 #[test]
-fn a_machines_actions_are_one_row_under_its_name_and_wrap_in_a_narrow_window() {
+fn a_machines_actions_are_in_the_toolbar_and_fit_a_narrow_window() {
     let folder = std::env::temp_dir().join(format!("boxcraft-actions-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("scratch folder");
     let library = folder.join("library.json");
@@ -592,20 +592,19 @@ fn a_machines_actions_are_one_row_under_its_name_and_wrap_in_a_narrow_window() {
             let add = bounds("Button", "Add a folder…").pop().expect("the section's button");
             assert!(section.top() > general.top() && add.top() > section.bottom(), "{width}: {section:?} {add:?}");
         }
-        // The row itself: under the toolbar's buttons, which share one line.
-        let toolbar = bounds("Button", "New").pop().expect("toolbar");
-        page.retain(|(_, rect)| rect.top() > toolbar.bottom());
-        page.sort_by(|a, b| (a.1.top(), a.1.left()).partial_cmp(&(b.1.top(), b.1.left())).expect("finite"));
-        page.retain(|(name, _)| !in_section(name));
+        // The usual actions live in the toolbar above the page, which repeats none of them.
+        for name in ["New", "Settings", "Remove"] {
+            assert!(!bounds("Button", name).is_empty(), "{width}: {name} is missing from the toolbar");
+        }
         let names: Vec<_> = page.iter().map(|(name, _)| *name).collect();
-        assert!(names.contains(&"Settings") && !names.contains(&"Shared folders…"), "{width}: {names:?}");
-        assert_eq!(names.last(), Some(&"Remove…"), "{width}: {names:?}");
+        assert!(!names.contains(&"Remove…") && !names.contains(&"Shared folders…"), "{width}: {names:?}");
+        page.retain(|(name, _)| !in_section(name));
         let window = fixture.ctx().content_rect();
         for (name, rect) in &page {
-            assert!(window.contains_rect(*rect), "{width}: {name} is cut off at {rect:?}");
-        }
-        if width < 1000. {
-            assert!(page.last().expect("row").1.top() > page[0].1.bottom(), "{width}: the row did not wrap");
+            assert!(
+                rect.left() >= window.left() && rect.right() <= window.right(),
+                "{width}: {name} is cut off at {rect:?}"
+            );
         }
     }
     drop(fixture);

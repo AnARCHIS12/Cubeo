@@ -8,7 +8,7 @@ use craft_ui::style::UiTokens;
 use egui::{Color32, Painter, Rect, TextureHandle, TextureOptions, Ui, pos2, vec2};
 
 #[derive(Debug, PartialEq, Eq)]
-struct Logo {
+pub(crate) struct Logo {
     file: &'static str,
     bytes: &'static [u8],
     dark_bytes: Option<&'static [u8]>,
@@ -16,6 +16,10 @@ struct Logo {
 }
 
 impl Logo {
+    pub(crate) const fn svg(file: &'static str, bytes: &'static [u8]) -> Self {
+        Self { file, bytes, dark_bytes: None, fit_artwork: false }
+    }
+
     fn raster(&self, dark: bool) -> Option<egui::ColorImage> {
         let bytes = if dark { self.dark_bytes.unwrap_or(self.bytes) } else { self.bytes };
         if self.file.ends_with(".png") {
@@ -66,6 +70,12 @@ impl MemoProps for Logo {
 
 impl PaintGlyph for Logo {
     fn paint(&self, painter: &Painter, _: &UiTokens, rect: Rect, _: Color32, _: bool) {
+        self.draw(painter, rect);
+    }
+}
+
+impl Logo {
+    pub(crate) fn draw(&self, painter: &Painter, rect: Rect) {
         // Share one small full-colour raster per asset across catalog and machine rows.
         let ctx = painter.ctx();
         let dark = self.dark_bytes.is_some() && ctx.theme() == egui::Theme::Dark;
