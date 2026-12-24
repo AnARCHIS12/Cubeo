@@ -891,7 +891,7 @@ pub(super) struct Snapshots {
 impl Snapshots {
     fn show(&mut self, ui: &mut Ui, machine: &Machine) -> Response {
         let keep = machine.config.auto_snapshots;
-        heading(ui, &format!("{}   ·   Snapshots", machine.config.name));
+        heading(ui, &format!("{}   ·   {}", machine.config.name, super::i18n::tr("Snapshots", "Instantanés", "Instantáneas", "Momentfotoj")));
         caption(
             ui,
             if HYPERV_MANAGED_HOST {
@@ -957,7 +957,7 @@ impl Snapshots {
             }
         });
         Divider::horizontal().show(ui);
-        section(ui, "New snapshot");
+        section(ui, super::i18n::tr("New snapshot", "Nouvel instantané", "Nueva instantánea", "Nova momentfoto"));
         ui.horizontal_wrapped(|ui| {
             ui.allocate_ui(egui::vec2((ui.available_width() - 140.).max(190.), 32.), |ui| {
                 TextField::new("Snapshot name", Bind::bound(&mut self.proposal))
@@ -982,7 +982,7 @@ impl Snapshots {
         // Windows snapshots are full disk copies, so the policy is for the QEMU disks of Linux and a Mac.
         if PERSISTENT_HOST || APPLE_MANAGED_HOST {
             ui.add_space(12.);
-            section(ui, "Automatic snapshots");
+            section(ui, super::i18n::tr("Automatic snapshots", "Instantanés automatiques", "Instantáneas automáticas", "Aŭtomataj momentfotoj"));
             ui.horizontal_wrapped(|ui| {
                 for (label, count) in [("Off", 0), ("Keep 3", 3), ("Keep 5", 5), ("Keep 10", 10)] {
                     let variant = if count == keep { Variant::PRIMARY } else { Variant::SECONDARY };
@@ -1000,7 +1000,7 @@ impl Snapshots {
             );
         }
         ui.add_space(12.);
-        section(ui, "Snapshot tree");
+        section(ui, super::i18n::tr("Snapshot tree", "Arborescence des instantanés", "Árbol de instantáneas", "Arbo de momentfotoj"));
         if let Some(note) = &self.tree.note {
             ui.horizontal_top(|ui| {
                 Icon::new(IconId::new("warning").into()).show(ui);
@@ -1373,13 +1373,13 @@ fn capture_summary(summary: &boxcraft_engine::CaptureSummary) -> String {
 }
 
 fn clone_view(ui: &mut Ui, name: &mut String, source: &Machine, manager: &Manager) -> Response {
-    heading(ui, &format!("Clone   ·   {}", source.config.name));
+    heading(ui, &format!("{}   ·   {}", super::i18n::tr("Clone", "Cloner", "Clonar", "Kloni"), source.config.name));
     caption(
         ui,
         "Copy the current disk and machine settings. Snapshots and port forwarding rules stay with the original.",
     );
     ui.add_space(12.);
-    section(ui, "Name of copy");
+    section(ui, super::i18n::tr("Name of copy", "Nom de la copie", "Nombre de la copia", "Nomo de la kopio"));
     // Opened from Clone or its shortcut, the page starts in its one field.
     let focus = super::opened(ui, ui.make_persistent_id("clone opened"));
     ui.allocate_ui(egui::vec2(ui.available_width(), 32.), |ui| {
@@ -1388,7 +1388,7 @@ fn clone_view(ui: &mut Ui, name: &mut String, source: &Machine, manager: &Manage
         if focus { field.request_focus(craft_ui::runtime::focus::FocusRequest::Take) } else { field }.show(ui);
     });
     ui.add_space(12.);
-    section(ui, "Full clone");
+    section(ui, super::i18n::tr("Full clone", "Clone complet", "Clon completo", "Plena klono"));
     Text::new(format!(
         "{} GiB {}   ·   {} MiB memory   ·   {} {}",
         source.config.disk_gib,

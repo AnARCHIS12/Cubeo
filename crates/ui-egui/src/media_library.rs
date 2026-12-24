@@ -248,7 +248,7 @@ impl Page {
         session: &[(MachineId, PathBuf)],
     ) -> Option<Event> {
         let mut event = None;
-        heading(ui, "Disks and media");
+        heading(ui, super::i18n::tr("Disks and media", "Disques et médias", "Discos y medios", "Diskoj kaj medioj"));
         caption(
             ui,
             "Every disk and disc this library keeps or points at. Cubeo deletes only what no machine uses, and \

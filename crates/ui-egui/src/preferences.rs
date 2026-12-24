@@ -300,7 +300,14 @@ impl Desktop {
     }
 
     pub(super) fn preferences_page(&mut self, ui: &mut Ui) {
-        heading(ui, if self.nightly.is_some() { "Cubeo Nightly preferences" } else { "Cubeo preferences" });
+        heading(
+            ui,
+            if self.nightly.is_some() {
+                super::i18n::tr("Cubeo Nightly preferences", "Préférences Cubeo Nightly", "Preferencias de Cubeo Nightly", "Agordoj de Cubeo Nightly")
+            } else {
+                super::i18n::tr("Cubeo preferences", "Préférences de Cubeo", "Preferencias de Cubeo", "Agordoj de Cubeo")
+            },
+        );
         caption(
             ui,
             "For every machine and library you use on this computer. A machine's own choices are in its Settings. A change is saved as you make it.",
@@ -358,7 +365,7 @@ impl Desktop {
         ui.add_space(gaps(ui).item);
         match self.preferences.category {
             Category::General => {
-                section(ui, "Updates");
+                section(ui, super::i18n::tr("Updates", "Mises à jour", "Actualizaciones", "Ĝisdatigoj"));
                 if self.nightly.is_some() {
                     caption(
                         ui,
@@ -374,7 +381,7 @@ impl Desktop {
                     );
                 }
                 ui.add_space(gaps(ui).section);
-                section(ui, "Library");
+                section(ui, super::i18n::tr("Library", "Bibliothèque", "Biblioteca", "Biblioteko"));
                 let open_now = self.manager.path().to_owned();
                 let readout = |ui: &mut Ui, label: &'static str, path: &Path| {
                     let path = path.display().to_string();
@@ -420,7 +427,7 @@ impl Desktop {
                     "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and boxcraft-cli uses it too unless --library names one. Nothing is moved or copied.",
                 );
                 ui.add_space(gaps(ui).section);
-                section(ui, "Preferences file");
+                section(ui, super::i18n::tr("Preferences file", "Fichier de préférences", "Archivo de preferencias", "Agordodosiero"));
                 match self.preferences.store.file() {
                     Some(file) => caption(
                         ui,
@@ -435,7 +442,7 @@ impl Desktop {
                 }
             }
             Category::NewMachines => {
-                section(ui, "Network");
+                section(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
                 let modes = [Entry::new(Network::Nat, "NAT"), Entry::new(Network::Disconnected, "Disconnected")];
                 Field::new("Network mode")
                     .layout(FieldLayout::Above)
@@ -446,7 +453,7 @@ impl Desktop {
                         Segmented::new("Network mode", Bind::bound(&mut draft.new_machines.network), &modes).show(ui)
                     });
                 ui.add_space(gaps(ui).section);
-                section(ui, "Hardware for an installer Cubeo does not recognise");
+                section(ui, super::i18n::tr("Hardware for an installer Cubeo does not recognise", "Matériel par défaut pour une ISO inconnue", "Hardware para un instalador no reconocido", "Aparataro por nekonata instalilo"));
                 // What is wrong with each number, under its field: a refusal, or a disk the library's volume
                 // cannot hold, which is saved and only warned about as Settings does at create.
                 let mut below: [Option<Help>; 3] = Default::default();
@@ -480,7 +487,7 @@ impl Desktop {
                 );
             }
             Category::RunningGuests => {
-                section(ui, "Closing the window");
+                section(ui, super::i18n::tr("Closing the window", "Fermeture de la fenêtre", "Cierre de la ventana", "Fermado de la fenestro"));
                 if super::BACKGROUND_HOST {
                     let choices = OnClose::ALL.map(|choice| Entry::new(choice, choice.label()));
                     Field::new("Guests that can run without the window")
@@ -503,7 +510,7 @@ impl Desktop {
                     );
                 }
                 ui.add_space(gaps(ui).section);
-                section(ui, "Console");
+                section(ui, super::i18n::tr("Console", "Console", "Consola", "Konzolo"));
                 Checkbox::new(Bind::bound(&mut draft.console.capture_on_click))
                     .label("Click the guest display to send it input")
                     .show(ui);
@@ -514,7 +521,7 @@ impl Desktop {
                     ),
                 );
                 ui.add_space(gaps(ui).section);
-                section(ui, "Questions");
+                section(ui, super::i18n::tr("Questions", "Confirmations", "Confirmaciones", "Konfirmoj"));
                 Checkbox::new(Bind::bound(&mut draft.confirmations.reset))
                     .label("Ask before resetting a guest")
                     .show(ui);
