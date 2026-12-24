@@ -442,7 +442,7 @@ impl Manager {
         machine.config.architecture = disk.architecture;
         machine.config.firmware = disk.firmware;
         machine.config.secure_boot = secure_boot;
-        machine.config.network = super::Network::Disconnected;
+        machine.config.disconnect_network();
         machine.disk = Some(disk);
         machine.config.validate().map_err(|e| e.to_string())?;
         let taken = machine.config.name.to_lowercase();
@@ -1491,7 +1491,8 @@ mod tests {
         use crate::EngineChoice;
         let dir = tempfile::tempdir().unwrap();
         let mut manager = Manager::open(Some(dir.path().join("lab.json"))).unwrap();
-        let config = Definition { name: "Lab".into(), cpus: 3, disk_gib: 1, ..Default::default() };
+        let extra_adapters = vec![boxcraft_model::NetworkAdapter::default()];
+        let config = Definition { name: "Lab".into(), cpus: 3, disk_gib: 1, extra_adapters, ..Default::default() };
         let id = manager.create(config).unwrap();
         manager.allocate_disk_on(id, EngineChoice::Qemu).unwrap();
         let before = manager.get(id).unwrap().clone();
@@ -1505,6 +1506,7 @@ mod tests {
         let machine = manager.get(id).unwrap();
         assert_eq!((restored.name.as_str(), machine.config.cpus, &machine.disk), ("Lab", 3, &before.disk));
         assert_eq!(machine.config.network, boxcraft_model::Network::Disconnected);
+        assert!(machine.config.extra_adapters.iter().all(|adapter| !adapter.enabled), "no adapter stays plugged in");
         assert_eq!(std::fs::read(&image).unwrap(), bytes, "the disk is not changed");
         assert!(manager.kept_disks().unwrap().is_empty());
 

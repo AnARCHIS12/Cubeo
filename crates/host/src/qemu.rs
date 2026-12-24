@@ -382,7 +382,7 @@ pub(crate) fn attach(
                         continue;
                     }
                     Eject => eject(),
-                    Link(up) => link(up),
+                    Link(up) => link(0, up),
                 };
                 writeln!(input, "{request}")?;
             }
@@ -407,8 +407,10 @@ pub(crate) fn insert_floppy(file: &str, writable: bool) -> Value {
     json!({"execute":"blockdev-change-medium","id":"floppy",
         "arguments":{"device":"floppy0","filename":file,"format":"raw","read-only-mode":mode}})
 }
-pub(crate) fn link(up: bool) -> Value {
-    json!({"execute":"set_link","arguments":{"name":"nic0","up":up},"id":if up{"link-up"}else{"link-down"}})
+/// `adapter` counts from 0, as the `nicN` devices of the machine do.
+pub(crate) fn link(adapter: usize, up: bool) -> Value {
+    let id = if up { "link-up" } else { "link-down" };
+    json!({"execute":"set_link","arguments":{"name":format!("nic{adapter}"),"up":up},"id":id})
 }
 
 fn connect(path: &Path) -> io::Result<UnixStream> {

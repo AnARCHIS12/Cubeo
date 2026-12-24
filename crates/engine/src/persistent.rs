@@ -489,6 +489,18 @@ mod qemu {
             }
             self.instance(id)?.send_key(key)
         }
+        /// Plug a host USB device into a running disk guest. `device` is an id from [`crate::devices`].
+        pub fn attach_usb(&self, id: MachineId, device: &str) -> Result<(), String> {
+            self.instance(id)?.attach_usb(device)
+        }
+        /// Unplug a device [`Self::attach_usb`] plugged in.
+        pub fn detach_usb(&self, id: MachineId, device: &str) -> Result<(), String> {
+            self.instance(id)?.detach_usb(device)
+        }
+        /// The host bus and address of each device plugged into the running guest.
+        pub fn attached_usb(&self, id: MachineId) -> Result<Vec<(u16, u16)>, String> {
+            self.instance(id)?.attached_usb()
+        }
         /// Release modifier keys and pointer buttons on a running background guest so a disconnect
         /// or focus loss cannot leave held input stuck.
         pub fn release_input(&self, id: MachineId) -> Result<(), String> {
@@ -1156,6 +1168,15 @@ mod unsupported {
         }
         pub fn suspend(&self, _: MachineId) -> Result<(), String> {
             Err("Suspend to disk needs a QEMU disk guest, which this host does not run.".into())
+        }
+        pub fn attach_usb(&self, _: MachineId, _: &str) -> Result<(), String> {
+            unavailable()
+        }
+        pub fn detach_usb(&self, _: MachineId, _: &str) -> Result<(), String> {
+            unavailable()
+        }
+        pub fn attached_usb(&self, _: MachineId) -> Result<Vec<(u16, u16)>, String> {
+            unavailable()
         }
         pub fn discard_suspend(&self, _: MachineId) -> Result<(), String> {
             Err("This machine has no saved state.".into())

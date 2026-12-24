@@ -597,19 +597,35 @@ impl Instance {
         }
         Ok(reader)
     }
-    /// Hot-plug a host USB device into the running QEMU guest over QMP.
-    pub fn attach_usb(&self, id: &str, bus: u32, addr: u32, vendor: u16, product: u16) -> Result<(), String> {
+    /// Plug an eligible host USB device into the running guest. `device` is an id from [`crate::devices`]:
+    /// the same protections apply as for a device chosen before the start.
+    pub fn attach_usb(&self, device: &str) -> Result<(), String> {
+        let usb = HostUsb::eligible(device, &crate::devices())?;
+        // QEMU accepts a device it cannot open and then shows the guest nothing, so say it here.
+        let node = usb.node();
+        std::fs::OpenOptions::new().read(true).write(true).open(&node).map_err(|e| {
+            format!("Cannot open {node} ({e}). Your account needs read and write access to this USB device.")
+        })?;
         let _guard = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
-        execute(&mut stream, usb_device_add(id, bus, addr, vendor, product)).map_err(channel)?;
+        execute(&mut stream, usb.add()).map_err(channel)?;
         Ok(())
     }
-    /// Hot-unplug a previously attached USB device from the running QEMU guest over QMP.
-    pub fn detach_usb(&self, id: &str) -> Result<(), String> {
+    /// Unplug a device [`Self::attach_usb`] added. It may already be gone from the host.
+    pub fn detach_usb(&self, device: &str) -> Result<(), String> {
+        let (bus, addr) = usb_address(device)?;
         let _guard = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
-        execute(&mut stream, usb_device_del(id)).map_err(channel)?;
+        execute(&mut stream, usb_device_del(&usb_name(bus, addr))).map_err(channel)?;
         Ok(())
+    }
+    /// The host bus and address of each device plugged in while the guest ran.
+    pub fn attached_usb(&self) -> Result<Vec<(u16, u16)>, String> {
+        let _guard = lock(&self.dir, "command.lock")?;
+        let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
+        let list = execute(&mut stream, json!({"execute":"qom-list","arguments":{"path":"/machine/peripheral"}}))
+            .map_err(channel)?;
+        Ok(usb_names(&list))
     }
     pub fn send_key(&self, key: &crate::GuestKey) -> Result<(), String> {
         let _guard = lock(&self.dir, "command.lock")?;
@@ -701,7 +717,7 @@ impl Instance {
         let _lock = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
         let value = match action {
-            Control::Link(up) if self.network => qemu::link(up),
+            Control::Link(up) if self.network => return set_links(&mut stream, up),
             Control::Eject if self.optical && !self.guided => qemu::eject(),
             Control::Link(_) | Control::Eject => {
                 return Err("This device is not available in the current session".into());
@@ -2142,7 +2158,7 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
         cmd.args(BALLOON);
     }
     let mut uses_bridge_helper = false;
-    if run.network {
+    if run.network && (plan.setup.is_some() || cfg.network != Network::Disconnected) {
         let netdev = match (plan.setup.is_some(), cfg.network) {
             (true, _) => nat(&[], false)?,
             (false, Network::Internal) => internal(plan.dir.parent().unwrap_or(plan.dir)),
@@ -2188,7 +2204,8 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
                 .arg(format!("{extra_model},id=nic{idx},netdev={net_id},mac={}", super::live::mac_for(run.id, idx)));
         }
     }
-    if !run.network && !(plan.setup.is_none() && cfg.extra_adapters.iter().any(plugged)) {
+    let first = run.network && (plan.setup.is_some() || cfg.network != Network::Disconnected);
+    if !first && !(plan.setup.is_none() && cfg.extra_adapters.iter().any(plugged)) {
         cmd.args(["-nic", "none"]);
     }
     // `-sandbox on` sets PR_SET_NO_NEW_PRIVS, which prevents QEMU from running setuid
@@ -2904,13 +2921,29 @@ fn delay(ms: u16) -> Value {
     json!({"qom-type":"filter-buffer","id":"delay0","netdev":"nat0","queue":"all","position":"head","interval":u32::from(ms) * 1000})
 }
 
+/// Sets every adapter's cable. A machine has the ones it started with, so a missing one is passed over.
+fn set_links(stream: &mut Monitor, up: bool) -> Result<(), String> {
+    let mut reached = false;
+    for adapter in 0..=boxcraft_model::EXTRA_ADAPTERS {
+        match execute(stream, qemu::link(adapter, up)) {
+            Ok(_) => reached = true,
+            Err(e) if e.to_string().contains("not found") => {}
+            Err(e) => return Err(channel(e)),
+        }
+    }
+    if reached { Ok(()) } else { Err("This guest has no network adapter".into()) }
+}
+
 fn plugged(adapter: &boxcraft_model::NetworkAdapter) -> bool {
     adapter.enabled && adapter.mode != Network::Disconnected
 }
 
 /// Guided setup ignores the saved network: offline unless its recipe downloads packages.
 fn wants_network(cfg: &Definition, setup: Option<&Setup<'_>>) -> bool {
-    setup.map_or(cfg.network != Network::Disconnected, |setup| setup.online)
+    setup.map_or_else(
+        || cfg.network != Network::Disconnected || cfg.extra_adapters.iter().any(plugged),
+        |setup| setup.online,
+    )
 }
 
 /// Host-only is the same user-mode stack with `restrict=on`: QEMU drops everything the guest sends
@@ -4077,19 +4110,59 @@ fn a_windows_guest_is_named_by_its_version_not_its_registry_name() {
     assert_eq!(os_name(&json!({"name":"Alpine Linux","version":"3.25"}), clean), "Alpine Linux 3.25");
 }
 
-fn usb_device_add(id: &str, bus: u32, addr: u32, vendor: u16, product: u16) -> Value {
-    json!({
-        "execute": "device_add",
-        "arguments": {
-            "driver": "usb-host",
-            "id": id,
-            "bus": "usb.0",
-            "hostbus": bus,
-            "hostaddr": addr,
-            "vendorid": vendor,
-            "productid": product
+/// A host USB device by the id [`crate::devices`] gives it: `bus:address:vendor:product`.
+struct HostUsb {
+    bus: u16,
+    addr: u16,
+    vendor: u16,
+    product: u16,
+}
+
+impl HostUsb {
+    fn eligible(device: &str, inventory: &[crate::Device]) -> Result<Self, String> {
+        crate::Passthrough { usb: Some(device.to_owned()), gpu: None }.validate(inventory)?;
+        let (bus, addr) = usb_address(device)?;
+        let hex = |part: Option<&str>| part.and_then(|part| u16::from_str_radix(part, 16).ok());
+        let mut ids = device.split(':').skip(2);
+        match (hex(ids.next()), hex(ids.next())) {
+            (Some(vendor), Some(product)) => Ok(Self { bus, addr, vendor, product }),
+            _ => Err("Invalid USB selection".into()),
         }
-    })
+    }
+    fn node(&self) -> String {
+        format!("/dev/bus/usb/{:03}/{:03}", self.bus, self.addr)
+    }
+    /// On the controller of the guest's tablet, which every disk machine has.
+    fn add(&self) -> Value {
+        json!({"execute":"device_add","arguments":{
+            "driver":"usb-host","id":usb_name(self.bus, self.addr),"bus":"pointer.0",
+            "hostbus":self.bus,"hostaddr":self.addr,"vendorid":self.vendor,"productid":self.product
+        }})
+    }
+}
+
+/// The bus and address at the start of a device id.
+fn usb_address(device: &str) -> Result<(u16, u16), String> {
+    let mut parts = device.split(':').map(str::parse);
+    match (parts.next(), parts.next()) {
+        (Some(Ok(bus)), Some(Ok(addr))) => Ok((bus, addr)),
+        _ => Err("Invalid USB selection".into()),
+    }
+}
+
+fn usb_name(bus: u16, addr: u16) -> String {
+    format!("hotusb-{bus}-{addr}")
+}
+
+/// The addresses in a `qom-list` of the peripherals.
+fn usb_names(list: &Value) -> Vec<(u16, u16)> {
+    let names = list.as_array().or_else(|| list["return"].as_array());
+    names
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["name"].as_str()?.strip_prefix("hotusb-")?.split_once('-'))
+        .filter_map(|(bus, addr)| Some((bus.parse().ok()?, addr.parse().ok()?)))
+        .collect()
 }
 
 fn usb_device_del(id: &str) -> Value {
@@ -4097,16 +4170,23 @@ fn usb_device_del(id: &str) -> Value {
 }
 
 #[test]
-fn usb_hotplug_qmp_payloads_are_valid() {
-    let add = usb_device_add("usb0", 1, 5, 0x1234, 0xabcd);
-    assert_eq!(add["execute"], "device_add");
-    assert_eq!(add["arguments"]["driver"], "usb-host");
-    assert_eq!(add["arguments"]["id"], "usb0");
-    assert_eq!(add["arguments"]["hostbus"], 1);
-    assert_eq!(add["arguments"]["hostaddr"], 5);
-    assert_eq!(add["arguments"]["vendorid"], 0x1234);
-    assert_eq!(add["arguments"]["productid"], 0xabcd);
-    let del = usb_device_del("usb0");
-    assert_eq!(del["execute"], "device_del");
-    assert_eq!(del["arguments"]["id"], "usb0");
+fn only_an_eligible_usb_device_is_plugged_in_on_the_tablet_controller() {
+    let device = |id: &str, blocked: Option<&str>| crate::Device {
+        id: id.into(),
+        label: String::new(),
+        gpu: false,
+        blocked: blocked.map(str::to_owned),
+        steps: Vec::new(),
+        warnings: Vec::new(),
+        guide: Vec::new(),
+    };
+    let inventory = [device("1:5:1234:abcd", None), device("1:6:046d:c31c", Some("protected"))];
+    let add = HostUsb::eligible("1:5:1234:abcd", &inventory).unwrap().add();
+    assert_eq!(add["arguments"]["bus"], "pointer.0");
+    assert_eq!((&add["arguments"]["vendorid"], &add["arguments"]["productid"]), (&json!(0x1234), &json!(0xabcd)));
+    assert_eq!(add["arguments"]["id"], "hotusb-1-5");
+    assert!(HostUsb::eligible("1:6:046d:c31c", &inventory).is_err_and(|e| e == "protected"));
+    assert!(HostUsb::eligible("1:7:1234:abcd", &inventory).is_err());
+    let list = json!([{"name":"hotusb-1-5","type":"child<usb-host>"},{"name":"nic0","type":"x"}]);
+    assert_eq!(usb_names(&list), [(1, 5)]);
 }

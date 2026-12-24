@@ -654,6 +654,12 @@ impl Definition {
     /// Hyper-V switch names are free text. Linux interface names are at most 15 bytes.
     pub const MAX_BRIDGE_CHARS: usize = 100;
 
+    /// Unplugs every network adapter, the first and the extra ones, for a guest that must stay offline.
+    pub fn disconnect_network(&mut self) {
+        self.network = Network::Disconnected;
+        self.extra_adapters.iter_mut().for_each(|adapter| adapter.enabled = false);
+    }
+
     pub fn validate(&self) -> Result<(), Invalid> {
         if self.extra_adapters.len() > EXTRA_ADAPTERS {
             return Err(Invalid::Adapters);
