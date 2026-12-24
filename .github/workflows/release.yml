@@ -1,116 +1,51 @@
 name: Release
 
-# A push to the `release` branch builds, signs and drafts the GitHub Release "BoxCraft v<version>".
-# A nightly dry run on main builds every release package except macOS and signs and releases
-# nothing, to find release-only breakage before release day (craft-common-actions release.yml
-# `dry-run`). Publishing that draft pushes its Flatpak images. Nothing here runs for a pull request.
+# Builds the Linux packages (AppImage, deb, rpm, tar.gz) with QEMU inside, on demand or on a push
+# to the `release` branch. It publishes nothing: the packages and the QEMU source archive that must
+# go with them are left as an artifact of the run. FreeBSD is built by freebsd.yml.
 on:
-  schedule:
-    - cron: "53 2 * * *"
   push:
     branches: [release]
-  # Publishing the draft (in the UI) pushes its staged Flatpak OCI images: nothing reaches
-  # ghcr.io/storytold/boxcraft, and stable-<arch> does not move, while the release is a draft.
-  # published fires for every publication of a draft, prereleases included; released also fires
-  # when a prerelease is promoted. For a stable draft both fire: the concurrency group below runs
-  # the second after the first, and it re-pushes the same digests.
-  release:
-    types: [published, released]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version override for a test run, e.g. 0.2.0-rc.1 (empty: Cargo.toml)"
-        type: string
-        default: ""
-      flatpak-oci-tag:
-        description: "Only push the staged Flatpak OCI images of this published release, e.g. v0.2.0 (empty: build)"
-        type: string
-        default: ""
-
-# Required for any release whose packages contain a QEMU bundle (docs/BUNDLED-SOFTWARE.md):
-#   1. Build each platform's bundle with packaging/qemu/build.sh and keep its SHA256SUMS.
-#   2. Upload, on this release's page, the -source.tar of every bundle a package contains,
-#      unchanged. The package scripts refuse a bundle without its source archive and copy the
-#      archive into dist/release, which the shared workflow uploads with the packages; do not
-#      remove it from the draft.
-#   3. Check that each package's qemu/share/doc/boxcraft-qemu/SOURCE-OFFER names an archive on
-#      this page before publishing the draft.
-#   4. Keep those archives available for three years after the last release containing the bundle.
-# The shared workflow does not build bundles yet (BOXCRAFT_QEMU_BUNDLE is unset), so releases
-# carry no QEMU until it does.
 
 permissions:
   contents: read
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  # Regenerates contributors/contributors.json for the release commit; every build bundles it.
-  credits:
-    if: github.event_name != 'release' && inputs.flatpak-oci-tag == ''
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: storytold/craft-common-actions/.github/workflows/refresh-contributors.yml@main
-
-  release:
-    if: github.event_name != 'release' && inputs.flatpak-oci-tag == ''
-    needs: credits
-    permissions:
-      # The reusable release workflow tags and uploads the draft release.
-      contents: write
-      packages: write
-    # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/release.yml@main
-    with:
-      # An Apple silicon DMG, an Intel DMG and the universal DMG, each packaged and signed on its
-      # own runner (packaging/macos/package.sh and verify.sh take --arch for each).
-      macos-architectures: '["aarch64","x86_64","universal"]'
-      # Only a run on the `release` branch signs and drafts. The scheduled run and a manual run
-      # from any other branch are dry runs.
-      dry-run: ${{ github.event_name == 'schedule' || github.ref != 'refs/heads/release' }}
-      # Build and sign the Flatpak OCI layout, but push it only from the flatpak-oci job below.
-      stage-flatpak-oci: true
-      app-name: boxcraft
-      app-title: BoxCraft
-      # Desktop, CLI and server binaries in one package per platform. No web build, and no
-      # Arch or riscv64 package yet: no provider runs guests there.
-      has-web: false
-      has-arch: false
-      has-riscv64: false
-      # FreeBSD x86_64 and aarch64 tarballs and pkg(8) packages from packaging/freebsd/package.sh,
-      # which the shared nightly producer builds with every Linux nightly too. They carry the
-      # desktop, CLI and server only: FreeBSD has no hypervisor provider yet (docs/FEATURES.md
-      # HOST05), so the host panel reports what is missing and guests do not start there.
-      has-freebsd: true
-      version: ${{ inputs.version }}
-      contributors-artifact: ${{ needs.credits.outputs.artifact-name }}
-    secrets:
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
-      AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
-      AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
-      LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
-      ARTCRAFT_SERVICES_DISPATCH_TOKEN: ${{ secrets.ARTCRAFT_SERVICES_DISPATCH_TOKEN }}
-
-  flatpak-oci:
-    if: github.event_name == 'release' || inputs.flatpak-oci-tag != ''
-    permissions:
-      contents: read
-      packages: write
-      actions: read
-    uses: storytold/craft-common-actions/.github/workflows/publish-flatpak-oci.yml@main
-    with:
-      tag: ${{ github.event.release.tag_name || inputs.flatpak-oci-tag }}
+  linux:
+    name: Linux packages (x86_64)
+    # The glibc baseline of packaging/qemu/linux-deps.sh, so the packages run on newer systems.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependencies
+        run: |
+          packaging/qemu/linux-deps.sh
+          sudo apt-get install -y -qq --no-install-recommends libwayland-dev libarchive-tools file desktop-file-utils
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          GOTOOLCHAIN=auto go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          echo "$(go env GOPATH)/bin" >>"$GITHUB_PATH"
+      - name: Build QEMU
+        run: packaging/qemu/build.sh "$RUNNER_TEMP/qemu-bundle"
+      - name: Package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          BOXCRAFT_QEMU_BUNDLE="$(ls "$RUNNER_TEMP"/qemu-bundle/boxcraft-qemu-*-x86_64.tar.xz)"
+          export BOXCRAFT_QEMU_BUNDLE
+          packaging/linux/package.sh
+          ls -lh dist/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cubeo-linux-x86_64
+          path: dist/release/
+          if-no-files-found: error
+          compression-level: 0
