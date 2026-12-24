@@ -12,7 +12,7 @@ What each host can give a guest for graphics, what BoxCraft does about it, and w
 
 ## Rules that shape every path
 
-- BoxCraft never elevates itself and never starts a script host ([AGENTS.md](../AGENTS.md) rule 20). Anything that changes the host, such as kernel parameters, driver binding, udev rules, memory limits, Hyper-V features or group membership, is shown as exact steps for you to run, and BoxCraft reads the result again afterwards.
+- BoxCraft never elevates itself and never starts a script host (a rule of the project). Anything that changes the host, such as kernel parameters, driver binding, udev rules, memory limits, Hyper-V features or group membership, is shown as exact steps for you to run, and BoxCraft reads the result again afterwards.
 - A path that has not been run on real hardware says so in the app and the CLI, as GPU passthrough does today.
 
 ## 3D in Linux guests on a Mac: evaluation (2026-12-22)
