@@ -4,14 +4,14 @@ use crate::{Host, MachineId, Manager};
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path, process::Command};
 
-const README: &str = "BoxCraft support bundle
+const README: &str = "Cubeo support bundle
 
-BoxCraft wrote this file on your computer and sent it nowhere.
+Cubeo wrote this file on your computer and sent it nowhere.
 Read it before you share it.
 
 Included
-- installation.json: BoxCraft version, host OS and architecture, the
-  hypervisor probe and its reason, versions of the tools BoxCraft runs,
+- installation.json: Cubeo version, host OS and architecture, the
+  hypervisor probe and its reason, versions of the tools Cubeo runs,
   and the GPU passthrough readiness report where the host has one.
 - machines/N/machine.json: the definition with its name and guest label
   as you typed them, and the names and sizes of the files in the machine

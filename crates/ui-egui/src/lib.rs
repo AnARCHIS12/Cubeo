@@ -942,7 +942,7 @@ impl Desktop {
         heading(ui, &format!("Support bundle   ·   {name}"));
         caption(
             ui,
-            "BoxCraft sends nothing anywhere. Save writes one ZIP file holding exactly the text below, for you to \
+            "Cubeo sends nothing anywhere. Save writes one ZIP file holding exactly the text below, for you to \
              review and share yourself. Your home folder, the library folder, shared-folder paths and MAC addresses \
              are replaced. Machine names are kept. Disk contents, screenshots, serial output, the clipboard and \
              installer media are never included.",
