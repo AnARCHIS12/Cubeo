@@ -212,7 +212,119 @@ pub fn download(id: &str, dir: &Path, progress: &mut Progress<'_>) -> Result<Pat
     if verify_file(image, &path, progress)? {
         return Ok(path);
     }
-    fetch(image, dir, progress)
+    match fetch(image, dir, progress) {
+        Ok(path) => Ok(path),
+        Err(err) if image.id == "kde-nightly" && err.to_string().contains("no longer has this image") => {
+            let latest = resolve_kde_nightly()?;
+            let latest_path = dir.join(&latest.filename);
+            if verify_owned(&latest, &latest_path, progress)? {
+                return Ok(latest_path);
+            }
+            let _claim = claim(dir, &latest.filename)?;
+            resume::download(&latest.url, &latest_path, latest.size, &latest.sha256, progress)?;
+            Ok(latest_path)
+        }
+        Err(err) => Err(err),
+    }
+}
+
+struct ResolvedIso {
+    url: String,
+    filename: String,
+    size: u64,
+    sha256: String,
+}
+
+fn verify_owned(iso: &ResolvedIso, path: &Path, progress: &mut Progress<'_>) -> Result<bool> {
+    match path.symlink_metadata() {
+        Ok(metadata) if metadata.is_file() => {}
+        Ok(_) => return Err("Destination must be a regular file".into()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err.into()),
+    }
+    let file = File::open(path)?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err("Destination must be a regular file".into());
+    }
+    if metadata.len() != iso.size {
+        return Err(MISMATCH.into());
+    }
+    transfer(
+        file.take(iso.size.saturating_add(1)),
+        io::sink(),
+        iso.size,
+        &iso.sha256,
+        "Checking existing image",
+        progress,
+    )?;
+    Ok(true)
+}
+
+/// Parse an S3 ListObjectsV2 XML response for `testing/kde-linux_*.iso` and return the newest `(key, size)`.
+fn parse_kde_s3_listing(xml: &str) -> Option<(String, u64)> {
+    let mut best: Option<(String, u64)> = None;
+    for block in xml.split("<Contents>").skip(1) {
+        let Some(key_start) = block.find("<Key>").map(|i| i + 5) else { continue };
+        let Some(key_end) = block[key_start..].find("</Key>").map(|i| key_start + i) else { continue };
+        let key = &block[key_start..key_end];
+        if !key.starts_with("testing/kde-linux_") || !key.ends_with(".iso") {
+            continue;
+        }
+        let Some(size_start) = block.find("<Size>").map(|i| i + 6) else { continue };
+        let Some(size_end) = block[size_start..].find("</Size>").map(|i| size_start + i) else { continue };
+        let Ok(size) = block[size_start..size_end].trim().parse::<u64>() else { continue };
+        if size == 0 {
+            continue;
+        }
+        if best.as_ref().is_none_or(|(prev, _)| key > prev.as_str()) {
+            best = Some((key.to_owned(), size));
+        }
+    }
+    best
+}
+
+/// Find the lowercase 64-hex SHA-256 checksum for `filename` in a `SHA256SUMS` file.
+fn parse_kde_sha256sums(sums: &str, filename: &str) -> Option<String> {
+    for line in sums.lines() {
+        let mut parts = line.split_whitespace();
+        let (Some(digest), Some(name)) = (parts.next(), parts.next()) else { continue };
+        let name = name.trim_start_matches('*');
+        if name == filename && digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Some(digest.to_ascii_lowercase());
+        }
+    }
+    None
+}
+
+/// Resolve the latest published KDE Linux Nightly ISO and its official SHA-256 checksum.
+fn resolve_kde_nightly() -> Result<ResolvedIso> {
+    let config = ureq::Agent::config_builder()
+        .https_only(true)
+        .timeout_global(Some(std::time::Duration::from_secs(20)))
+        .build();
+    let agent = ureq::Agent::new_with_config(config);
+    let listing = agent
+        .get("https://kde-linux-images.s3.kde.org/?list-type=2&prefix=testing/kde-linux_")
+        .call()?
+        .into_body()
+        .read_to_string()?;
+    let (key, size) =
+        parse_kde_s3_listing(&listing).ok_or("No current KDE Linux Nightly ISO found on kde-linux-images.s3.kde.org")?;
+    let filename = key.rsplit('/').next().unwrap_or(&key).to_owned();
+    let sums = agent
+        .get("https://kde-linux-images.s3.kde.org/testing/SHA256SUMS")
+        .call()?
+        .into_body()
+        .read_to_string()?;
+    let sha256 = parse_kde_sha256sums(&sums, &filename)
+        .ok_or("Missing SHA-256 checksum for the latest KDE Linux Nightly ISO")?;
+    Ok(ResolvedIso {
+        url: format!("https://kde-linux-images.s3.kde.org/{key}"),
+        filename,
+        size,
+        sha256,
+    })
 }
 
 /// Fetch `image` into `dir` through craft-update's resumable downloader, then extract its ISO if it is zipped.
@@ -257,6 +369,27 @@ mod tests {
                 assert!(script.contains(pin), "{name} does not pin {pin}");
             }
         }
+    }
+
+    #[test]
+    fn kde_rolling_parsers_pick_latest_iso_and_matching_checksum() {
+        let xml = concat!(
+            "<ListBucketResult>",
+            "<Contents><Key>testing/kde-linux_202612220254.iso</Key><Size>8000000000</Size></Contents>",
+            "<Contents><Key>testing/kde-linux_202612240254.iso</Key><Size>8113813504</Size></Contents>",
+            "<Contents><Key>testing/kde-linux_202612240254.iso.sig</Key><Size>512</Size></Contents>",
+            "</ListBucketResult>"
+        );
+        assert_eq!(
+            super::parse_kde_s3_listing(xml),
+            Some(("testing/kde-linux_202612240254.iso".to_owned(), 8_113_813_504))
+        );
+        let sums = "03D9F63D2D33C7AA39809C7D718529292E97EE7D519CFFC5A83AC1C2E204255B  kde-linux_202612240254.iso\n";
+        assert_eq!(
+            super::parse_kde_sha256sums(sums, "kde-linux_202612240254.iso").as_deref(),
+            Some("03d9f63d2d33c7aa39809c7d718529292e97ee7d519cffc5a83ac1c2e204255b")
+        );
+        assert_eq!(super::parse_kde_sha256sums(sums, "other.iso"), None);
     }
     #[test]
     fn pinned_stream_rejects_wrong_content_truncation_excess_and_cancellation() {
