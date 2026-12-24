@@ -2281,8 +2281,7 @@ fn launch(plan: Boot<'_>, known: &[&Path], saved: Option<&suspend::Saved>) -> Re
     #[cfg(windows)]
     let _ = plan.key;
     if !output.as_ref().is_ok_and(|output| output.status.success()) {
-        // swtpm leaves when its only client does. Without QEMU, be that client.
-        drop(socket(plan.dir, TPM_SOCKET));
+        stop_tpm(plan.dir);
     }
     let output = output?;
     if !output.status.success() {
@@ -2588,24 +2587,47 @@ fn start_tpm(dir: &Path) -> Result<(), String> {
         return Err("Unexpected TPM state entry. Check the machine directory.".into());
     }
     // Relative paths: swtpm keeps this working directory, and its options split on commas.
-    let output = tools::command(Tool::Swtpm)
-        .current_dir(dir)
-        .args(["socket", "--tpm2", "--daemon", "--tpmstate"])
-        .arg(format!("dir={TPM_STATE},mode=0600"))
-        .arg("--ctrl")
-        .arg(format!("type=unixio,path={TPM_SOCKET},mode=0600,terminate"))
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| match e.kind() {
+    let run = |modern: bool| {
+        let mut ctrl = format!("type=unixio,path={TPM_SOCKET},mode=0600");
+        if modern {
+            ctrl.push_str(",terminate");
+        }
+        let mut command = tools::command(Tool::Swtpm);
+        command.current_dir(dir).args(["socket", "--tpm2", "--daemon", "--tpmstate"]);
+        command.arg(format!("dir={TPM_STATE},mode=0600")).arg("--ctrl").arg(ctrl);
+        // swtpm before 0.7, such as Ubuntu 22.04's, has no `terminate` on the control channel.
+        if !modern {
+            command.arg("--terminate");
+        }
+        command.stdin(Stdio::null()).output().map_err(|e| match e.kind() {
             io::ErrorKind::NotFound => crate::no_swtpm(),
             _ => format!("Cannot start swtpm ({e})"),
-        })?;
+        })
+    };
+    let mut output = run(true)?;
+    if !output.status.success() && String::from_utf8_lossy(&output.stderr).contains("Unknown option 'terminate'") {
+        output = run(false)?;
+    }
     if !output.status.success() {
         let error = String::from_utf8_lossy(&output.stderr);
         return Err(format!("swtpm startup failed. {}", error.trim().chars().take(400).collect::<String>()));
     }
     Ok(())
 }
+
+/// Ask a swtpm whose QEMU never started to leave: CMD_SHUTDOWN on its control channel.
+#[cfg(unix)]
+fn stop_tpm(dir: &Path) {
+    // A plain disconnect does not end an older swtpm. Without one there is nothing to stop.
+    if let Ok(mut control) = socket(dir, TPM_SOCKET)
+        && let Err(error) = control.write_all(&3u32.to_be_bytes())
+    {
+        eprintln!("Cannot stop swtpm: {error}");
+    }
+}
+
+#[cfg(windows)]
+fn stop_tpm(_: &Path) {}
 
 #[cfg(unix)]
 #[test]
