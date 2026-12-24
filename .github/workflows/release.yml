@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Dependencies
         run: |
           packaging/qemu/linux-deps.sh
@@ -56,8 +57,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | grep -Fxv "$TAG" | head -n 1 || true)"
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="${PREV_TAG}..${TAG}"
+          else
+            RANGE="${TAG}"
+          fi
+          {
+            echo "## Changes"
+            echo ""
+            git log --no-merges --pretty='- %s (%h)' "$RANGE" | head -n 100
+            if [ -n "$PREV_TAG" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+            fi
+            echo ""
+            echo "## Linux x86_64 Packages"
+            echo ""
+            for f in dist/release/*; do
+              printf -- '- `%s` (%s)\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+            done
+          } > release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Cubeo $TAG" --notes-file release-notes.md
             gh release upload "$TAG" dist/release/* --clobber
           else
-            gh release create "$TAG" dist/release/* --title "Cubeo $TAG" --generate-notes
+            gh release create "$TAG" dist/release/* --title "Cubeo $TAG" --notes-file release-notes.md
           fi
