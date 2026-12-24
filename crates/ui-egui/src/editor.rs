@@ -938,7 +938,7 @@ impl Editor {
         ui.add_space(12.);
         match self.setup_step {
             0 => {
-                super::section(ui, "Installer image");
+                super::section(ui, super::i18n::tr("Installer image", "Image d'installation", "Imagen de instalación", "Instalbildo"));
                 ui.horizontal_wrapped(|ui| {
                     if action(ui, "Choose ISO", "folder_open", Variant::SECONDARY) {
                         *event = Some(Event::ChooseIso);
@@ -964,21 +964,21 @@ impl Editor {
                     caption(ui, &self.hint);
                 }
                 ui.add_space(14.);
-                super::section(ui, "Machine");
+                super::section(ui, super::i18n::tr("Machine", "Machine", "Máquina", "Maŝino"));
                 self.general(ui, focus);
             }
             1 => {
-                super::section(ui, "Hardware");
+                super::section(ui, super::i18n::tr("Hardware", "Matériel", "Hardware", "Aparataro"));
                 self.hardware(ui);
             }
             2 => {
                 if super::MANAGED_DISK_HOST {
-                    super::section(ui, "Storage");
+                    super::section(ui, super::i18n::tr("Storage", "Stockage", "Almacenamiento", "Konservejo"));
                     self.disk_capacity(ui);
                     ui.add_space(12.);
                 }
                 if super::DISK_NETWORK_HOST {
-                    super::section(ui, "Network");
+                    super::section(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
                     self.network_choices(ui);
                 }
                 if !super::MANAGED_DISK_HOST && !super::DISK_NETWORK_HOST {
@@ -986,27 +986,31 @@ impl Editor {
                 }
             }
             _ => {
-                super::section(ui, "Summary");
-                readout(ui, "Name", &self.name);
-                readout(ui, "Operating system", &self.guest);
+                super::section(ui, super::i18n::tr("Summary", "Résumé", "Resumen", "Resumo"));
+                readout(ui, super::i18n::tr("Name", "Nom", "Nombre", "Nomo"), &self.name);
+                readout(ui, super::i18n::tr("Operating system", "Système d'exploitation", "Sistema operativo", "Operaciumo"), &self.guest);
                 if let Some(iso) = &self.iso {
-                    readout(ui, "Installer", &iso.file_name().unwrap_or_default().to_string_lossy());
+                    readout(ui, super::i18n::tr("Installer", "Installateur", "Instalador", "Instalilo"), &iso.file_name().unwrap_or_default().to_string_lossy());
                 } else {
-                    readout(ui, "Installer", "None selected");
+                    readout(
+                        ui,
+                        super::i18n::tr("Installer", "Installateur", "Instalador", "Instalilo"),
+                        super::i18n::tr("None selected", "Aucune sélection", "Ninguno seleccionado", "Nenio elektita"),
+                    );
                 }
-                readout(ui, "Architecture", self.architecture.label());
-                readout(ui, "Firmware", self.firmware.label());
+                readout(ui, super::i18n::tr("Architecture", "Architecture", "Arquitectura", "Arkitekturo"), self.architecture.label());
+                readout(ui, super::i18n::tr("Firmware", "Micrologiciel", "Firmware", "Firmvaro"), self.firmware.label());
                 readout(
                     ui,
-                    "Processor",
+                    super::i18n::tr("Processor", "Processeur", "Procesador", "Procesoro"),
                     &format!("{} {}", self.cpus, if self.cpus == "1" { "virtual CPU" } else { "virtual CPUs" }),
                 );
-                readout(ui, "Memory", &format!("{} MiB", self.memory));
+                readout(ui, super::i18n::tr("Memory", "Mémoire", "Memoria", "Memoro"), &format!("{} MiB", self.memory));
                 if super::MANAGED_DISK_HOST {
-                    readout(ui, "Virtual disk", &format!("{} GiB", self.disk));
+                    readout(ui, super::i18n::tr("Virtual disk", "Disque virtuel", "Disco virtual", "Virtuala disko"), &format!("{} GiB", self.disk));
                 }
                 if super::DISK_NETWORK_HOST {
-                    readout(ui, "Network", self.network.label());
+                    readout(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"), self.network.label());
                 }
             }
         }
@@ -1072,7 +1076,14 @@ impl Editor {
             Category::Sound => {
                 // Only the QEMU disk boot on Linux has a sound card.
                 if super::PERSISTENT_HOST {
-                    Checkbox::new(Bind::bound(&mut self.sound)).label("Play guest sound on this computer").show(ui);
+                    Checkbox::new(Bind::bound(&mut self.sound))
+                        .label(super::i18n::tr(
+                            "Play guest sound on this computer",
+                            "Jouer le son de l'invité sur cet ordinateur",
+                            "Reproducir sonido del invitado en este equipo",
+                            "Ludi gastan sonon en ĉi tiu komputilo",
+                        ))
+                        .show(ui);
                     caption(
                         ui,
                         "Off by default. Adds an Intel HD Audio card for playback through PulseAudio or PipeWire at the next disk boot. The guest gets no microphone. Adjust or mute it in the host's volume mixer. Guided installs and live ISO sessions have no sound.",
@@ -1120,8 +1131,15 @@ impl Editor {
 
     /// swtpm runs beside QEMU only. Other engines keep a saved choice and refuse to start it.
     fn tpm_section(&mut self, ui: &mut Ui) {
-        super::section(ui, "Trusted Platform Module");
-        Checkbox::new(Bind::bound(&mut self.tpm)).label("Add a TPM 2.0 device").show(ui);
+        super::section(ui, super::i18n::tr("Trusted Platform Module", "Module de plateforme sécurisée (TPM)", "Módulo de plataforma segura (TPM)", "Fidinda Platforma Modulo (TPM)"));
+        Checkbox::new(Bind::bound(&mut self.tpm))
+            .label(super::i18n::tr(
+                "Add a TPM 2.0 device",
+                "Ajouter un périphérique TPM 2.0",
+                "Añadir dispositivo TPM 2.0",
+                "Aldoni aparaton TPM 2.0",
+            ))
+            .show(ui);
         caption(
             ui,
             "Off by default. Applies at the next start from disk. Its keys stay unencrypted in the machine folder and move to Trash with the disk. While it is on, snapshots and exports are refused, and a clone starts with a new, empty TPM.",
@@ -1148,7 +1166,7 @@ impl Editor {
         checked_field(ui, "Group", &mut self.group, "No group", &mut self.problem, Field::Group);
         let notes = self.notes.clone();
         ui.horizontal(|ui| {
-            field_label(ui, "Notes");
+            field_label(ui, super::i18n::tr("Notes", "Notes", "Notas", "Notoj"));
             ui.allocate_ui(egui::vec2(ui.available_width(), 96.), |ui| {
                 let field = TextField::new("Notes", Bind::bound(&mut self.notes))
                     .id_salt("Notes")
@@ -1162,7 +1180,14 @@ impl Editor {
         });
         self.problem.edited(Field::Notes, self.notes != notes);
         beside(ui, &self.problem, Field::Notes);
-        Checkbox::new(Bind::bound(&mut self.favorite)).label("Favorite, listed first in its group").show(ui);
+        Checkbox::new(Bind::bound(&mut self.favorite))
+            .label(super::i18n::tr(
+                "Favorite, listed first in its group",
+                "Favori, affiché en premier dans son groupe",
+                "Favorito, mostrado primero en su grupo",
+                "Plejŝatata, montrata unue en sia grupo",
+            ))
+            .show(ui);
         caption(
             ui,
             "Machines with the same group name are listed under one heading. Type a new name to start a group. Group, notes and favorite only organize the list and never touch the disk.",
@@ -1170,7 +1195,7 @@ impl Editor {
         ui.add_space(14.);
         ui.add_enabled_ui(editable, |ui| self.clipboard_section(ui));
         ui.add_space(14.);
-        super::section(ui, "Starting and closing");
+        super::section(ui, super::i18n::tr("Starting and closing", "Démarrage et fermeture", "Inicio y cierre", "Lanĉo kaj fermo"));
         if self.runs_on_qemu || super::PERSISTENT_HOST {
             ui.add_enabled_ui(editable, |ui| {
                 choices(ui, "On guest reset", &mut self.guest_reset, GuestReset::ALL, GuestReset::label);
@@ -1190,7 +1215,14 @@ impl Editor {
             || (super::APPLE_MANAGED_HOST && self.qemu_disk)
             || (super::HYPERV_MANAGED_HOST && !self.qemu_disk);
         if super::PERSISTENT_HOST {
-            Checkbox::new(Bind::bound(&mut self.autostart)).label("Start when Cubeo opens").show(ui);
+            Checkbox::new(Bind::bound(&mut self.autostart))
+                .label(super::i18n::tr(
+                    "Start when Cubeo opens",
+                    "Démarrer à l'ouverture de Cubeo",
+                    "Iniciar al abrir Cubeo",
+                    "Lanĉi kiam Cubeo malfermiĝas",
+                ))
+                .show(ui);
             caption(
                 ui,
                 "Off by default. When the Cubeo desktop opens, powered-off machines with this setting start from disk in the background, one after another, and the status line names them. Nothing starts before you log in or while Cubeo is closed: there is no system service. To start them without the desktop, run boxcraft-cli autostart from your own login script.",
@@ -1222,7 +1254,7 @@ impl Editor {
     }
 
     fn clipboard_section(&mut self, ui: &mut Ui) {
-        super::section(ui, "Clipboard");
+        super::section(ui, super::i18n::tr("Clipboard", "Presse-papiers", "Portapapeles", "Tondujo"));
         // QEMU's console asks for each direction itself, on Linux and on a Mac alike.
         if super::PERSISTENT_HOST || (super::APPLE_MANAGED_HOST && self.qemu_disk) {
             Checkbox::new(Bind::bound(&mut self.clipboard.to_guest))
@@ -1282,15 +1314,22 @@ impl Editor {
             return;
         }
         ui.add_space(14.);
-        super::section(ui, "Memory management");
-        Checkbox::new(Bind::bound(&mut self.balloon)).label("Add a memory balloon").show(ui);
+        super::section(ui, super::i18n::tr("Memory management", "Gestion de la mémoire", "Gestión de memoria", "Memoradministrado"));
+        Checkbox::new(Bind::bound(&mut self.balloon))
+            .label(super::i18n::tr(
+                "Add a memory balloon",
+                "Ajouter un ballon mémoire",
+                "Añadir globo de memoria",
+                "Aldoni memorbalonon",
+            ))
+            .show(ui);
         caption(
             ui,
             "Off by default. At the next disk boot the console's Devices menu can lower the running guest's memory to as little as a quarter, 256 MiB at least, and give it back. The guest needs the virtio balloon driver, which Linux includes; a guest without it keeps all its memory.",
         );
         self.overcommit(ui);
         ui.add_space(14.);
-        super::section(ui, "Clock");
+        super::section(ui, super::i18n::tr("Clock", "Horloge", "Reloj", "Horloĝo"));
         choices(ui, "Hardware clock", &mut self.clock, Clock::ALL, Clock::label);
         caption(
             ui,
@@ -1333,7 +1372,7 @@ impl Editor {
         }
         self.acceleration(ui);
         ui.add_space(14.);
-        super::section(ui, "Remote display");
+        super::section(ui, super::i18n::tr("Remote display", "Affichage distant", "Pantalla remota", "Fora ekrano"));
         match self.no_remote_display.clone() {
             None => self.link(
                 ui,
@@ -1349,7 +1388,7 @@ impl Editor {
     /// Whether a 3D display can start on this computer, the render node it uses and what it would draw with.
     fn acceleration(&mut self, ui: &mut Ui) {
         ui.add_space(super::gaps(ui).section);
-        super::section(ui, "3D acceleration");
+        super::section(ui, super::i18n::tr("3D acceleration", "Accélération 3D", "Aceleración 3D", "3D-akcelado"));
         let ready = self.readiness_3d.get_or_insert_with(|| boxcraft_engine::readiness_3d(false)).clone();
         let state = |why: &Option<String>| if why.is_none() { "Available" } else { "Off" };
         readout(ui, "OpenGL", state(&ready.opengl));
@@ -1457,7 +1496,7 @@ impl Editor {
             return;
         }
         ui.add_space(14.);
-        super::section(ui, "Port forwarding");
+        super::section(ui, super::i18n::tr("Port forwarding", "Redirection de ports", "Reenvío de puertos", "Porda plusendo"));
         match &self.links.no_forwarding {
             None => self.link(
                 ui,
@@ -1471,7 +1510,7 @@ impl Editor {
     }
 
     fn devices_page(&mut self, ui: &mut Ui) {
-        super::section(ui, "Guest agent");
+        super::section(ui, super::i18n::tr("Guest agent", "Agent invité", "Agente invitado", "Gasta agento"));
         // Only a QEMU disk guest has the channel.
         if super::PERSISTENT_HOST {
             let before = self.guest_agent.unwrap_or_else(|| agent_by_default(self.guest.trim()));
@@ -1491,7 +1530,7 @@ impl Editor {
             );
         }
         ui.add_space(14.);
-        super::section(ui, "Random number generator");
+        super::section(ui, super::i18n::tr("Random number generator", "Générateur aléatoire", "Generador aleatorio", "Hazarda nombro-generilo"));
         // Only a QEMU disk guest has the device, on Linux and on a Mac alike.
         if super::PERSISTENT_HOST || self.runs_on_qemu {
             Checkbox::new(Bind::bound(&mut self.rng)).label("Add a random number generator").show(ui);
@@ -1504,7 +1543,7 @@ impl Editor {
             caption(ui, &format!("The random number generator is offered for QEMU disk guests. {ELSEWHERE}"));
         }
         ui.add_space(14.);
-        super::section(ui, "USB and GPU devices of this computer");
+        super::section(ui, super::i18n::tr("USB and GPU devices of this computer", "Périphériques USB et GPU de cet ordinateur", "Dispositivos USB y GPU de este equipo", "USB- kaj GPU-aparatoj de ĉi tiu komputilo"));
         caption(
             ui,
             if super::PERSISTENT_HOST {
@@ -1514,7 +1553,7 @@ impl Editor {
             },
         );
         ui.add_space(super::gaps(ui).section);
-        super::section(ui, "GPU partition");
+        super::section(ui, super::i18n::tr("GPU partition", "Partition GPU", "Partición de GPU", "GPU-subdivido"));
         self.gpu_partition_section(ui);
     }
 
@@ -1573,7 +1612,7 @@ impl Editor {
                 && cfg!(all(target_os = "macos", target_arch = "aarch64"))
                 && self.architecture.resolved() == Architecture::Aarch64;
             if secure_boot {
-                super::section(ui, "Secure Boot");
+                super::section(ui, super::i18n::tr("Secure Boot", "Démarrage sécurisé (Secure Boot)", "Arranque seguro (Secure Boot)", "Sekura lanĉo (Secure Boot)"));
                 self.secure_boot(ui);
                 ui.add_space(super::gaps(ui).section);
             } else {
@@ -1598,10 +1637,10 @@ impl Editor {
         self.tpm_section(ui);
         // A QEMU disk boot configures it. Other starts refuse a machine that has it on.
         ui.add_space(14.);
-        super::section(ui, "Secure Boot");
+        super::section(ui, super::i18n::tr("Secure Boot", "Démarrage sécurisé (Secure Boot)", "Arranque seguro (Secure Boot)", "Sekura lanĉo (Secure Boot)"));
         self.secure_boot(ui);
         ui.add_space(14.);
-        super::section(ui, "Disk encryption");
+        super::section(ui, super::i18n::tr("Disk encryption", "Chiffrement du disque", "Cifrado de disco", "Diska ĉifrado"));
         saved(
             ui,
             "System disk",
@@ -1624,7 +1663,7 @@ impl Editor {
     /// Data disks of a Linux disk guest. Each action runs at once on the powered-off machine.
     fn data_disk_rows(&mut self, ui: &mut Ui, event: &mut Option<Event>) {
         ui.add_space(14.);
-        super::section(ui, "Data disks");
+        super::section(ui, super::i18n::tr("Data disks", "Disques de données", "Discos de datos", "Datumdiskoj"));
         for (index, disk) in self.data_disks.iter().enumerate() {
             ui.horizontal_wrapped(|ui| {
                 field_label(ui, "Data disk");
@@ -1660,7 +1699,7 @@ impl Editor {
 
     /// One row per device: the system disk, data disks on Linux and a single optical drive.
     fn storage(&mut self, ui: &mut Ui, event: &mut Option<Event>) {
-        super::section(ui, "Hard disk");
+        super::section(ui, super::i18n::tr("Hard disk", "Disque dur", "Disco duro", "Fiksa disko"));
         self.disk_capacity(ui);
         if let Some((_, used)) = &self.disk_usage {
             readout(ui, "Used", &format!("{} on this computer", super::activity::bytes(*used)));
@@ -1711,7 +1750,7 @@ impl Editor {
             caption(ui, "The disk controller choice is offered for QEMU disk guests.");
         }
         ui.add_space(14.);
-        super::section(ui, "Optical drive");
+        super::section(ui, super::i18n::tr("Optical drive", "Lecteur optique", "Unidad óptica", "Optika legilo"));
         let disc = self.iso.as_ref().and_then(|iso| iso.file_name()).map(|name| name.to_string_lossy().into_owned());
         readout(ui, "Disc", disc.as_deref().unwrap_or("Empty"));
         ui.horizontal_wrapped(|ui| {
@@ -1735,13 +1774,13 @@ impl Editor {
             None if self.fixed_disk => self.floppy_rows(ui, event),
             Some(why) if !super::PERSISTENT_HOST => {
                 ui.add_space(super::gaps(ui).section);
-                super::section(ui, "Floppy drive");
+                super::section(ui, super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"));
                 caption(ui, why);
             }
             _ => {}
         }
         ui.add_space(14.);
-        super::section(ui, "Snapshots");
+        super::section(ui, super::i18n::tr("Snapshots", "Instantanés", "Instantáneas", "Momentfotoj"));
         let why = if super::APPLE_MANAGED_HOST {
             "On a Mac, snapshots and automatic snapshots are offered for a disk QEMU runs. Apple's Virtualization framework has no snapshots. The saved number is kept."
         } else if !super::DISK_COPY_HOST {
@@ -1756,7 +1795,7 @@ impl Editor {
 
     fn floppy_rows(&mut self, ui: &mut Ui, event: &mut Option<Event>) {
         ui.add_space(14.);
-        super::section(ui, "Floppy drive");
+        super::section(ui, super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"));
         let name = self
             .floppy
             .as_ref()
