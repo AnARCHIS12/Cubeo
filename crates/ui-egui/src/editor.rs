@@ -832,7 +832,12 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             if new
                 && self.setup_step > 0
-                && action(ui, super::i18n::tr("Back", "Retour", "Atrás", "Reen"), "arrow_left_fixed", Variant::SECONDARY)
+                && action(
+                    ui,
+                    super::i18n::tr("Back", "Retour", "Atrás", "Reen"),
+                    "arrow_left_fixed",
+                    Variant::SECONDARY,
+                )
             {
                 self.setup_step -= 1;
             }
@@ -941,7 +946,10 @@ impl Editor {
         ui.add_space(12.);
         match self.setup_step {
             0 => {
-                super::section(ui, super::i18n::tr("Installer image", "Image d'installation", "Imagen de instalación", "Instalbildo"));
+                super::section(
+                    ui,
+                    super::i18n::tr("Installer image", "Image d'installation", "Imagen de instalación", "Instalbildo"),
+                );
                 ui.horizontal_wrapped(|ui| {
                     if action(ui, "Choose ISO", "folder_open", Variant::SECONDARY) {
                         *event = Some(Event::ChooseIso);
@@ -966,7 +974,7 @@ impl Editor {
                 if !self.hint.is_empty() {
                     caption(ui, &self.hint);
                 }
-                ui.add_space(14.);
+                ui.add_space(super::gaps(ui).section);
                 super::section(ui, super::i18n::tr("Machine", "Machine", "Máquina", "Maŝino"));
                 self.general(ui, focus);
             }
@@ -991,9 +999,17 @@ impl Editor {
             _ => {
                 super::section(ui, super::i18n::tr("Summary", "Résumé", "Resumen", "Resumo"));
                 readout(ui, super::i18n::tr("Name", "Nom", "Nombre", "Nomo"), &self.name);
-                readout(ui, super::i18n::tr("Operating system", "Système d'exploitation", "Sistema operativo", "Operaciumo"), &self.guest);
+                readout(
+                    ui,
+                    super::i18n::tr("Operating system", "Système d'exploitation", "Sistema operativo", "Operaciumo"),
+                    &self.guest,
+                );
                 if let Some(iso) = &self.iso {
-                    readout(ui, super::i18n::tr("Installer", "Installateur", "Instalador", "Instalilo"), &iso.file_name().unwrap_or_default().to_string_lossy());
+                    readout(
+                        ui,
+                        super::i18n::tr("Installer", "Installateur", "Instalador", "Instalilo"),
+                        &iso.file_name().unwrap_or_default().to_string_lossy(),
+                    );
                 } else {
                     readout(
                         ui,
@@ -1001,8 +1017,16 @@ impl Editor {
                         super::i18n::tr("None selected", "Aucune sélection", "Ninguno seleccionado", "Nenio elektita"),
                     );
                 }
-                readout(ui, super::i18n::tr("Architecture", "Architecture", "Arquitectura", "Arkitekturo"), self.architecture.label());
-                readout(ui, super::i18n::tr("Firmware", "Micrologiciel", "Firmware", "Firmvaro"), self.firmware.label());
+                readout(
+                    ui,
+                    super::i18n::tr("Architecture", "Architecture", "Arquitectura", "Arkitekturo"),
+                    self.architecture.label(),
+                );
+                readout(
+                    ui,
+                    super::i18n::tr("Firmware", "Micrologiciel", "Firmware", "Firmvaro"),
+                    self.firmware.label(),
+                );
                 readout(
                     ui,
                     super::i18n::tr("Processor", "Processeur", "Procesador", "Procesoro"),
@@ -1010,7 +1034,11 @@ impl Editor {
                 );
                 readout(ui, super::i18n::tr("Memory", "Mémoire", "Memoria", "Memoro"), &format!("{} MiB", self.memory));
                 if super::MANAGED_DISK_HOST {
-                    readout(ui, super::i18n::tr("Virtual disk", "Disque virtuel", "Disco virtual", "Virtuala disko"), &format!("{} GiB", self.disk));
+                    readout(
+                        ui,
+                        super::i18n::tr("Virtual disk", "Disque virtuel", "Disco virtual", "Virtuala disko"),
+                        &format!("{} GiB", self.disk),
+                    );
                 }
                 if super::DISK_NETWORK_HOST {
                     readout(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"), self.network.label());
@@ -1134,7 +1162,15 @@ impl Editor {
 
     /// swtpm runs beside QEMU only. Other engines keep a saved choice and refuse to start it.
     fn tpm_section(&mut self, ui: &mut Ui) {
-        super::section(ui, super::i18n::tr("Trusted Platform Module", "Module de plateforme sécurisée (TPM)", "Módulo de plataforma segura (TPM)", "Fidinda Platforma Modulo (TPM)"));
+        super::section(
+            ui,
+            super::i18n::tr(
+                "Trusted Platform Module",
+                "Module de plateforme sécurisée (TPM)",
+                "Módulo de plataforma segura (TPM)",
+                "Fidinda Platforma Modulo (TPM)",
+            ),
+        );
         Checkbox::new(Bind::bound(&mut self.tpm))
             .label(super::i18n::tr(
                 "Add a TPM 2.0 device",
@@ -1198,7 +1234,10 @@ impl Editor {
         ui.add_space(14.);
         ui.add_enabled_ui(editable, |ui| self.clipboard_section(ui));
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Starting and closing", "Démarrage et fermeture", "Inicio y cierre", "Lanĉo kaj fermo"));
+        super::section(
+            ui,
+            super::i18n::tr("Starting and closing", "Démarrage et fermeture", "Inicio y cierre", "Lanĉo kaj fermo"),
+        );
         if self.runs_on_qemu || super::PERSISTENT_HOST {
             ui.add_enabled_ui(editable, |ui| {
                 choices(ui, "On guest reset", &mut self.guest_reset, GuestReset::ALL, GuestReset::label);
@@ -1317,7 +1356,10 @@ impl Editor {
             return;
         }
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Memory management", "Gestion de la mémoire", "Gestión de memoria", "Memoradministrado"));
+        super::section(
+            ui,
+            super::i18n::tr("Memory management", "Gestion de la mémoire", "Gestión de memoria", "Memoradministrado"),
+        );
         Checkbox::new(Bind::bound(&mut self.balloon))
             .label(super::i18n::tr(
                 "Add a memory balloon",
@@ -1495,7 +1537,7 @@ impl Editor {
             caption(ui, "Guests on this host run offline. The saved configuration is unchanged.");
         }
         if super::PERSISTENT_HOST {
-            ui.add_space(14.);
+            ui.add_space(super::gaps(ui).section);
             super::section(
                 ui,
                 super::i18n::tr(
@@ -1509,7 +1551,8 @@ impl Editor {
             for (i, adapter) in self.extra_adapters.iter_mut().enumerate() {
                 ui.push_id(("extra_nic", i), |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        let label = format!("{} {}", super::i18n::tr("Adapter", "Carte", "Adaptador", "Adaptilo"), i + 2);
+                        let label =
+                            format!("{} {}", super::i18n::tr("Adapter", "Carte", "Adaptador", "Adaptilo"), i + 2);
                         Checkbox::new(Bind::bound(&mut adapter.enabled)).label(label).show(ui);
                         for mode in Network::ALL {
                             if Button::new(mode.label())
@@ -1563,7 +1606,10 @@ impl Editor {
             return;
         }
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Port forwarding", "Redirection de ports", "Reenvío de puertos", "Porda plusendo"));
+        super::section(
+            ui,
+            super::i18n::tr("Port forwarding", "Redirection de ports", "Reenvío de puertos", "Porda plusendo"),
+        );
         match &self.links.no_forwarding {
             None => self.link(
                 ui,
@@ -1597,7 +1643,15 @@ impl Editor {
             );
         }
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Random number generator", "Générateur aléatoire", "Generador aleatorio", "Hazarda nombro-generilo"));
+        super::section(
+            ui,
+            super::i18n::tr(
+                "Random number generator",
+                "Générateur aléatoire",
+                "Generador aleatorio",
+                "Hazarda nombro-generilo",
+            ),
+        );
         // Only a QEMU disk guest has the device, on Linux and on a Mac alike.
         if super::PERSISTENT_HOST || self.runs_on_qemu {
             Checkbox::new(Bind::bound(&mut self.rng)).label("Add a random number generator").show(ui);
@@ -1610,7 +1664,15 @@ impl Editor {
             caption(ui, &format!("The random number generator is offered for QEMU disk guests. {ELSEWHERE}"));
         }
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("USB and GPU devices of this computer", "Périphériques USB et GPU de cet ordinateur", "Dispositivos USB y GPU de este equipo", "USB- kaj GPU-aparatoj de ĉi tiu komputilo"));
+        super::section(
+            ui,
+            super::i18n::tr(
+                "USB and GPU devices of this computer",
+                "Périphériques USB et GPU de cet ordinateur",
+                "Dispositivos USB y GPU de este equipo",
+                "USB- kaj GPU-aparatoj de ĉi tiu komputilo",
+            ),
+        );
         caption(
             ui,
             if super::PERSISTENT_HOST {
@@ -1679,7 +1741,15 @@ impl Editor {
                 && cfg!(all(target_os = "macos", target_arch = "aarch64"))
                 && self.architecture.resolved() == Architecture::Aarch64;
             if secure_boot {
-                super::section(ui, super::i18n::tr("Secure Boot", "Démarrage sécurisé (Secure Boot)", "Arranque seguro (Secure Boot)", "Sekura lanĉo (Secure Boot)"));
+                super::section(
+                    ui,
+                    super::i18n::tr(
+                        "Secure Boot",
+                        "Démarrage sécurisé (Secure Boot)",
+                        "Arranque seguro (Secure Boot)",
+                        "Sekura lanĉo (Secure Boot)",
+                    ),
+                );
                 self.secure_boot(ui);
                 ui.add_space(super::gaps(ui).section);
             } else {
@@ -1704,10 +1774,21 @@ impl Editor {
         self.tpm_section(ui);
         // A QEMU disk boot configures it. Other starts refuse a machine that has it on.
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Secure Boot", "Démarrage sécurisé (Secure Boot)", "Arranque seguro (Secure Boot)", "Sekura lanĉo (Secure Boot)"));
+        super::section(
+            ui,
+            super::i18n::tr(
+                "Secure Boot",
+                "Démarrage sécurisé (Secure Boot)",
+                "Arranque seguro (Secure Boot)",
+                "Sekura lanĉo (Secure Boot)",
+            ),
+        );
         self.secure_boot(ui);
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Disk encryption", "Chiffrement du disque", "Cifrado de disco", "Diska ĉifrado"));
+        super::section(
+            ui,
+            super::i18n::tr("Disk encryption", "Chiffrement du disque", "Cifrado de disco", "Diska ĉifrado"),
+        );
         saved(
             ui,
             "System disk",
@@ -1841,7 +1922,10 @@ impl Editor {
             None if self.fixed_disk => self.floppy_rows(ui, event),
             Some(why) if !super::PERSISTENT_HOST => {
                 ui.add_space(super::gaps(ui).section);
-                super::section(ui, super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"));
+                super::section(
+                    ui,
+                    super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"),
+                );
                 caption(ui, why);
             }
             _ => {}
@@ -1862,7 +1946,10 @@ impl Editor {
 
     fn floppy_rows(&mut self, ui: &mut Ui, event: &mut Option<Event>) {
         ui.add_space(14.);
-        super::section(ui, super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"));
+        super::section(
+            ui,
+            super::i18n::tr("Floppy drive", "Lecteur de disquettes", "Unidad de disquete", "Disketa legilo"),
+        );
         let name = self
             .floppy
             .as_ref()

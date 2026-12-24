@@ -52,6 +52,7 @@ use craft_ui::contract::{
     Bind, CollectionEvent, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
     Sizing, Trigger,
 };
+use craft_ui::dialog::Dialog;
 use craft_ui::display::{Badge, Divider, Elide, Icon, Shade, Text};
 use craft_ui::list::{List, ListRow};
 use craft_ui::menu::{Menu, MenuItem};
@@ -488,8 +489,8 @@ impl Desktop {
                 Bind::bound(&mut self.filter),
             )
             .placeholder(i18n::tr("Search machines", "Rechercher des machines", "Buscar máquinas", "Serĉi maŝinojn"))
-                .sizing(Sizing::Fill)
-                .show(ui);
+            .sizing(Sizing::Fill)
+            .show(ui);
         });
         ui.add_space(8.);
         let query = self.filter.to_lowercase();
@@ -1054,8 +1055,7 @@ impl Desktop {
     }
 
     fn main_view(&mut self, ui: &mut Ui) {
-        ui.set_max_width(ui.available_width().min(920.));
-        ui.spacing_mut().item_spacing.y = 7.;
+        reading_column(ui, true);
         if let Some(id) = self.selection {
             self.details(ui, id);
         } else {
@@ -1065,10 +1065,7 @@ impl Desktop {
 
     fn body(&mut self, ui: &mut Ui) {
         // Each page chooses a reading width; the catalog has a wider grid layout.
-        if self.catalog.is_none() || self.page.is_some() || self.job.is_some() {
-            ui.set_max_width(ui.available_width().min(920.));
-        }
-        ui.spacing_mut().item_spacing.y = 7.;
+        reading_column(ui, self.catalog.is_none() || self.page.is_some() || self.job.is_some());
         if self.page.is_some() || self.job.is_some() {
             self.storage_page(ui);
         } else if self.files.is_some() {
@@ -1430,59 +1427,27 @@ impl Desktop {
         });
         if let Some(title) = self.overlay_title() {
             let screen = ui.ctx().content_rect();
-            egui::Area::new(egui::Id::unique("cubeo_modal_scrim"))
-                .order(egui::Order::Middle)
-                .fixed_pos(screen.min)
-                .show(ui.ctx(), |ui| {
-                    let (rect, response) = ui.allocate_exact_size(screen.size(), egui::Sense::click());
-                    ui.painter().rect_filled(rect, 0., egui::Color32::from_black_alpha(72));
-                    let _ = response;
-                });
-            let max_w = (screen.width() - 48.).clamp(360., if self.catalog.is_some() { 1040. } else { 880. });
-            let max_h = (screen.height() - 56.).max(260.);
-            let mut open = true;
+            let width = (screen.width() * 0.8 - 40.).clamp(360., if self.catalog.is_some() { 1040. } else { 880. });
+            let height = (screen.height() * 0.9 - 80.).max(240.);
             let is_editor = self.editor_page() && self.editor.is_some();
-            let frame = egui::Frame::window(ui.style())
-                .corner_radius(egui::CornerRadius::same(6))
-                .shadow(egui::Shadow {
-                    offset: [0, 8],
-                    blur: 24,
-                    spread: 0,
-                    color: egui::Color32::from_black_alpha(75),
-                })
-                .stroke(egui::Stroke::new(1., ui.visuals().widgets.noninteractive.bg_stroke.color))
-                .inner_margin(egui::Margin::same(0));
-            egui::Window::new(title)
-                .id(egui::Id::unique(("cubeo_modal_window", title)))
-                .order(egui::Order::Foreground)
-                .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0., 0.))
-                .collapsible(false)
-                .resizable(false)
-                .movable(false)
-                .open(&mut open)
-                .frame(frame)
-                .fixed_size(egui::vec2(max_w, max_h))
-                .show(ui.ctx(), |ui| {
-                    let footer_h = if is_editor { 56. } else { 0. };
-                    let body_h = (max_h - footer_h - 36.).max(120.);
-                    egui::ScrollArea::vertical()
-                        .id_salt("cubeo_modal_scroll")
-                        .max_height(body_h)
-                        .auto_shrink([false, false])
-                        .show(ui, |ui| {
-                            egui::Frame::NONE.inner_margin(PAGE_MARGIN).show(ui, |ui| self.body(ui));
-                        });
+            let mut open = true;
+            Dialog::new(title).opened(Bind::bound(&mut open)).show(ui, |ui, _| {
+                // The dialog takes its content's height, so the page gets a box that fits the window.
+                ui.allocate_ui(egui::vec2(width, height), |ui| {
+                    ui.set_min_size(egui::vec2(width, height));
+                    ui.set_max_size(egui::vec2(width, height));
+                    // The buttons take their height first, so the page scrolls in what is left above them.
                     if is_editor && let Some(editor) = &mut self.editor {
                         let session_open = !BACKGROUND_HOST && self.session.is_some();
                         let status = &self.host.status;
-                        Divider::horizontal().show(ui);
-                        let footer = egui::Margin::symmetric(PAGE_MARGIN, gaps(ui).item.round() as i8);
-                        egui::Frame::NONE.inner_margin(footer).show(ui, |ui| {
+                        Panel::bottom("editor actions").resizable(false).show(ui, |ui| {
                             self.editor_action =
                                 ui.push_id(editor.id, |ui| editor.actions(ui, status, session_open)).inner;
                         });
                     }
+                    ScrollArea::vertical().max_height(ui.available_height()).show(ui, |ui| self.body(ui));
                 });
+            });
             if !open {
                 self.close_overlay();
             }
@@ -1596,6 +1561,14 @@ const SHORT_SIDEBAR: f32 = 600.;
 const PAGE_MARGIN: i8 = 18;
 
 /// The theme's gaps between elements, so spacing follows the size set the person chose.
+/// The width and row spacing a page of text and settings is read at.
+fn reading_column(ui: &mut Ui, narrow: bool) {
+    if narrow {
+        ui.set_max_width(ui.available_width().min(920.));
+    }
+    ui.spacing_mut().item_spacing.y = 7.;
+}
+
 fn gaps(ui: &Ui) -> craft_theme::Gaps {
     craft_ui::runtime::env::Env::of(ui).tokens.space.gap
 }

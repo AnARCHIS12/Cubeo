@@ -299,32 +299,22 @@ fn parse_kde_sha256sums(sums: &str, filename: &str) -> Option<String> {
 
 /// Resolve the latest published KDE Linux Nightly ISO and its official SHA-256 checksum.
 fn resolve_kde_nightly() -> Result<ResolvedIso> {
-    let config = ureq::Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(std::time::Duration::from_secs(20)))
-        .build();
+    let config =
+        ureq::Agent::config_builder().https_only(true).timeout_global(Some(std::time::Duration::from_secs(20))).build();
     let agent = ureq::Agent::new_with_config(config);
     let listing = agent
         .get("https://kde-linux-images.s3.kde.org/?list-type=2&prefix=testing/kde-linux_")
         .call()?
         .into_body()
         .read_to_string()?;
-    let (key, size) =
-        parse_kde_s3_listing(&listing).ok_or("No current KDE Linux Nightly ISO found on kde-linux-images.s3.kde.org")?;
+    let (key, size) = parse_kde_s3_listing(&listing)
+        .ok_or("No current KDE Linux Nightly ISO found on kde-linux-images.s3.kde.org")?;
     let filename = key.rsplit('/').next().unwrap_or(&key).to_owned();
-    let sums = agent
-        .get("https://kde-linux-images.s3.kde.org/testing/SHA256SUMS")
-        .call()?
-        .into_body()
-        .read_to_string()?;
+    let sums =
+        agent.get("https://kde-linux-images.s3.kde.org/testing/SHA256SUMS").call()?.into_body().read_to_string()?;
     let sha256 = parse_kde_sha256sums(&sums, &filename)
         .ok_or("Missing SHA-256 checksum for the latest KDE Linux Nightly ISO")?;
-    Ok(ResolvedIso {
-        url: format!("https://kde-linux-images.s3.kde.org/{key}"),
-        filename,
-        size,
-        sha256,
-    })
+    Ok(ResolvedIso { url: format!("https://kde-linux-images.s3.kde.org/{key}"), filename, size, sha256 })
 }
 
 /// Fetch `image` into `dir` through craft-update's resumable downloader, then extract its ISO if it is zipped.

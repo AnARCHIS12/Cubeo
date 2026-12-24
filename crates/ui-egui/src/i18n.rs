@@ -1,5 +1,6 @@
 //! Lightweight UI localization for Cubeo (English, French, Spanish, Esperanto).
 //! Uses the system locale when no explicit choice is active.
+use boxcraft_engine::Language;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Supported interface languages.
@@ -22,6 +23,15 @@ impl Lang {
             Self::Fr => "fr",
             Self::Es => "es",
             Self::Eo => "eo",
+        }
+    }
+
+    pub(crate) fn saved(self) -> Language {
+        match self {
+            Self::En => Language::En,
+            Self::Fr => Language::Fr,
+            Self::Es => Language::Es,
+            Self::Eo => Language::Eo,
         }
     }
 
@@ -72,7 +82,22 @@ pub(crate) fn set(lang: Lang) {
     CURRENT.store(lang as u8, Ordering::Relaxed);
 }
 
+/// Follows the saved preference. `Auto` goes back to the computer's language.
+pub(crate) fn apply(saved: Language) {
+    match saved {
+        Language::Auto => CURRENT.store(u8::MAX, Ordering::Relaxed),
+        Language::En => set(Lang::En),
+        Language::Fr => set(Lang::Fr),
+        Language::Es => set(Lang::Es),
+        Language::Eo => set(Lang::Eo),
+    }
+}
+
 fn detect_system() -> Lang {
+    // The tests read the interface by its English names, whatever language this computer is in.
+    if cfg!(test) {
+        return Lang::En;
+    }
     for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
         if let Ok(val) = std::env::var(var)
             && !val.trim().is_empty()
@@ -105,19 +130,27 @@ pub(crate) fn modal_title(key: &str) -> &'static str {
 fn modal_title_for(lang: Lang, key: &str) -> &'static str {
     match key {
         "machine_tools" => tr_for(lang, "Machine tools", "Outils de machine", "Herramientas de máquina", "Maŝiniloj"),
-        "media_library" => tr_for(lang, "Media library", "Bibliothèque de médias", "Biblioteca de medios", "Medibiblioteko"),
+        "media_library" => {
+            tr_for(lang, "Media library", "Bibliothèque de médias", "Biblioteca de medios", "Medibiblioteko")
+        }
         "download_iso" => tr_for(lang, "Download ISO", "Télécharger une ISO", "Descargar ISO", "Elŝuti ISO"),
         "preferences" => tr_for(lang, "Preferences", "Préférences", "Preferencias", "Agordoj"),
-        "support_bundle" => tr_for(lang, "Support bundle", "Dossier de diagnostic", "Paquete de soporte", "Subtena pakaĵo"),
+        "support_bundle" => {
+            tr_for(lang, "Support bundle", "Dossier de diagnostic", "Paquete de soporte", "Subtena pakaĵo")
+        }
         "keyboard_shortcuts" => {
             tr_for(lang, "Keyboard shortcuts", "Raccourcis clavier", "Atajos de teclado", "Klavar-kombinoj")
         }
         "third_party" => {
             tr_for(lang, "Third-party software", "Logiciels tiers", "Software de terceros", "Triaparta programaro")
         }
-        "about_nightly" => {
-            tr_for(lang, "About Cubeo Nightly", "À propos de Cubeo Nightly", "Acerca de Cubeo Nightly", "Pri Cubeo Nightly")
-        }
+        "about_nightly" => tr_for(
+            lang,
+            "About Cubeo Nightly",
+            "À propos de Cubeo Nightly",
+            "Acerca de Cubeo Nightly",
+            "Pri Cubeo Nightly",
+        ),
         "about" => tr_for(lang, "About Cubeo", "À propos de Cubeo", "Acerca de Cubeo", "Pri Cubeo"),
         "add_existing" => tr_for(
             lang,
@@ -129,12 +162,20 @@ fn modal_title_for(lang: Lang, key: &str) -> &'static str {
         "import_appliance" => {
             tr_for(lang, "Import appliance", "Importer une appliance", "Importar dispositivo", "Importi aparaton")
         }
-        "new_vm" => {
-            tr_for(lang, "New virtual machine", "Nouvelle machine virtuelle", "Nueva máquina virtual", "Nova virtuala maŝino")
-        }
-        "machine_settings" => {
-            tr_for(lang, "Machine settings", "Configuration de la machine", "Configuración de la máquina", "Maŝinaj agordoj")
-        }
+        "new_vm" => tr_for(
+            lang,
+            "New virtual machine",
+            "Nouvelle machine virtuelle",
+            "Nueva máquina virtual",
+            "Nova virtuala maŝino",
+        ),
+        "machine_settings" => tr_for(
+            lang,
+            "Machine settings",
+            "Configuration de la machine",
+            "Configuración de la máquina",
+            "Maŝinaj agordoj",
+        ),
         _ => "Cubeo",
     }
 }
@@ -148,7 +189,13 @@ fn wizard_step_for(lang: Lang, index: usize) -> &'static str {
     match index {
         0 => tr_for(lang, "1. Name & OS", "1. Nom et OS", "1. Nombre y SO", "1. Nomo kaj OS"),
         1 => tr_for(lang, "2. Hardware", "2. Matériel", "2. Hardware", "2. Aparataro"),
-        2 => tr_for(lang, "3. Storage & Network", "3. Stockage et réseau", "3. Almacenamiento y red", "3. Konservejo kaj reto"),
+        2 => tr_for(
+            lang,
+            "3. Storage & Network",
+            "3. Stockage et réseau",
+            "3. Almacenamiento y red",
+            "3. Konservejo kaj reto",
+        ),
         _ => tr_for(lang, "4. Summary", "4. Résumé", "4. Resumen", "4. Resumo"),
     }
 }
@@ -168,7 +215,9 @@ fn settings_category_for(lang: Lang, id: &str) -> &'static str {
         "network" => tr_for(lang, "Network", "Réseau", "Red", "Reto"),
         "ports" => tr_for(lang, "Serial port", "Port série", "Puerto serie", "Seria pordo"),
         "devices" => tr_for(lang, "Devices", "Périphériques", "Dispositivos", "Aparatoj"),
-        "shares" => tr_for(lang, "Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
+        "shares" => {
+            tr_for(lang, "Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj")
+        }
         "security" => tr_for(lang, "Security", "Sécurité", "Seguridad", "Sekureco"),
         _ => "",
     }
@@ -204,9 +253,8 @@ mod tests {
             "new_vm",
             "machine_settings",
         ];
-        let cats = [
-            "general", "system", "display", "storage", "sound", "network", "ports", "devices", "shares", "security",
-        ];
+        let cats =
+            ["general", "system", "display", "storage", "sound", "network", "ports", "devices", "shares", "security"];
         for lang in Lang::ALL {
             assert!(!lang.code().is_empty() && !lang.label().is_empty());
             for k in keys {

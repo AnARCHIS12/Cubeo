@@ -59,7 +59,12 @@ impl Folders {
             ui,
             &format!(
                 "{}   ·   {}",
-                super::i18n::tr("Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
+                super::i18n::tr(
+                    "Shared folders",
+                    "Dossiers partagés",
+                    "Carpetas compartidas",
+                    "Komunigitaj dosierujoj"
+                ),
                 machine.config.name
             ),
         );

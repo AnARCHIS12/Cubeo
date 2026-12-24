@@ -1090,7 +1090,11 @@ impl Desktop {
                     Remove,
                     state.machine_items().iter().any(|item| item.2 == Remove && item.3),
                 ),
-                (crate::i18n::tr("Download ISO", "Télécharger ISO", "Descargar ISO", "Elŝuti ISO"), Download, available),
+                (
+                    crate::i18n::tr("Download ISO", "Télécharger ISO", "Descargar ISO", "Elŝuti ISO"),
+                    Download,
+                    available,
+                ),
             ] {
                 // A control that is off says why when pointed at.
                 let why = state.unavailable(cmd).filter(|_| !enabled);

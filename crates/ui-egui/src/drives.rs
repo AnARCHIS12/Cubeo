@@ -891,7 +891,14 @@ pub(super) struct Snapshots {
 impl Snapshots {
     fn show(&mut self, ui: &mut Ui, machine: &Machine) -> Response {
         let keep = machine.config.auto_snapshots;
-        heading(ui, &format!("{}   ·   {}", machine.config.name, super::i18n::tr("Snapshots", "Instantanés", "Instantáneas", "Momentfotoj")));
+        heading(
+            ui,
+            &format!(
+                "{}   ·   {}",
+                machine.config.name,
+                super::i18n::tr("Snapshots", "Instantanés", "Instantáneas", "Momentfotoj")
+            ),
+        );
         caption(
             ui,
             if HYPERV_MANAGED_HOST {
@@ -982,7 +989,15 @@ impl Snapshots {
         // Windows snapshots are full disk copies, so the policy is for the QEMU disks of Linux and a Mac.
         if PERSISTENT_HOST || APPLE_MANAGED_HOST {
             ui.add_space(12.);
-            section(ui, super::i18n::tr("Automatic snapshots", "Instantanés automatiques", "Instantáneas automáticas", "Aŭtomataj momentfotoj"));
+            section(
+                ui,
+                super::i18n::tr(
+                    "Automatic snapshots",
+                    "Instantanés automatiques",
+                    "Instantáneas automáticas",
+                    "Aŭtomataj momentfotoj",
+                ),
+            );
             ui.horizontal_wrapped(|ui| {
                 for (label, count) in [("Off", 0), ("Keep 3", 3), ("Keep 5", 5), ("Keep 10", 10)] {
                     let variant = if count == keep { Variant::PRIMARY } else { Variant::SECONDARY };
@@ -1000,7 +1015,15 @@ impl Snapshots {
             );
         }
         ui.add_space(12.);
-        section(ui, super::i18n::tr("Snapshot tree", "Arborescence des instantanés", "Árbol de instantáneas", "Arbo de momentfotoj"));
+        section(
+            ui,
+            super::i18n::tr(
+                "Snapshot tree",
+                "Arborescence des instantanés",
+                "Árbol de instantáneas",
+                "Arbo de momentfotoj",
+            ),
+        );
         if let Some(note) = &self.tree.note {
             ui.horizontal_top(|ui| {
                 Icon::new(IconId::new("warning").into()).show(ui);

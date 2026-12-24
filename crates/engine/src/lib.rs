@@ -32,8 +32,8 @@ pub(crate) use organize::now;
 mod persistent;
 mod preferences;
 pub use preferences::{
-    Closing, Confirmations, ConsoleInput, LibraryChoice, NewMachines, OnClose, PREFERENCES_DIR_ENV, PreferenceStore,
-    Preferences, Updates as UpdatePreferences, default_library, library_choice,
+    Closing, Confirmations, ConsoleInput, Interface, Language, LibraryChoice, NewMachines, OnClose,
+    PREFERENCES_DIR_ENV, PreferenceStore, Preferences, Updates as UpdatePreferences, default_library, library_choice,
 };
 mod raw;
 pub use raw::{Refusal, rule_setting};
@@ -107,8 +107,8 @@ pub use boxcraft_io::{Appliance, Declared, inspect};
 use boxcraft_model::Library;
 pub use boxcraft_model::{
     Architecture, BootMenu, Clipboard, Clock, CpuModel, Definition, DiskController, DisplayAdapter, Firmware,
-    GuestReset, Machine, MachineId, Network, NetworkAdapter, NetworkCard, Processor, SecureBoot, Serial, SnapshotHardware, Sort,
-    agent_by_default, balloon_floor_mib, time_label, utc_label,
+    GuestReset, Machine, MachineId, Network, NetworkAdapter, NetworkCard, Processor, SecureBoot, Serial,
+    SnapshotHardware, Sort, agent_by_default, balloon_floor_mib, time_label, utc_label,
 };
 pub use network::SummarizedCapture;
 

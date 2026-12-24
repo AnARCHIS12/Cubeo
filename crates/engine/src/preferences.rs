@@ -17,6 +17,25 @@ pub struct Preferences {
     pub console: ConsoleInput,
     pub confirmations: Confirmations,
     pub library: LibraryChoice,
+    pub interface: Interface,
+}
+
+/// The language of the desktop. `auto` follows the computer's.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Language {
+    #[default]
+    Auto,
+    En,
+    Fr,
+    Es,
+    Eo,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Interface {
+    pub language: Language,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -518,6 +537,7 @@ mod tests {
             ("updates.check_at_start", "perhaps"),
             ("library.path", "relative/library.json"),
             ("updates.nothing", "true"),
+            ("interface.language", "klingon"),
             ("nothing", "true"),
         ] {
             let refused = defaults.with_text(key, bad);
@@ -653,5 +673,13 @@ mod tests {
         let chosen = defaults.with_text("library.path", library.to_str().unwrap()).unwrap();
         assert_eq!(chosen.library(), Some(library));
         assert_eq!(chosen.with_text("library.path", "").unwrap().library(), None);
+    }
+    #[test]
+    fn the_chosen_language_is_saved_and_read_back() {
+        let chosen = Preferences::default().with_text("interface.language", "fr").unwrap();
+        assert_eq!(chosen.interface.language, Language::Fr);
+        let read: Preferences = serde_json::from_value(chosen.json()).unwrap();
+        assert_eq!(read, chosen);
+        assert_eq!(chosen.reset(Some("interface")).unwrap().interface.language, Language::Auto);
     }
 }

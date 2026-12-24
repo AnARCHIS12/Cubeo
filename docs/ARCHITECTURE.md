@@ -55,6 +55,7 @@ The file is `config.toml`, kept by craft-settings: `~/Library/Application Suppor
 
 | Key | Default | Effect |
 | --- | --- | --- |
+| `interface.language` | `auto` | The desktop’s language: `auto` (the computer’s), `en`, `fr`, `es` or `eo`. |
 | `updates.check_at_start` | `false` | The desktop asks GitHub for a newer release when it opens. Off, nothing is contacted until **Check for Updates…** is chosen. |
 | `new_machines.network` | `nat` | The network mode of a new machine: `nat` or `disconnected`. An explicit `--network` or a choice in the form wins. |
 | `new_machines.cpus`, `.memory_mib`, `.disk_gib` | 1, 2048, 30 | The hardware of a new machine whose installer is not recognised, or that has none. A recognised installer's suggestion wins. Virtual CPUs and memory are held to what this computer has, the bound `create` applies, and then to the model's limits. A disk larger than the library's volume has free is saved with a warning, and the New form then starts with the default size when that fits. |

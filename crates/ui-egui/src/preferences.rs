@@ -68,6 +68,7 @@ impl Panel {
             confirm_restore: false,
         };
         panel.retype();
+        super::i18n::apply(panel.store.get().interface.language);
         panel
     }
 
@@ -103,6 +104,7 @@ impl Panel {
             Ok(changed) => {
                 self.problem.clear();
                 if changed {
+                    super::i18n::apply(self.store.get().interface.language);
                     self.refused.clear();
                 }
                 changed
@@ -303,9 +305,19 @@ impl Desktop {
         heading(
             ui,
             if self.nightly.is_some() {
-                super::i18n::tr("Cubeo Nightly preferences", "Préférences Cubeo Nightly", "Preferencias de Cubeo Nightly", "Agordoj de Cubeo Nightly")
+                super::i18n::tr(
+                    "Cubeo Nightly preferences",
+                    "Préférences Cubeo Nightly",
+                    "Preferencias de Cubeo Nightly",
+                    "Agordoj de Cubeo Nightly",
+                )
             } else {
-                super::i18n::tr("Cubeo preferences", "Préférences de Cubeo", "Preferencias de Cubeo", "Agordoj de Cubeo")
+                super::i18n::tr(
+                    "Cubeo preferences",
+                    "Préférences de Cubeo",
+                    "Preferencias de Cubeo",
+                    "Agordoj de Cubeo",
+                )
             },
         );
         caption(
@@ -313,16 +325,6 @@ impl Desktop {
             "For every machine and library you use on this computer. A machine's own choices are in its Settings. A change is saved as you make it.",
         );
         ui.add_space(gaps(ui).item);
-        ui.horizontal_wrapped(|ui| {
-            Text::new(super::i18n::tr("Language", "Langue", "Idioma", "Lingvo")).show(ui);
-            let active = super::i18n::current();
-            for lang in super::i18n::Lang::ALL {
-                let variant = if active == lang { Variant::PRIMARY } else { Variant::SECONDARY };
-                if Button::new(lang.label()).variant(variant).show(ui).clicked() {
-                    super::i18n::set(lang);
-                }
-            }
-        });
         ui.add_space(gaps(ui).inline);
         for note in self.preferences.store.notes() {
             Notice::new(Tone::Warn, note.clone()).show(ui);
@@ -338,6 +340,14 @@ impl Desktop {
         let mut draft = current.clone();
         let (mut back, mut restore, mut reveal, mut pick) = (false, false, false, None);
         ui.horizontal_wrapped(|ui| {
+            Text::new(super::i18n::tr("Language", "Langue", "Idioma", "Lingvo")).show(ui);
+            let active = super::i18n::current();
+            for lang in super::i18n::Lang::ALL {
+                let variant = if active == lang { Variant::PRIMARY } else { Variant::SECONDARY };
+                if Button::new(lang.label()).variant(variant).show(ui).clicked() {
+                    draft.interface.language = lang.saved();
+                }
+            }
             back = action(ui, "Back", "arrow_left_fixed", Variant::SECONDARY);
             if self.preferences.confirm_restore {
                 Text::new("Put every preference back to its default?").show(ui);
@@ -427,7 +437,15 @@ impl Desktop {
                     "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and boxcraft-cli uses it too unless --library names one. Nothing is moved or copied.",
                 );
                 ui.add_space(gaps(ui).section);
-                section(ui, super::i18n::tr("Preferences file", "Fichier de préférences", "Archivo de preferencias", "Agordodosiero"));
+                section(
+                    ui,
+                    super::i18n::tr(
+                        "Preferences file",
+                        "Fichier de préférences",
+                        "Archivo de preferencias",
+                        "Agordodosiero",
+                    ),
+                );
                 match self.preferences.store.file() {
                     Some(file) => caption(
                         ui,
@@ -453,7 +471,15 @@ impl Desktop {
                         Segmented::new("Network mode", Bind::bound(&mut draft.new_machines.network), &modes).show(ui)
                     });
                 ui.add_space(gaps(ui).section);
-                section(ui, super::i18n::tr("Hardware for an installer Cubeo does not recognise", "Matériel par défaut pour une ISO inconnue", "Hardware para un instalador no reconocido", "Aparataro por nekonata instalilo"));
+                section(
+                    ui,
+                    super::i18n::tr(
+                        "Hardware for an installer Cubeo does not recognise",
+                        "Matériel par défaut pour une ISO inconnue",
+                        "Hardware para un instalador no reconocido",
+                        "Aparataro por nekonata instalilo",
+                    ),
+                );
                 // What is wrong with each number, under its field: a refusal, or a disk the library's volume
                 // cannot hold, which is saved and only warned about as Settings does at create.
                 let mut below: [Option<Help>; 3] = Default::default();
@@ -487,7 +513,15 @@ impl Desktop {
                 );
             }
             Category::RunningGuests => {
-                section(ui, super::i18n::tr("Closing the window", "Fermeture de la fenêtre", "Cierre de la ventana", "Fermado de la fenestro"));
+                section(
+                    ui,
+                    super::i18n::tr(
+                        "Closing the window",
+                        "Fermeture de la fenêtre",
+                        "Cierre de la ventana",
+                        "Fermado de la fenestro",
+                    ),
+                );
                 if super::BACKGROUND_HOST {
                     let choices = OnClose::ALL.map(|choice| Entry::new(choice, choice.label()));
                     Field::new("Guests that can run without the window")
