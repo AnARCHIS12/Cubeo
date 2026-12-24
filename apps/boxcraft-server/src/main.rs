@@ -1,5 +1,8 @@
 //! BoxCraft remote provider server: standalone OpenSSH subsystem by default, plus an opt-in
 //! authenticated HTTP listener (`boxcraft-server web`) for browser (`boxcraft-web`) clients.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+compile_error!("Cubeo supports Linux and FreeBSD only.");
+
 mod web;
 
 use clap::{Parser, Subcommand};

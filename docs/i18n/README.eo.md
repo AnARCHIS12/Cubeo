@@ -1,0 +1,42 @@
+# Cubeo
+
+<p align="center"><img src="../../assets/app-icon/cubeo.svg" width="128" alt="Cubeo"></p>
+
+Cubeo estas simpla programo por krei kaj ruli virtualajn maŝinojn.
+Ĝi estas forko de BoxCraft, por Linux kaj FreeBSD.
+
+![status](../../docs/assets/badge-status.svg) ![version](../../docs/assets/badge-version.svg) ![license](../../docs/assets/badge-license.svg) ![platform](../../docs/assets/badge-platform.svg)
+
+[English](../../README.md) · [Français](README.fr.md) · [Español](README.es.md) · Esperanto
+
+![La fenestro de Cubeo kun kvar virtualaj maŝinoj](../../docs/manager.png)
+
+## Rapida komenco
+
+Necesas Rust 1.95 aŭ pli nova, Git, QEMU kaj aliro al `/dev/kvm`.
+
+```sh
+git clone https://github.com/AnARCHIS12/boxcraft.git cubeo && cd cubeo && cargo run --release --locked
+```
+
+## Kion ĝi faras
+
+| | |
+| --- | --- |
+| Krei maŝinon | el ISO-dosiero aŭ per gvidata instalo |
+| Importi | VirtualBox, VMware, OVA kaj diskbildojn |
+| Momentfotoj | konservi kaj restarigi staton |
+| Komuna tondujo | kun gasto, kiu havas `spice-vdagent` |
+| Komandlinio | `boxcraft-cli` faras la samon sen fenestro |
+
+## Stato
+
+Antaŭeldono: ankoraŭ ne stabila. Testita sur Linux x86-64; FreeBSD ne estas testita.
+
+## Kontribui
+
+Legu [AGENTS.md](../../AGENTS.md) antaŭ ol proponi ŝanĝon.
+
+## Permesilo
+
+[MIT](../../LICENSE-MIT) aŭ [Apache-2.0](../../LICENSE-APACHE). Bazita sur [BoxCraft](https://github.com/storytold/boxcraft). Aliaj rajtigiloj: [ATTRIBUTION.md](../../ATTRIBUTION.md).

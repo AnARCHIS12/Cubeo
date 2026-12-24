@@ -252,10 +252,7 @@ mod tests {
     #[test]
     fn the_packaging_scripts_pin_the_catalog_driver_disc() {
         let disc = super::virtio_win();
-        for (name, script) in [
-            ("extract.sh", include_str!("../../../packaging/virtio-win/extract.sh")),
-            ("package.ps1", include_str!("../../../packaging/windows/package.ps1")),
-        ] {
+        for (name, script) in [("extract.sh", include_str!("../../../packaging/virtio-win/extract.sh"))] {
             for pin in [disc.url, disc.sha256, disc.filename] {
                 assert!(script.contains(pin), "{name} does not pin {pin}");
             }
