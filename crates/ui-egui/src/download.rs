@@ -277,7 +277,15 @@ impl Catalog {
         if !self.osinfo_started {
             self.load_osinfo(ui.ctx().clone());
         }
-        heading(ui, "Download an operating system");
+        heading(
+            ui,
+            super::i18n::tr(
+                "Download an operating system",
+                "Télécharger un système d'exploitation",
+                "Descargar un sistema operativo",
+                "Elŝuti operaciumon",
+            ),
+        );
         caption(ui, "Find an installer for your virtual machine.");
         ui.add_space(12.);
         if let Some(job) = &mut self.job {
@@ -505,7 +513,10 @@ impl Catalog {
             self.osinfo_page = self.osinfo_page.min(pages.saturating_sub(1));
             if !matching.is_empty() {
                 ui.add_space(8.);
-                heading(ui, "More downloads");
+                heading(
+                    ui,
+                    super::i18n::tr("More downloads", "Autres téléchargements", "Más descargas", "Pliaj elŝutoj"),
+                );
 
                 if pages > 1 {
                     ui.horizontal(|ui| {

@@ -55,7 +55,14 @@ impl Folders {
 
     pub fn show(&mut self, ui: &mut Ui, machine: &Machine) -> Response {
         let virtiofs = self.virtiofs;
-        heading(ui, &format!("Shared folders   ·   {}", machine.config.name));
+        heading(
+            ui,
+            &format!(
+                "{}   ·   {}",
+                super::i18n::tr("Shared folders", "Dossiers partagés", "Carpetas compartidas", "Komunigitaj dosierujoj"),
+                machine.config.name
+            ),
+        );
         let kind = if virtiofs { "virtiofs" } else { "9p" };
         caption(
             ui,
@@ -64,7 +71,15 @@ impl Folders {
             ),
         );
         ui.add_space(12.);
-        section(ui, "Host folder and guest tag");
+        section(
+            ui,
+            super::i18n::tr(
+                "Host folder and guest tag",
+                "Dossier hôte et étiquette invité",
+                "Carpeta del anfitrión y etiqueta",
+                "Gastiga dosierujo kaj gasta etikedo",
+            ),
+        );
         caption(
             ui,
             "Folders are read-only unless you clear the box. A writable folder lets the guest create, change and delete files there as your host account.",

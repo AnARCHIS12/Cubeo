@@ -273,7 +273,7 @@ impl Page {
                     return;
                 }
                 ui.add_space(12.);
-                heading(ui, "Remote host");
+                heading(ui, super::i18n::tr("Remote host", "Hôte distant", "Anfitrión remoto", "Fora gastiganto"));
                 caption(ui, "View another computer’s machines over SSH: a Cubeo library, or a node that answers pvesh. Local machines are unchanged.");
                 ui.add_space(10.);
                 let busy = self.pending.is_some();
@@ -402,7 +402,7 @@ impl NodeHost {
     }
 
     fn show(&mut self, ui: &mut Ui, busy: bool) -> Option<Intent> {
-        section(ui, "Remote node");
+        section(ui, super::i18n::tr("Remote node", "Nœud distant", "Nodo remoto", "Fora nodo"));
         let version = &self.node.version.version;
         Text::new(format!("{}   ·   pvesh   ·   version {version}", self.node.name.as_str()))
             .role(TypeRole::Title)
@@ -419,7 +419,7 @@ impl NodeHost {
             "Off until you turn it on, and off again after Refresh or leaving this page. The node’s own permissions for the SSH account still apply.",
         );
         ui.add_space(12.);
-        section(ui, "Remote machines");
+        section(ui, super::i18n::tr("Remote machines", "Machines distantes", "Máquinas remotas", "Foraj maŝinoj"));
         if self.machines.is_empty() {
             caption(ui, "No remote machines.");
         }
@@ -505,7 +505,7 @@ impl Connected {
     }
 
     fn show(&self, ui: &mut Ui, busy: bool) -> Option<Intent> {
-        section(ui, "Remote provider");
+        section(ui, super::i18n::tr("Remote provider", "Fournisseur distant", "Proveedor remoto", "Fora provizanto"));
         let info = &self.report.host;
         Text::new(format!("{}   ·   {}   ·   {}", info.os, info.arch, info.backend)).role(TypeRole::Title).show(ui);
         caption(
@@ -533,7 +533,7 @@ impl Connected {
             caption(ui, "This provider reports definitions but not live VM state.");
         }
         ui.add_space(12.);
-        section(ui, "Remote machines");
+        section(ui, super::i18n::tr("Remote machines", "Machines distantes", "Máquinas remotas", "Foraj maŝinoj"));
         if self.machines.is_empty() {
             caption(ui, "No remote machines.");
         }

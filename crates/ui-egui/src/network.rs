@@ -72,7 +72,14 @@ impl Rules {
     }
 
     pub fn show(&mut self, ui: &mut Ui, machine: &Machine) -> Response {
-        heading(ui, &format!("Port forwarding   ·   {}", machine.config.name));
+        heading(
+            ui,
+            &format!(
+                "{}   ·   {}",
+                super::i18n::tr("Port forwarding", "Redirection de ports", "Reenvío de puertos", "Porda plusendo"),
+                machine.config.name
+            ),
+        );
         caption(
             ui,
             "Only this computer can reach the guest through these ports. Live ISO and guided setup never use them.",
@@ -82,7 +89,15 @@ impl Rules {
                 .show(ui);
         }
         ui.add_space(12.);
-        section(ui, "Host port to guest port");
+        section(
+            ui,
+            super::i18n::tr(
+                "Host port to guest port",
+                "Port hôte vers port invité",
+                "Puerto del anfitrión al invitado",
+                "Gastiga pordo al gasta pordo",
+            ),
+        );
         caption(
             ui,
             "Each protocol needs a unique host port. For example, forward TCP port 2222 to guest port 22 for SSH.",
