@@ -75,7 +75,7 @@ jobs:
             echo "## Linux x86_64 Packages"
             echo ""
             for f in dist/release/*; do
-              printf -- '- `%s` (%s)\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+              printf -- '- \x60%s\x60 (%s)\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
             done
           } > release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
