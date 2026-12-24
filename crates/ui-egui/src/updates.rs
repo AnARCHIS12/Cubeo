@@ -6,9 +6,12 @@ use craft_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 use craft_update::updater::{Action, Status, Updater};
 use egui::Ui;
 
-/// BoxCraft as its releases and installers know it.
-pub const UPDATE_APP: craft_update::App =
-    craft_update::App::new("boxcraft", "Cubeo", "Virtual machines on your own hypervisor", "AnARCHIS12/Cubeo");
+/// Cubeo as its releases and installers know it.
+pub const UPDATE_APP: craft_update::App = craft_update::App {
+    developer: "AnARCHIS12",
+    bundle_id_override: Some("ai.storyteller.boxcraft"),
+    ..craft_update::App::new("cubeo", "Cubeo", "Virtual machines on your own hypervisor", "AnARCHIS12/Cubeo")
+};
 
 /// The version this build reports to the check.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
