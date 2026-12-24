@@ -320,7 +320,7 @@ impl Raw {
                         section(ui, "QEMU command (preview, read-only)");
                         caption(
                             ui,
-                            "What BoxCraft would run for a start from disk with the saved definition, in the machine's disk \
+                            "What Cubeo would run for a start from disk with the saved definition, in the machine's disk \
                              folder. Unsaved edits above, installer media and passthrough devices are not included, and \
                              SESSION stands for a token chosen at each start. Host checks can still refuse a start.",
                         );

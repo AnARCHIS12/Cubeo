@@ -194,7 +194,7 @@ impl Review {
                         caption(
                             ui,
                             &format!(
-                                "BoxCraft downloads {} from Apple's servers into {} when you press the button below. It is Apple's software: BoxCraft never bundles or shares it, and you can delete it once macOS is installed.",
+                                "Cubeo downloads {} from Apple's servers into {} when you press the button below. It is Apple's software: Cubeo never bundles or shares it, and you can delete it once macOS is installed.",
                                 size.map_or_else(|| "the image".into(), gigabytes),
                                 self.directory.display()
                             ),
@@ -204,7 +204,7 @@ impl Review {
                     (Some(_), _) => {
                         caption(
                             ui,
-                            "Apple's installer reads this file. BoxCraft cannot check its digest: use a file you got from Apple.",
+                            "Apple's installer reads this file. Cubeo cannot check its digest: use a file you got from Apple.",
                         );
                         false
                     }
@@ -222,7 +222,7 @@ impl Review {
         match self.setup {
             Setup::Assistant => caption(
                 ui,
-                "On the first boot you answer Setup Assistant in BoxCraft's console: language, Apple's licence and your account.",
+                "On the first boot you answer Setup Assistant in Cubeo's console: language, Apple's licence and your account.",
             ),
             Setup::Unattended => {
                 caption(ui, MACOS_SETUP_NOTE);

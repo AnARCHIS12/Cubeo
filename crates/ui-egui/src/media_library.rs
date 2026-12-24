@@ -251,7 +251,7 @@ impl Page {
         heading(ui, "Disks and media");
         caption(
             ui,
-            "Every disk and disc this library keeps or points at. BoxCraft deletes only what no machine uses, and \
+            "Every disk and disc this library keeps or points at. Cubeo deletes only what no machine uses, and \
              only inside the library's own folders.",
         );
         ui.add_space(gaps(ui).stack);
@@ -654,7 +654,7 @@ impl Page {
         caption(
             ui,
             "The machine is registered in place, powered off and disconnected from the network. Nothing is \
-             copied and the disk is not changed. A disk kept before BoxCraft saved definitions gets a new \
+             copied and the disk is not changed. A disk kept before Cubeo saved definitions gets a new \
              machine's settings and needs a name.",
         );
         if let Some(item) = self.selected() {
