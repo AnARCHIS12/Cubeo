@@ -697,7 +697,7 @@ impl Manager {
         let default = super::Definition::default();
         let resources =
             (raw.declared.cpus.unwrap_or(default.cpus), raw.declared.memory_mib.unwrap_or(default.memory_mib));
-        self.register_import(vec![raw], name, architecture, firmware, Some(resources), guest, Default::default())
+        self.register_import(vec![raw], name, (architecture, firmware), Some(resources), guest, Default::default())
     }
 
     /// Copy a standalone raw, VDI, VHD or VMDK disk into a new powered-off managed machine. A disk file
@@ -711,7 +711,7 @@ impl Manager {
         guest: Option<String>,
     ) -> Result<MachineId, String> {
         let raw = storage::open_standalone_disk(path).map_err(|err| err.to_string())?;
-        self.register_import(vec![raw], name, architecture, firmware, None, guest, Default::default())
+        self.register_import(vec![raw], name, (architecture, firmware), None, guest, Default::default())
     }
 
     /// Copy the validated disk and settings of a trusted powered-off VirtualBox machine.
@@ -750,8 +750,7 @@ impl Manager {
         self.register_import(
             disks,
             name.or_else(|| Some(source_name(&settings.name))),
-            architecture,
-            settings.firmware,
+            (architecture, settings.firmware),
             Some((settings.cpus, settings.memory_mib)),
             settings.guest,
             settings.disk_controller,
@@ -769,8 +768,7 @@ impl Manager {
         self.register_import(
             vec![raw],
             name.or_else(|| Some(source_name(&settings.name))),
-            architecture,
-            settings.firmware,
+            (architecture, settings.firmware),
             Some((settings.cpus, settings.memory_mib)),
             None,
             settings.disk_controller,
@@ -781,8 +779,7 @@ impl Manager {
         &mut self,
         disks: Vec<storage::RawAppliance>,
         name: Option<String>,
-        architecture: super::Architecture,
-        firmware: super::Firmware,
+        (architecture, firmware): (super::Architecture, super::Firmware),
         resources: Option<(u16, u32)>,
         guest: Option<String>,
         disk_controller: boxcraft_model::DiskController,
@@ -827,6 +824,10 @@ impl Manager {
             boxcraft_model::DiskController::Ide if extra.len() > 1 => Default::default(),
             kept => kept,
         };
+        // Copy and paste works out of the box, except for guests too old to have an agent.
+        if boxcraft_model::agent_by_default(&config.guest) {
+            config.clipboard = boxcraft_model::Clipboard::SHARED;
+        }
         config.validate().map_err(|e| e.to_string())?;
         qemu_import(&config)?;
         let disk = Disk { id: MachineId::new_v4(), gib: config.disk_gib, architecture, firmware };

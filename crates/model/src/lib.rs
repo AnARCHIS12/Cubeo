@@ -273,6 +273,12 @@ pub struct Clipboard {
     pub automatic: bool,
 }
 
+impl Clipboard {
+    /// Both directions, kept in step by itself. What the desktop gives a new or imported machine: the guest can
+    /// then read what is copied on this computer while its console is shown.
+    pub const SHARED: Clipboard = Clipboard { to_guest: true, to_host: true, automatic: true };
+}
+
 impl Serialize for Clipboard {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeMap;
