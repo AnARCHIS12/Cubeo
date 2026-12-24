@@ -3,7 +3,7 @@
 # crates/ui-egui/src/shots.rs and boots real guests. See docs/SCREENSHOTS.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-download=false ubuntu=false windows= work=
+download=false ubuntu=false windows="" work=""
 while (($#)); do
     case $1 in
         --download) download=true ;;
