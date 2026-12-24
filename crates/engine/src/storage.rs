@@ -749,7 +749,7 @@ impl Manager {
         }
         self.register_import(
             disks,
-            name.or(Some(settings.name)),
+            name.or_else(|| Some(source_name(&settings.name))),
             architecture,
             settings.firmware,
             Some((settings.cpus, settings.memory_mib)),
@@ -767,7 +767,7 @@ impl Manager {
         let (raw, settings) = storage::open_vmware(path).map_err(|err| err.to_string())?;
         self.register_import(
             vec![raw],
-            name.or(Some(settings.name)),
+            name.or_else(|| Some(source_name(&settings.name))),
             architecture,
             settings.firmware,
             Some((settings.cpus, settings.memory_mib)),
@@ -798,7 +798,7 @@ impl Manager {
             return Err("Importing data disks requires Linux x86-64 or an Apple silicon Mac".into());
         }
         let id = MachineId::new_v4();
-        let name = name.unwrap_or_else(|| raw.name.clone());
+        let name = name.unwrap_or_else(|| source_name(&raw.name));
         // Refused before the copy, which can take minutes, with the clash named and a free name offered.
         if self.has_name(&name) {
             return Err(name_taken(&name, &self.free_name(&name)));
@@ -1233,6 +1233,17 @@ impl Manager {
     }
 }
 
+/// A name read from another product's files, made acceptable here: VirtualBox and VMware allow
+/// surrounding spaces and longer names, which would otherwise refuse the whole import.
+fn source_name(name: &str) -> String {
+    let name: String = name.chars().filter(|c| !c.is_control()).collect();
+    let name: String = name.trim().chars().take(80).collect();
+    match name.trim_end() {
+        "" => "Imported machine".into(),
+        name => name.into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{EngineChoice, EngineOffer, choose};
@@ -1608,5 +1619,19 @@ mod tests {
         // Converting would drop snapshots, so a disk that has one is not encrypted.
         manager.snapshot(id, "Plain", SnapshotAction::Create).unwrap();
         assert!(manager.set_disk_passphrase(id, None, Some("third-fixture")).unwrap_err().contains("snapshots"));
+    }
+}
+
+#[cfg(test)]
+mod source_name_tests {
+    use super::source_name;
+
+    #[test]
+    fn names_from_other_products_stay_importable() {
+        for (source, expected) in [("yunohost ", "yunohost"), ("  \tlab\n", "lab"), (" ", "Imported machine")] {
+            assert_eq!(source_name(source), expected);
+        }
+        let long = format!("{} tail", "é".repeat(79));
+        assert_eq!(source_name(&long), "é".repeat(79));
     }
 }
