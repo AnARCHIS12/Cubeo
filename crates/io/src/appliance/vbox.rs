@@ -88,7 +88,7 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
         .any(|key| machine.attr(key).is_some_and(|v| !v.is_empty()))
     {
         return Err(Error::Appliance(
-            "Shut down the VirtualBox VM before importing; saved or encrypted VM state cannot be migrated",
+            "Shut down the VirtualBox VM before importing; saved or encrypted VM state cannot be migrated. For a saved machine, use Discard Saved State in VirtualBox first",
         ));
     }
     let name = machine.attr("name").filter(|v| !v.trim().is_empty()).ok_or(INVALID)?;
@@ -191,7 +191,8 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
                     }
                     attached.push((controller, port, unit, file));
                 }
-                Some("DVD" | "Floppy") if device.children("vbox:Image").next().is_none() => {}
+                // Removable media is not copied: the drive's image is never opened.
+                Some("DVD" | "Floppy") => {}
                 _ => return Err(INVALID),
             }
         }
@@ -263,7 +264,8 @@ fn single_attachment(node: &El, hardware: &El) -> Result<(String, u16, u16, Mach
                     let unit = device.attr("device").unwrap_or("0").parse::<u16>().map_err(|_| INVALID)?;
                     result = Some((controller, port, unit, uuid(one(device, "vbox:Image")?)?));
                 }
-                Some("DVD" | "Floppy") if device.children("vbox:Image").next().is_none() => {}
+                // Removable media is not copied: the drive's image is never opened.
+                Some("DVD" | "Floppy") => {}
                 _ => return Err(SNAPSHOT_DISK),
             }
         }
@@ -431,6 +433,20 @@ mod tests {
         let vm = read(xml.as_bytes()).unwrap();
         assert_eq!(vm.files, ["Data.vhd", "Old Disk.vdi"]);
         assert!(read(xml.replace("port=\"2\"", "port=\"0\"").as_bytes()).is_err());
+    }
+
+    #[test]
+    fn a_disc_left_in_a_drive_does_not_block_the_import() {
+        for kind in ["DVD", "Floppy"] {
+            let loaded = SAMPLE.replace(
+                r#"<AttachedDevice type="DVD"/>"#,
+                &format!(
+                    r#"<AttachedDevice type="{kind}" port="1"><Image uuid="{{908baa68-cb45-40c2-ae0b-34732cb942b5}}"/></AttachedDevice>"#
+                ),
+            );
+            assert_ne!(loaded, SAMPLE);
+            assert_eq!(read(loaded.as_bytes()).unwrap().files, ["Old Disk.vdi"], "{kind}");
+        }
     }
 
     #[test]
