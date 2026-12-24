@@ -29,6 +29,8 @@ jobs:
       # QEMU 8.2 on 24.04 does not have. All legs run on GitHub's public runners.
       os: '["ubuntu-26.04"]'
       timeout-minutes: 90
+      # No queue on main: one maintainer pushes here, so each push runs as soon as a runner is free.
+      main-ci-interval-minutes: 0
       # QEMU disk tools, the system emulator and its firmware for the smoke tests, and the Wayland
       # headers the desktop clipboard links.
       packages: >-
