@@ -8,7 +8,7 @@
   <name>Cubeo</name>
   <summary>Create, install and run virtual machines</summary>
   <developer id="ai.storyteller">
-    <name>Learning Machines LLC</name>
+    <name>Cubeo contributors</name>
   </developer>
   <description>
     <p>
@@ -24,9 +24,9 @@
   <launchable type="desktop-id">ai.storyteller.boxcraft.desktop</launchable>
   <icon type="stock">ai.storyteller.boxcraft</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://github.com/storytold/boxcraft</url>
-  <url type="bugtracker">https://github.com/storytold/boxcraft/issues</url>
-  <url type="help">https://github.com/storytold/boxcraft</url>
+  <url type="homepage">https://github.com/AnARCHIS12/Cubeo</url>
+  <url type="bugtracker">https://github.com/AnARCHIS12/Cubeo/issues</url>
+  <url type="help">https://github.com/AnARCHIS12/Cubeo</url>
   <categories>
     <category>System</category>
     <category>Emulator</category>

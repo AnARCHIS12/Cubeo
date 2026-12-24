@@ -12,8 +12,8 @@ release: ${RELEASE}
 section: admin
 priority: optional
 maintainer: ${BOXCRAFT_MAINTAINER}
-vendor: Learning Machines LLC
-homepage: https://github.com/storytold/boxcraft
+vendor: Cubeo
+homepage: https://github.com/AnARCHIS12/Cubeo
 license: MIT OR Apache-2.0
 description: |-
   Open-source, native virtual machine manager: create, install, run and
