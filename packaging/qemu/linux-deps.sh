@@ -15,4 +15,4 @@ $SUDO apt-get install -y -qq --no-install-recommends \
   build-essential ninja-build pkg-config python3 python3-venv python3-tomli python3-pip python3-setuptools python3-wheel bzip2 xz-utils curl ca-certificates \
   gnupg dpkg-dev patchelf flex bison \
   libglib2.0-dev libpixman-1-dev libslirp-dev zlib1g-dev nettle-dev libfdt-dev \
-  libspice-protocol-dev libattr1-dev libcap-ng-dev libpulse-dev libusb-1.0-0-dev
+  libspice-protocol-dev libattr1-dev libcap-ng-dev libpulse-dev libusb-1.0-0-dev swtpm

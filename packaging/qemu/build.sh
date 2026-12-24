@@ -148,6 +148,12 @@ for file in "${KEEP_BIN[@]}"; do
   [[ -f "$BUNDLE/bin/$file$EXE" ]] || { echo "error: the build did not produce $file$EXE" >&2; exit 1; }
 done
 
+# swtpm serves the TPM that Windows 11 asks for. On Linux it travels with the bundle, taken
+# unmodified from the Ubuntu package the build host installed (linux-deps.sh).
+if [[ "$OS" == linux ]]; then
+  install -m755 "$(command -v swtpm)" "$BUNDLE/bin/swtpm"
+fi
+
 # ---- libraries that travel with the binaries ---------------------------------------------------
 DOC="$BUNDLE/share/doc/boxcraft-qemu"
 mkdir -p "$DOC/licenses" "$WORK/lib-sources"

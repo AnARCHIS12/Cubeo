@@ -17,6 +17,9 @@ license_of() {
   case "$1" in
     glib | glib2 | glib2.0) echo "LGPL-2.1-or-later" ;;
     pixman) echo "MIT" ;;
+    swtpm | libtpms) echo "BSD-3-Clause" ;;
+    openssl) echo "Apache-2.0" ;;
+    libseccomp) echo "LGPL-2.1-only" ;;
     libslirp) echo "BSD-3-Clause" ;;
     zlib) echo "Zlib" ;;
     nettle) echo "LGPL-3.0-or-later OR GPL-2.0-or-later" ;;
@@ -57,8 +60,15 @@ deb_package() {
 }
 
 linux_libraries() {
-  local path name pkg src module
+  local path name pkg src module licence
   mkdir -p "$BUNDLE/lib"
+  # swtpm is a program of its own, not a library of QEMU's: record it, its licence and its source.
+  src=$(dpkg-query -W -f='${source:Package}=${source:Version}' swtpm)
+  record "swtpm  bundled program  source $src  licence licenses/swtpm.copyright"
+  licence=$(license_of swtpm)
+  component "swtpm (Ubuntu swtpm)" "${src#*=}" "$licence" "Ubuntu 22.04 source package swtpm, in the source archive"
+  cp /usr/share/doc/swtpm/copyright "$DOC/licenses/swtpm.copyright"
+  (cd "$WORK/lib-sources" && apt-get source --download-only -qq "$src" >/dev/null)
   for path in $(ldd "$BUNDLE"/bin/* | awk '$2 == "=>" && $3 ~ /^\// {print $3}' | sort -u); do
     name=$(basename "$path")
     [[ "$name" =~ $LINUX_SYSTEM ]] && continue
@@ -68,7 +78,8 @@ linux_libraries() {
     [[ -n "$pkg" ]] || { echo "error: no package owns $path" >&2; exit 1; }
     src=$(dpkg-query -W -f='${source:Package}=${source:Version}' "$pkg")
     record "$name  bundled  $pkg $(dpkg-query -W -f='${Version}' "$pkg")  source $src  licence licenses/$pkg.copyright"
-    component "$name (Ubuntu $pkg)" "${src#*=}" "$(license_of "${src%%=*}")" "Ubuntu 22.04 source package ${src%%=*}, in the source archive"
+    licence=$(license_of "${src%%=*}")
+    component "$name (Ubuntu $pkg)" "${src#*=}" "$licence" "Ubuntu 22.04 source package ${src%%=*}, in the source archive"
     cp "/usr/share/doc/$pkg/copyright" "$DOC/licenses/$pkg.copyright"
     (cd "$WORK/lib-sources" && apt-get source --download-only -qq "$src" >/dev/null)
   done
