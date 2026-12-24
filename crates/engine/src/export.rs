@@ -33,7 +33,7 @@ fn fallback_loader(architecture: Architecture) -> &'static str {
 /// Why a UEFI machine that arrives without its variables file may not start, without claiming that it will.
 pub fn uefi_variables_note(architecture: Architecture) -> String {
     format!(
-        "The UEFI variables file, which holds the boot entries, the boot order and Secure Boot keys. The machine an import makes gets new variables, so its firmware finds only the fallback loader on the disk, {}. Windows and most Linux installers put one there. BoxCraft has not looked for it on this disk: a guest that registered only its own boot entry will not start until its loader is copied there.",
+        "The UEFI variables file, which holds the boot entries, the boot order and Secure Boot keys. The machine an import makes gets new variables, so its firmware finds only the fallback loader on the disk, {}. Windows and most Linux installers put one there. Cubeo has not looked for it on this disk: a guest that registered only its own boot entry will not start until its loader is copied there.",
         fallback_loader(architecture)
     )
 }
@@ -53,7 +53,7 @@ pub fn export_notes(config: &Definition, appliance: bool) -> (Vec<String>, Vec<S
             config.memory_mib
         ));
         carried.push(format!(
-            "The architecture ({}) and firmware ({}). Other products read the firmware and ignore the architecture and guest label, which only BoxCraft writes.",
+            "The architecture ({}) and firmware ({}). Other products read the firmware and ignore the architecture and guest label, which only Cubeo writes.",
             config.architecture.resolved().label(),
             config.firmware.label()
         ));

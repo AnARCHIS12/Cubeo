@@ -628,7 +628,10 @@ impl Desktop {
                     Action::On { setting, password, exposure_confirmed } => {
                         self.manager.set_remote_display(id, Some(setting)).map_err(|e| e.to_string()).and_then(|()| {
                             if !self.manager.is_running(id) {
-                                return Ok("Remote display saved. BoxCraft asks for the password after the next start from disk.".into());
+                                return Ok(
+                                    "Remote display saved. Cubeo asks for the password after the next start from disk."
+                                        .into(),
+                                );
                             }
                             let opened = self.manager.open_remote_display(id, &password, exposure_confirmed);
                             opened.map(|address| {
@@ -993,7 +996,7 @@ impl Snapshots {
             }
             caption(
                 ui,
-                "When on, BoxCraft saves the powered-off disk before each start from disk, named “Auto” with the date and time in UTC, and deletes the oldest automatic snapshots beyond the number kept. Snapshots you create or rename are never deleted. If space is low or the snapshot fails, the guest still starts and the troubleshooting log says why. Nothing is saved while the guest runs. Change this while the guest is powered off.",
+                "When on, Cubeo saves the powered-off disk before each start from disk, named “Auto” with the date and time in UTC, and deletes the oldest automatic snapshots beyond the number kept. Snapshots you create or rename are never deleted. If space is low or the snapshot fails, the guest still starts and the troubleshooting log says why. Nothing is saved while the guest runs. Change this while the guest is powered off.",
             );
         }
         ui.add_space(12.);

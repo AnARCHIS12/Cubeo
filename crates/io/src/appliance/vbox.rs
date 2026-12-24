@@ -174,7 +174,7 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
             return Err(INVALID);
         }
         if registered.len() > 4 {
-            return Err(Error::Appliance("BoxCraft currently supports at most four disks per imported machine"));
+            return Err(Error::Appliance("Cubeo currently supports at most four disks per imported machine"));
         }
     }
     let storage = match (optional(machine, "vbox:StorageControllers")?, optional(hardware, "vbox:StorageControllers")?)
@@ -324,7 +324,7 @@ fn snapshot_nodes(
     crate::storage::validate_name(&name)?;
     if crate::storage::is_automatic(&name) || out.iter().any(|s| s.id == id || s.name.eq_ignore_ascii_case(&name)) {
         return Err(Error::Appliance(
-            "Snapshot names must be unique supported names and cannot use BoxCraft automatic snapshot names",
+            "Snapshot names must be unique supported names and cannot use Cubeo automatic snapshot names",
         ));
     }
     let hardware = one(node, "vbox:Hardware")?;

@@ -642,7 +642,7 @@ impl Desktop {
                     [
                         "1. Open Windows Features and approve the prompt.",
                         "2. Tick Windows Hypervisor Platform, then choose OK.",
-                        "3. Restart Windows and reopen BoxCraft.",
+                        "3. Restart Windows and reopen Cubeo.",
                     ],
                 ))
             } else if reason.contains("Hyper-V is not enabled") {
@@ -652,7 +652,7 @@ impl Desktop {
                     [
                         "1. Open Windows Features and approve the prompt.",
                         "2. Tick Hyper-V, then choose OK.",
-                        "3. Restart Windows and reopen BoxCraft.",
+                        "3. Restart Windows and reopen Cubeo.",
                     ],
                 ))
             } else if reason.contains("Hyper-V Administrators") {
@@ -661,7 +661,7 @@ impl Desktop {
                     [
                         "1. Open Users and Groups and approve the prompt.",
                         "2. In Groups, open Hyper-V Administrators and add your account.",
-                        "3. Sign out of Windows, sign in and reopen BoxCraft.",
+                        "3. Sign out of Windows, sign in and reopen Cubeo.",
                     ],
                 ))
             } else {
@@ -967,7 +967,7 @@ impl Desktop {
             self.dialogs.ask(
                 FileDialog::save()
                     .title("Save support bundle")
-                    .file_name("BoxCraft support bundle.zip")
+                    .file_name("Cubeo support bundle.zip")
                     .filter("ZIP archive", &["zip"]),
                 Pick::SupportBundle,
             );
@@ -1015,12 +1015,13 @@ impl Desktop {
         } else if self.about {
             match &self.nightly {
                 Some(nightly) => {
-                    heading(ui, "About BoxCraft Nightly");
+                    heading(ui, "About Cubeo Nightly");
                     Text::new(format!("Version {}   ·   Nightly build", nightly.version)).show(ui);
                 }
                 None => {
-                    heading(ui, "About BoxCraft");
+                    heading(ui, "About Cubeo");
                     Text::new(format!("Version {}   ·   Experimental build", env!("CARGO_PKG_VERSION"))).show(ui);
+                    Text::new("Based on BoxCraft, under the MIT or Apache 2.0 licence.").show(ui);
                 }
             }
             let engines = match &self.host.qemu {

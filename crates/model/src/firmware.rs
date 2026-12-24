@@ -358,7 +358,7 @@ pub fn pairs() -> Result<Vec<Pair>, String> {
     let home =
         |under: &str| var("HOME").filter(|home| Path::new(home).is_absolute()).map(|home| Path::new(&home).join(under));
     let made = if cfg!(target_os = "macos") {
-        home("Library/Caches/ai.storyteller.BoxCraft/firmware")
+        home("Library/Caches/ai.storyteller.Cubeo/firmware")
     } else if cfg!(target_os = "windows") {
         None
     } else {

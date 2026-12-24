@@ -159,7 +159,7 @@ impl Qemu {
     /// "11.1.4, bundled" for display.
     pub fn summary(&self) -> String {
         let origin = match self.origin {
-            boxcraft_model::tools::Origin::Bundled => "bundled with BoxCraft",
+            boxcraft_model::tools::Origin::Bundled => "bundled with Cubeo",
             boxcraft_model::tools::Origin::System => "installed on this computer",
         };
         format!("QEMU {}, {origin}", self.version)
@@ -183,10 +183,7 @@ fn version_line(text: &str) -> String {
 
 #[test]
 fn the_qemu_version_is_read_from_its_first_line() {
-    assert_eq!(
-        version_line("QEMU emulator version 11.1.4 (BoxCraft bundle r1)\nCopyright"),
-        "11.1.4 (BoxCraft bundle r1)"
-    );
+    assert_eq!(version_line("QEMU emulator version 11.1.4 (Cubeo bundle r1)\nCopyright"), "11.1.4 (Cubeo bundle r1)");
     assert_eq!(version_line(""), "no version printed");
 }
 
@@ -533,9 +530,9 @@ pub(crate) fn tablet(legacy: bool) -> [&'static str; 4] {
 
 fn no_swtpm() -> String {
     if boxcraft_model::tools::sandboxed() {
-        return "The TPM needs swtpm, which this Flatpak does not include and the sandbox cannot take from the system. Turn the TPM off in Settings, or use BoxCraft outside Flatpak.".into();
+        return "The TPM needs swtpm, which this Flatpak does not include and the sandbox cannot take from the system. Turn the TPM off in Settings, or use Cubeo outside Flatpak.".into();
     }
-    "The TPM needs swtpm, which was not found with BoxCraft or on PATH. Install the swtpm package, or turn the TPM off in Settings.".into()
+    "The TPM needs swtpm, which was not found with Cubeo or on PATH. Install the swtpm package, or turn the TPM off in Settings.".into()
 }
 
 /// QEMU cannot lock a file on the Flatpak document portal and refuses to open it, so a picked ISO
@@ -548,7 +545,7 @@ fn portal_lock(path: &str) -> &'static str {
 pub fn tpm_available() -> Result<(), String> {
     if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         return Err(
-            "BoxCraft provides a TPM on Linux x86-64 hosts only. Turn the TPM off to start this machine here.".into()
+            "Cubeo provides a TPM on Linux x86-64 hosts only. Turn the TPM off to start this machine here.".into()
         );
     }
     swtpm()
@@ -560,7 +557,7 @@ pub fn tpm_offered(architecture: boxcraft_model::Architecture) -> Result<(), Str
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         if architecture.resolved() != boxcraft_model::Architecture::Aarch64 {
             return Err(
-                "On a Mac, BoxCraft provides a TPM to Arm64 guests only. Turn the TPM off to start this machine here."
+                "On a Mac, Cubeo provides a TPM to Arm64 guests only. Turn the TPM off to start this machine here."
                     .into(),
             );
         }
@@ -568,7 +565,7 @@ pub fn tpm_offered(architecture: boxcraft_model::Architecture) -> Result<(), Str
     }
     if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         return Err(
-            "BoxCraft provides a TPM on Linux x86-64 hosts only. Turn the TPM off to start this machine here.".into()
+            "Cubeo provides a TPM on Linux x86-64 hosts only. Turn the TPM off to start this machine here.".into()
         );
     }
     Ok(())
@@ -579,7 +576,7 @@ pub fn swtpm() -> Result<(), String> {
     use boxcraft_model::tools::{Tool, find};
     find(Tool::Swtpm).map(drop).ok_or_else(|| {
         if cfg!(target_os = "macos") {
-            "The TPM needs swtpm, which was not found with BoxCraft or in Homebrew. Install it with `brew install swtpm`, or turn the TPM off (edit --tpm false).".into()
+            "The TPM needs swtpm, which was not found with Cubeo or in Homebrew. Install it with `brew install swtpm`, or turn the TPM off (edit --tpm false).".into()
         } else {
             no_swtpm()
         }
@@ -621,7 +618,7 @@ pub fn secure_boot_microsoft(config: &boxcraft_model::Definition) -> Option<bool
     Some(boxcraft_model::firmware::microsoft_keys(&pair.vars))
 }
 
-const NO_SECURE_BOOT: &str = "BoxCraft provides Secure Boot for a start from disk of an x86-64 guest on a Linux x86-64 host, and of an Arm64 guest on an Apple silicon Mac, only. Turn Secure Boot off in Settings to start this machine this way.";
+const NO_SECURE_BOOT: &str = "Cubeo provides Secure Boot for a start from disk of an x86-64 guest on a Linux x86-64 host, and of an Arm64 guest on an Apple silicon Mac, only. Turn Secure Boot off in Settings to start this machine this way.";
 
 /// Only a QEMU disk boot on Linux configures Secure Boot. Every other start refuses a machine that asks for it.
 fn no_secure_boot(config: &boxcraft_model::Definition) -> Result<(), String> {

@@ -84,7 +84,7 @@ pub fn devices() -> Vec<Device> {
             Some("Input, storage and hub interfaces are protected".into())
         } else if !Path::new(&format!("/dev/bus/usb/{bus:03}/{addr:03}")).exists() {
             Some(if boxcraft_model::tools::sandboxed() {
-                "The Flatpak sandbox hides USB devices (/dev/bus/usb). Use BoxCraft outside Flatpak for USB passthrough"
+                "The Flatpak sandbox hides USB devices (/dev/bus/usb). Use Cubeo outside Flatpak for USB passthrough"
                     .into()
             } else {
                 "USB node unavailable".into()
@@ -248,7 +248,7 @@ pub(crate) fn locked_memory_fits(root: &std::path::Path, memory_mib: u32) -> Res
     let needed = (u64::from(memory_mib) + LOCKED_MEMORY_HEADROOM_MIB) << 20;
     match host.locked_memory_bytes {
         Some(limit) if !host.locked_memory_exempt && limit < needed => Err(format!(
-            "A guest with a GPU needs {} MiB of locked memory (its {memory_mib} MiB and {LOCKED_MEMORY_HEADROOM_MIB} MiB for the device) and the limit for BoxCraft is {} MiB. Raise it with the locked-memory step in gpu-readiness or USB & GPU, then log out and in again.",
+            "A guest with a GPU needs {} MiB of locked memory (its {memory_mib} MiB and {LOCKED_MEMORY_HEADROOM_MIB} MiB for the device) and the limit for Cubeo is {} MiB. Raise it with the locked-memory step in gpu-readiness or USB & GPU, then log out and in again.",
             needed >> 20,
             limit >> 20
         )),
@@ -744,7 +744,7 @@ fn guide(
         }
         _ => (
             Vec::new(),
-            "BoxCraft did not recognise this system's boot loader: add them where it keeps the kernel command line",
+            "Cubeo did not recognise this system's boot loader: add them where it keeps the kernel command line",
         ),
     };
     let vendor_note = match host.cpu_vendor {
@@ -820,7 +820,7 @@ fn guide(
                 }
             }
             None => detail.push_str(
-                "BoxCraft did not find update-initramfs, dracut or mkinitcpio: add vfio_pci to this system's initramfs with its own tool, then restart.",
+                "Cubeo did not find update-initramfs, dracut or mkinitcpio: add vfio_pci to this system's initramfs with its own tool, then restart.",
             ),
         }
         (commands, detail)
@@ -846,7 +846,7 @@ fn guide(
             format!("Let your user open /dev/vfio/{group}"),
             who.is_some_and(|id| mode_allows(&root.join("dev/vfio").join(group), id)),
             format!(
-                "QEMU runs as you and opens /dev/vfio/{group}. A udev rule gives it to the kvm group. BoxCraft reads the node's owner, group and mode, not an access control list."
+                "QEMU runs as you and opens /dev/vfio/{group}. A udev rule gives it to the kvm group. Cubeo reads the node's owner, group and mode, not an access control list."
             ),
             vec![
                 format!(
@@ -876,7 +876,7 @@ fn guide(
         title: "Raise the locked-memory limit".to_owned(),
         done: enough,
         detail: format!(
-            "QEMU pins all of a guest's memory while it has a GPU, so the limit must hold the guest's memory and {LOCKED_MEMORY_HEADROOM_MIB} MiB more. It is {} now, and BoxCraft refuses a start that would not fit. This allows the kvm group to lock as much as the computer has. Log out and in afterwards. If the limit has not changed, the session takes it from systemd: set DefaultLimitMEMLOCK there as well.",
+            "QEMU pins all of a guest's memory while it has a GPU, so the limit must hold the guest's memory and {LOCKED_MEMORY_HEADROOM_MIB} MiB more. It is {} now, and Cubeo refuses a start that would not fit. This allows the kvm group to lock as much as the computer has. Log out and in afterwards. If the limit has not changed, the session takes it from systemd: set DefaultLimitMEMLOCK there as well.",
             match limit_mib {
                 None if host.locked_memory_read => "unlimited".to_owned(),
                 None => "unknown, because /proc/self/limits could not be read".to_owned(),

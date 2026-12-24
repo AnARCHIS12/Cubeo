@@ -187,7 +187,7 @@ impl StartCheck<'_> {
         Some(if !self.selected {
             "Select a machine in the list to start it.".into()
         } else if self.working {
-            "BoxCraft is still working on another request. Start is available once it finishes.".into()
+            "Cubeo is still working on another request. Start is available once it finishes.".into()
         } else if self.page_open {
             "Close the open page first, then start the machine.".into()
         } else if let Some(name) = self.console_held_by {
@@ -288,7 +288,7 @@ impl Desktop {
         let host = match &self.host.status {
             Status::Available { .. } | Status::NativeReady => None,
             Status::Unavailable { reason } => Some(reason.as_str()),
-            _ => Some("BoxCraft has no hypervisor it can use here."),
+            _ => Some("Cubeo has no hypervisor it can use here."),
         };
         StartCheck {
             selected: machine.is_some(),

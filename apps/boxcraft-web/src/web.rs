@@ -50,7 +50,7 @@ pub fn start() {
         });
         let _ = Rc::new(PageApi::new("boxcraft", Methods::default(), request)).install();
 
-        let spec = AppSpec::new("boxcraft-web", "BoxCraft Web", Defaults::new([1000.0, 700.0], [790.0, 520.0]));
+        let spec = AppSpec::new("boxcraft-web", "Cubeo Web", Defaults::new([1000.0, 700.0], [790.0, 520.0]));
         let inbox_for_app = inbox.clone();
         let snapshot_for_app = status_snapshot.clone();
         let result = start_web(canvas, spec, move |ctx| {

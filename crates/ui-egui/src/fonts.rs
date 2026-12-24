@@ -155,7 +155,7 @@ mod tests {
         let _ = ui_fonts_with(CRAFT_FONTS, Some("zh-CN")).install(&ctx);
         for _ in 0..10 {
             let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-                let _ = Text::new("BoxCraft · 中文测试").show(ui);
+                let _ = Text::new("Cubeo · 中文测试").show(ui);
             });
             output.textures_delta.clear();
         }

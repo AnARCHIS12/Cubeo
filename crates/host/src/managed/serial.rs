@@ -136,7 +136,7 @@ pub fn socket(dir: &Path) -> PathBuf {
 
 /// Said when QEMU reports a client on the serial socket already. It serves one at a time, and a
 /// second would wait unseen until the first leaves.
-pub const BUSY: &str = "Another program is connected to this guest's serial port, such as a terminal on its socket or another BoxCraft window. QEMU serves one at a time: close the other one, then try again.";
+pub const BUSY: &str = "Another program is connected to this guest's serial port, such as a terminal on its socket or another Cubeo window. QEMU serves one at a time: close the other one, then try again.";
 const NO_SOCKET: &str = "This session has no serial socket. Set the machine's serial port to Socket in Settings → Serial port, then start it from disk again.";
 /// The most one `Instance::serial_send` writes.
 pub const SEND_LIMIT: usize = 4096;

@@ -194,7 +194,7 @@ impl RemoteError {
                 Connect::Unknown => format!("SSH could not connect to {destination}."),
             },
             Failure::NoProvider => format!(
-                "{destination} has no BoxCraft provider. Register the boxcraft-provider subsystem on it: see Set up the host in docs/REMOTE.md."
+                "{destination} has no Cubeo provider. Register the boxcraft-provider subsystem on it: see Set up the host in docs/REMOTE.md."
             ),
             Failure::NoSubsystem | Failure::NoCommand | Failure::Other => fallback,
         };
@@ -283,10 +283,10 @@ fn neither(destination: &str, first: Error, second: Error) -> Error {
         _ => Failure::Other,
     };
     let fallback = if failure(&*first) == Some(Failure::NoSubsystem) {
-        format!("{destination} has no BoxCraft provider, and it did not answer as a pvesh node: {second}")
+        format!("{destination} has no Cubeo provider, and it did not answer as a pvesh node: {second}")
     } else {
         format!(
-            "The BoxCraft provider on {destination} did not answer ({first}), and the host did not answer as a pvesh node ({second})."
+            "The Cubeo provider on {destination} did not answer ({first}), and the host did not answer as a pvesh node ({second})."
         )
     };
     Box::new(RemoteError::new(kind, destination, fallback, diagnostics))
@@ -402,7 +402,7 @@ fn transact_client(
         let failure = classify(status.code(), &stderr);
         let fallback = match reply {
             Err(error) => error,
-            Ok(_) => format!("The BoxCraft provider on {destination} ended with an error."),
+            Ok(_) => format!("The Cubeo provider on {destination} ended with an error."),
         };
         let failure =
             if matches!(failure, Failure::Connect(_) | Failure::NoSubsystem) { failure } else { Failure::Other };

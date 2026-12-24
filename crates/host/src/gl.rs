@@ -163,7 +163,7 @@ pub(crate) fn install_hint(family: &str) -> (Option<&'static str>, String) {
     };
     let caveat = match family {
         "fedora" => " Only qemu-device-display-virtio-gpu-gl has been checked against Fedora's package list.",
-        "debian" => " Whether that package holds every module BoxCraft uses has not been checked.",
+        "debian" => " Whether that package holds every module Cubeo uses has not been checked.",
         _ => "",
     };
     let text = match command {
@@ -200,7 +200,7 @@ pub(crate) fn evaluate(facts: Facts) -> Readiness3d {
     if !facts.linux {
         let why = match facts.os {
             "macos" => {
-                "3D displays need a Linux host. QEMU on macOS has no offscreen OpenGL display for BoxCraft's console, and Homebrew's QEMU has no 3D VirtIO adapter."
+                "3D displays need a Linux host. QEMU on macOS has no offscreen OpenGL display for Cubeo's console, and Homebrew's QEMU has no 3D VirtIO adapter."
             }
             "windows" => "3D displays need a Linux host. QEMU for Windows has no OpenGL display.",
             _ => "3D displays need a Linux x86-64 host.",
@@ -226,12 +226,12 @@ pub(crate) fn evaluate(facts: Facts) -> Readiness3d {
             if *bundled {
                 report.install = None;
                 Some(format!(
-                    "The QEMU that ships with BoxCraft ({path}) is built without 3D support: it lacks {}. {}",
+                    "The QEMU that ships with Cubeo ({path}) is built without 3D support: it lacks {}. {}",
                     missing.join(" and "),
                     if facts.sandboxed {
                         "The Flatpak cannot use the system's QEMU, so 3D is unavailable in it."
                     } else {
-                        "A BoxCraft package whose QEMU has 3D is not available yet."
+                        "A Cubeo package whose QEMU has 3D is not available yet."
                     }
                 ))
             } else {
@@ -245,7 +245,7 @@ pub(crate) fn evaluate(facts: Facts) -> Readiness3d {
             "This computer has no GPU render node in /dev/dri. 3D needs a GPU with a Linux graphics driver.".to_owned(),
         ),
         _ if report.default_node.is_none() => Some(format!(
-            "BoxCraft cannot open any render node ({}). Join the group that owns them, usually render: sudo usermod -aG render \"$USER\", then log out and in.",
+            "Cubeo cannot open any render node ({}). Join the group that owns them, usually render: sudo usermod -aG render \"$USER\", then log out and in.",
             report.render_nodes.iter().map(|n| n.path.as_str()).collect::<Vec<_>>().join(", ")
         )),
         _ => None,
@@ -297,7 +297,7 @@ pub(crate) fn args(config: &Definition, ready: &Readiness3d) -> Result<Option<Gl
             })?;
             if !node.accessible {
                 return Err(refusal(&format!(
-                    "BoxCraft cannot open {chosen}. Join the group that owns it, usually render: sudo usermod -aG render \"$USER\", then log out and in."
+                    "Cubeo cannot open {chosen}. Join the group that owns it, usually render: sudo usermod -aG render \"$USER\", then log out and in."
                 )));
             }
             node
@@ -513,7 +513,7 @@ mod tests {
             ..facts(DEVICES, "none\n", PROPERTIES, "6.14")
         });
         let refused = args(&gl(DisplayAdapter::Virgl), &bundled).unwrap_err();
-        assert!(refused.contains("ships with BoxCraft") && refused.contains("Flatpak") && !refused.contains("dnf"));
+        assert!(refused.contains("ships with Cubeo") && refused.contains("Flatpak") && !refused.contains("dnf"));
 
         // QEMU without Venus: OpenGL starts, Vulkan does not.
         let no_venus = evaluate(facts(DEVICES, DISPLAYS, "  blob=<bool>\n  hostmem=<size>\n", "6.14"));

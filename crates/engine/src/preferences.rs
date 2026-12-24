@@ -112,9 +112,9 @@ impl Settings for Preferences {
     const APP_ID: &'static str = "boxcraft";
     // The folder BoxCraft's library already sits in on a Mac, and the platform's own spelling elsewhere.
     const FOLDER_NAME: &'static str = if cfg!(target_os = "macos") {
-        "ai.storyteller.BoxCraft"
+        "ai.storyteller.Cubeo"
     } else if cfg!(target_os = "windows") {
-        "BoxCraft"
+        "Cubeo"
     } else {
         "boxcraft"
     };
@@ -302,7 +302,7 @@ pub fn library_choice(path: &Path) -> Result<(), String> {
         }
         return boxcraft_io::load(path)
             .map(drop)
-            .map_err(|error| format!("library.path: {} is not a BoxCraft library. {error}", path.display()));
+            .map_err(|error| format!("library.path: {} is not a Cubeo library. {error}", path.display()));
     }
     match path.parent() {
         Some(folder) if folder.is_dir() && path.file_name().is_some() => Ok(()),

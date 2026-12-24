@@ -320,7 +320,7 @@ impl Review {
                 Err(why) => caption(ui, &format!("{}   ·   Not available: {why}", offer.engine.label())),
             }
         }
-        caption(ui, "The engine is fixed once the disk exists. BoxCraft never converts a disk to the other engine.");
+        caption(ui, "The engine is fixed once the disk exists. Cubeo never converts a disk to the other engine.");
         // Apple's framework has no TPM, and its start refuses a machine that asks for one.
         if self.engine == Some(DiskEngine::Apple) && config.tpm {
             Text::new(
@@ -471,7 +471,7 @@ impl Review {
         } else if let Some(answers) = self.windows.as_mut().filter(|_| self.mode == Mode::Guided) {
             caption(
                 ui,
-                "Windows from a file BoxCraft cannot verify. English (United States), one local administrator, the whole new disk.",
+                "Windows from a file Cubeo cannot verify. English (United States), one local administrator, the whole new disk.",
             );
             section(ui, "Guest account");
             field(ui, "Username", &mut self.account.user, "Lowercase username", false);

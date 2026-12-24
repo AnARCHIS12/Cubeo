@@ -157,7 +157,7 @@ pub struct DiskLease {
 #[cfg(any(target_os = "windows", all(target_os = "macos", target_arch = "aarch64")))]
 fn qemu_only<T>() -> Result<T, Error> {
     Err(Error::Disk(format!(
-        "This disk belongs to {}, which BoxCraft does not convert. Only a QEMU disk can do this.",
+        "This disk belongs to {}, which Cubeo does not convert. Only a QEMU disk can do this.",
         native::ENGINE.label()
     )))
 }
@@ -637,7 +637,7 @@ mod platform {
         }
         let file = match private_file(&dir.join(SPEC)) {
             Err(Error::File(e)) if e.kind() == std::io::ErrorKind::NotFound => {
-                return Err(Error::Disk(format!("The folder {} holds no BoxCraft disk identity.", dir.display())));
+                return Err(Error::Disk(format!("The folder {} holds no Cubeo disk identity.", dir.display())));
             }
             file => file?,
         };
@@ -760,7 +760,7 @@ mod platform {
             }
             if detail.contains("unrecognized option") || detail.contains("unknown option") {
                 return Err(Error::Disk(format!(
-                    "The installed qemu-img does not support an option BoxCraft requested. {}",
+                    "The installed qemu-img does not support an option Cubeo requested. {}",
                     detail.trim().chars().take(400).collect::<String>()
                 )));
             }
@@ -1526,7 +1526,7 @@ mod platform {
         }
         private_folders(&dir)?;
         let engine = engine_in(&dir).ok_or_else(|| {
-            Error::Disk(format!("The folder {} holds no BoxCraft disk identity. {nothing}", dir.display()))
+            Error::Disk(format!("The folder {} holds no Cubeo disk identity. {nothing}", dir.display()))
         })?;
         let identity = match engine {
             Engine::Qemu => dir.join(SPEC),
@@ -1537,7 +1537,7 @@ mod platform {
         };
         let lock = crate::Locked::try_new(private_file(&identity)?).map_err(|e| {
             if e.kind() == std::io::ErrorKind::WouldBlock {
-                Error::Disk(format!("This disk is in use by a running guest or another BoxCraft. {nothing}"))
+                Error::Disk(format!("This disk is in use by a running guest or another Cubeo. {nothing}"))
             } else {
                 Error::File(e)
             }
@@ -1605,7 +1605,7 @@ mod platform {
             }
             Ok(_) => {
                 return Err(Error::Disk(format!(
-                    "{} is not a folder BoxCraft began to delete. Nothing was deleted.",
+                    "{} is not a folder Cubeo began to delete. Nothing was deleted.",
                     doomed.display()
                 )));
             }

@@ -165,21 +165,21 @@ impl Recipe {
     pub fn online_notice(&self) -> Option<String> {
         self.online.map(|server| {
             format!(
-                "{} setup downloads packages from {server} during installation. The installer image is verified, but the downloaded packages are whatever that server offers today and are not pinned by a BoxCraft checksum. The guest gets outbound NAT with no port forwards until setup powers off.",
+                "{} setup downloads packages from {server} during installation. The installer image is verified, but the downloaded packages are whatever that server offers today and are not pinned by a Cubeo checksum. The guest gets outbound NAT with no port forwards until setup powers off.",
                 self.os
             )
         })
     }
     /// What the review says about the QEMU guest agent, so a download at first boot is never a surprise.
     pub fn agent_notice(&self) -> String {
-        const USES: &str = "BoxCraft uses it to read the guest's addresses, set its clock and shut it down cleanly, and to copy files and run commands where the distribution's agent allows them.";
+        const USES: &str = "Cubeo uses it to read the guest's addresses, set its clock and shut it down cleanly, and to copy files and run commands where the distribution's agent allows them.";
         match (self.agent, self.online) {
             (Agent::Setup, None) => format!("{} setup installs the QEMU guest agent from the disc. {USES}", self.os),
             (Agent::Setup, Some(server)) => {
                 format!("{} setup installs the QEMU guest agent from {server} with the other packages. {USES}", self.os)
             }
             (Agent::FirstBoot(server), _) => format!(
-                "The {os} disc does not carry the QEMU guest agent. At its first boot with a network, the guest downloads it from {server}, starts it and removes the job that did this; a boot without a network leaves the job for the next one. BoxCraft does not pin that package: the guest's package manager checks its signature. {USES}",
+                "The {os} disc does not carry the QEMU guest agent. At its first boot with a network, the guest downloads it from {server}, starts it and removes the job that did this; a boot without a network leaves the job for the next one. Cubeo does not pin that package: the guest's package manager checks its signature. {USES}",
                 os = self.os
             ),
         }
@@ -345,7 +345,7 @@ pub(crate) fn run_xorriso(dir: &Path, args: &[&str]) -> Result<(), String> {
         .status()
         .map_err(|_| {
             if boxcraft_model::tools::sandboxed() {
-                "Guided setup needs xorriso, which this Flatpak does not include and the sandbox cannot take from the system. Install from the ISO by hand, or use BoxCraft outside Flatpak."
+                "Guided setup needs xorriso, which this Flatpak does not include and the sandbox cannot take from the system. Install from the ISO by hand, or use Cubeo outside Flatpak."
             } else {
                 "Install xorriso for guided setup."
             }

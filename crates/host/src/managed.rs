@@ -238,9 +238,9 @@ fn is_timeout(e: &io::Error) -> bool {
     matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut)
 }
 
-const REFUSED: &str = "The guest's control channel did not answer: QEMU refused the connection, so nothing was sent. Another BoxCraft window or command may be using the channel, or QEMU is still starting or has stopped. Try again in a moment. If it keeps happening, read the machine's log.";
+const REFUSED: &str = "The guest's control channel did not answer: QEMU refused the connection, so nothing was sent. Another Cubeo window or command may be using the channel, or QEMU is still starting or has stopped. Try again in a moment. If it keeps happening, read the machine's log.";
 const NO_CHANNEL: &str = "The guest's control channel did not answer: its socket is missing from the machine's folder, so nothing was sent. QEMU has most likely stopped. Wait for the machine to show as off, then start it again.";
-const NO_DISPLAY: &str = "The guest's display did not answer, so no picture was taken. Another BoxCraft window or command may be using it, or QEMU is still starting or has stopped. Try again in a moment.";
+const NO_DISPLAY: &str = "The guest's display did not answer, so no picture was taken. Another Cubeo window or command may be using it, or QEMU is still starting or has stopped. Try again in a moment.";
 const CLOSED: &str = "The guest's control channel closed before QEMU answered, so the request may not have taken effect. QEMU may be shutting down. Check the machine's state, then try again.";
 
 /// What a failed connection or request on QEMU's control channel is called for the user: what happened and
@@ -523,7 +523,7 @@ impl Instance {
         Ok(())
     }
     fn name(&self) -> String {
-        format!("BoxCraft-{}", self.token)
+        format!("Cubeo-{}", self.token)
     }
     fn pid(&self) -> Option<u32> {
         let path = self.dir.join("qemu.pid");
@@ -1165,7 +1165,7 @@ fn exec(stream: &mut Monitor, command: &[String], wait: Duration) -> Result<crat
         }
         if start.elapsed() > wait {
             return Err(format!(
-                "The command is still running in the guest as process {pid} after {} seconds. BoxCraft does not stop it and cannot return its output.",
+                "The command is still running in the guest as process {pid} after {} seconds. Cubeo does not stop it and cannot return its output.",
                 wait.as_secs()
             ));
         }
@@ -2218,7 +2218,7 @@ pub fn preview(plan: &Boot<'_>) -> Result<Vec<String>, String> {
     let token = run.name();
     Ok(std::iter::once(cmd.get_program())
         .chain(cmd.get_args())
-        .map(|arg| arg.to_string_lossy().replace(&token, "BoxCraft-SESSION"))
+        .map(|arg| arg.to_string_lossy().replace(&token, "Cubeo-SESSION"))
         .collect())
 }
 
@@ -2778,7 +2778,7 @@ fn a_headless_session_is_named_and_reachable_only_through_private_sockets() {
     let mut cmd = Command::new("qemu");
     session_args(&mut cmd, &run);
     let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
-    let name = format!("BoxCraft-{id}");
+    let name = format!("Cubeo-{id}");
     let pid = Path::new("/x").join("qemu.pid");
     assert_eq!(
         args,

@@ -867,7 +867,7 @@ fn launch(
 ) -> Result<LiveSession, String> {
     if !embedded {
         // QEMU never gets a window of its own. A client without one uses `boot_headless`.
-        return Err("A live guest on Linux needs a BoxCraft console or a session folder".into());
+        return Err("A live guest on Linux needs a Cubeo console or a session folder".into());
     }
     super::console::qemu::launch(prepare(config, iso, firmware, devices)?)
         .map_err(|e| format!("Cannot start embedded QEMU ({e})"))
@@ -975,7 +975,7 @@ fn command_with(
         "-no-user-config",
         "-nodefaults",
         "-name",
-        "BoxCraft Live",
+        "Cubeo Live",
         "-machine",
         &machine,
         "-accel",
@@ -1103,7 +1103,7 @@ fn qemu_never_opens_a_window_and_a_caller_without_a_console_is_refused() {
     }
     let error =
         launch(&Definition::default(), Path::new("/tmp/live.iso"), Firmware::Bios, &Passthrough::default(), false);
-    assert!(error.is_err_and(|e| e.contains("BoxCraft console")));
+    assert!(error.is_err_and(|e| e.contains("Cubeo console")));
 }
 
 #[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]

@@ -83,7 +83,7 @@ fn the_library_in_the_preferences_opens_when_no_library_is_named() {
     std::fs::write(&other, "{}").unwrap();
     let refused = cli(&["preferences", "set", "library.path", other.to_str().unwrap()]);
     assert!(!refused.status.success());
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("not a BoxCraft library"));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("not a Cubeo library"));
 }
 
 #[test]

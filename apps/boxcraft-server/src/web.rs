@@ -481,7 +481,7 @@ impl Server {
             return Err(Response::error(415, "Send application/json", cors_origin));
         }
         let req: Request = serde_json::from_slice(body).map_err(|_| {
-            Response::error(400, "Expected a valid BoxCraft remote request JSON object", cors_origin.clone())
+            Response::error(400, "Expected a valid Cubeo remote request JSON object", cors_origin.clone())
         })?;
         if req.version != PROTOCOL_VERSION {
             return Err(Response::error(400, "Unsupported provider protocol version", cors_origin));
@@ -577,7 +577,7 @@ mod tests {
         let static_dir = if with_static {
             let web = dir.path().join("web");
             fs::create_dir(&web).unwrap();
-            fs::write(web.join("index.html"), "<!doctype html><title>BoxCraft Web</title>").unwrap();
+            fs::write(web.join("index.html"), "<!doctype html><title>Cubeo Web</title>").unwrap();
             Some(web)
         } else {
             None
@@ -796,7 +796,7 @@ mod tests {
         let (status, head, body) = exchange(port, &format!("GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
         assert_eq!(status, 200);
         assert!(head.contains("Content-Type: text/html; charset=utf-8"));
-        assert!(body.contains("BoxCraft Web"));
+        assert!(body.contains("Cubeo Web"));
 
         let (status, head, _) = exchange(port, &format!("GET /app.js HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"));
         assert_eq!(status, 200);

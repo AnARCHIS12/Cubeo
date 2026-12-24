@@ -64,7 +64,7 @@ if [[ "${BOXCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]
   export BOXCRAFT_OVERRIDE_VERSION="$VERSION"
 fi
 LABEL_SUFFIX="${BOXCRAFT_BUILD_LABEL:+-$BOXCRAFT_BUILD_LABEL}"
-BASENAME="boxcraft-$VERSION$LABEL_SUFFIX-linux-$ARCH"
+BASENAME="cubeo-$VERSION$LABEL_SUFFIX-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2

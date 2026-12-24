@@ -133,10 +133,7 @@ fn unreadable(json: &str, error: &serde_json::Error) -> Refusal {
         )
     } else if detail.starts_with("unknown field") {
         setting = None;
-        format!(
-            "Line {line}: BoxCraft has no setting named “{}” there. Check the spelling, or remove it.",
-            quoted(detail)
-        )
+        format!("Line {line}: Cubeo has no setting named “{}” there. Check the spelling, or remove it.", quoted(detail))
     } else if detail.starts_with("unknown variant") {
         let choices: Vec<&str> = detail.split('`').skip(3).step_by(2).collect();
         format!("Line {line}: “{}” is not a choice for {name}. Use one of: {}.", quoted(detail), choices.join(", "))
@@ -275,7 +272,7 @@ impl Manager {
 
     #[cfg(not(qemu_host))]
     pub fn qemu_preview(&self, _: MachineId) -> Result<Vec<String>, String> {
-        Err("BoxCraft starts QEMU disk guests only on Linux x86-64, an Apple silicon Mac or Windows x64".into())
+        Err("Cubeo starts QEMU disk guests only on Linux x86-64, an Apple silicon Mac or Windows x64".into())
     }
 }
 
@@ -409,7 +406,7 @@ mod tests {
         let argv = manager.qemu_preview(id).unwrap();
         assert!(argv[0].ends_with("qemu-system-x86_64"), "{}", argv[0]);
         assert!(argv.windows(2).any(|pair| pair == ["-smp", "2"]));
-        assert!(argv.contains(&"BoxCraft-SESSION".to_owned()));
+        assert!(argv.contains(&"Cubeo-SESSION".to_owned()));
         assert!(!dir.path().read_dir().unwrap().flatten().any(|e| e.path().join("runtime.json").exists()));
     }
 
@@ -435,7 +432,7 @@ mod tests {
         assert!(argv[0].ends_with("qemu-system-aarch64"), "{}", argv[0]);
         assert!(argv.windows(2).any(|pair| pair == ["-accel", "hvf"]), "{argv:?}");
         assert!(argv.windows(2).any(|pair| pair == ["-smp", "2"]), "{argv:?}");
-        assert!(argv.contains(&"BoxCraft-SESSION".to_owned()));
+        assert!(argv.contains(&"Cubeo-SESSION".to_owned()));
         let pc = manager.create(machine("PC", Architecture::X86_64)).unwrap();
         manager.allocate_disk_on(pc, EngineChoice::Qemu).unwrap();
         let argv = manager.qemu_preview(pc).unwrap();

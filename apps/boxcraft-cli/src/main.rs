@@ -42,7 +42,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(version = boxcraft_engine::BUILD_VERSION, about = "Manage BoxCraft definitions and inspect the host")]
+#[command(version = boxcraft_engine::BUILD_VERSION, about = "Manage Cubeo definitions and inspect the host")]
 struct Cli {
     /// Inventory file. Defaults to the per-user BoxCraft data directory.
     #[arg(long, global = true)]
@@ -994,7 +994,7 @@ fn passthrough_steps(report: &boxcraft_engine::GpuReadiness) -> String {
         return "GPU passthrough is offered on Linux x86-64 hosts only.\n".into();
     }
     let mut text = format!(
-        "{}\nBoxCraft runs none of these commands. Run them yourself, then run gpu-readiness again.\n",
+        "{}\nCubeo runs none of these commands. Run them yourself, then run gpu-readiness again.\n",
         report.note
     );
     if report.gpus.is_empty() {
@@ -1228,7 +1228,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
                 "minimum_cpus": image.cpus,
                 "minimum_memory_mib": image.memory.div_ceil(1 << 20),
                 "suggested": {"cpus": suggested.cpus, "memory_mib": suggested.memory_mib, "disk_gib": suggested.disk_gib},
-                "licence": "Apple's software. It is downloaded from Apple at your request and is never bundled or shared by BoxCraft.",
+                "licence": "Apple's software. It is downloaded from Apple at your request and is never bundled or shared by Cubeo.",
             })
         }
         Command::MacosDownload { directory } => json!({"ipsw": macos_download(&directory, None)?}),
@@ -1297,11 +1297,11 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
                 Some(account) => {
                     let mut session = manager.start_macos_setup(id, account, accept_license, false)?;
                     session.release_console();
-                    eprintln!("Started the first boot with unattended setup. Watch it in the BoxCraft desktop.");
+                    eprintln!("Started the first boot with unattended setup. Watch it in the Cubeo desktop.");
                     true
                 }
                 None => {
-                    eprintln!("Start the machine and finish Setup Assistant in the BoxCraft desktop's console.");
+                    eprintln!("Start the machine and finish Setup Assistant in the Cubeo desktop's console.");
                     false
                 }
             };
@@ -2034,7 +2034,7 @@ fn remote_request(
     use RemoteId::{Machine, Vm};
     let provider = |operation| {
         if allow_power {
-            return Err("--allow-power is for a pvesh node. A BoxCraft provider is allowed on its server.".into());
+            return Err("--allow-power is for a pvesh node. A Cubeo provider is allowed on its server.".into());
         }
         remote::request(destination, ssh_config, operation)
     };

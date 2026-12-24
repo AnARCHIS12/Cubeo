@@ -140,7 +140,7 @@ impl Launch {
             token: run.token,
             args: std::iter::once(cmd.get_program())
                 .chain(cmd.get_args())
-                .map(|arg| arg.to_string_lossy().replace(&name, "BoxCraft-SESSION"))
+                .map(|arg| arg.to_string_lossy().replace(&name, "Cubeo-SESSION"))
                 .collect(),
             optical: plan.optical.map(Path::to_path_buf),
             installer: plan.installer,
@@ -269,7 +269,7 @@ impl Instance {
             return Err("Guided setup cannot be suspended to disk. Wait for it to finish.".into());
         }
         let launch = read::<Launch>(&self.dir, LAUNCH)?.filter(|launch| launch.token == self.token).ok_or(
-            "This guest was started by a BoxCraft without suspend to disk. Shut it down and start it again to be able to suspend it.",
+            "This guest was started by a Cubeo without suspend to disk. Shut it down and start it again to be able to suspend it.",
         )?;
         if let Some(why) = &launch.blocker {
             return Err(format!("This guest cannot be suspended to disk because {why}. Shut it down instead."));
@@ -382,7 +382,7 @@ fn a_saved_state_counts_only_when_complete_and_is_gone_after_a_discard() {
 
 #[test]
 fn a_resume_is_refused_when_the_arguments_or_the_disk_changed_since_the_suspend() {
-    let then = launch(&["qemu", "-m", "512M", "-name", "BoxCraft-SESSION"]);
+    let then = launch(&["qemu", "-m", "512M", "-name", "Cubeo-SESSION"]);
     let (dir, disk) = folder_with_state(&then);
     // A new session has a new token and the same arguments.
     let same = Launch { token: MachineId::new_v4(), ..then.clone() };
@@ -395,21 +395,14 @@ fn a_resume_is_refused_when_the_arguments_or_the_disk_changed_since_the_suspend(
     let more_memory = Launch { args: vec!["qemu".into(), "-m".into(), "1024M".into()], ..same.clone() };
     assert_eq!(saved.fits(&more_memory, &files).err().as_deref(), Some(CHANGED));
     // A socket port that now also keeps its log is the same port to the guest.
-    let port = |chardev: &str| launch(&["qemu", "-chardev", chardev, "-name", "BoxCraft-SESSION"]);
+    let port = |chardev: &str| launch(&["qemu", "-chardev", chardev, "-name", "Cubeo-SESSION"]);
     let before = "socket,id=serial0,path=serial,server=on,wait=off";
     let (old, _) = folder_with_state(&port(before));
     let logged = port(&format!("{before}{}", super::serial::SOCKET_LOG));
     Saved::load(old.path()).unwrap().fits(&Launch { token: MachineId::new_v4(), ..logged }, &[]).unwrap();
     // Host-side `-sandbox` confinement changes neither guest hardware nor migration layout.
-    let sandboxed = launch(&[
-        "qemu",
-        "-m",
-        "512M",
-        "-name",
-        "BoxCraft-SESSION",
-        "-sandbox",
-        "on,obsolete=deny,resourcecontrol=deny",
-    ]);
+    let sandboxed =
+        launch(&["qemu", "-m", "512M", "-name", "Cubeo-SESSION", "-sandbox", "on,obsolete=deny,resourcecontrol=deny"]);
     saved.fits(&sandboxed, &files).unwrap();
     let (from_sandboxed, _) = folder_with_state(&sandboxed);
     Saved::load(from_sandboxed.path()).unwrap().fits(&same, &[]).unwrap();

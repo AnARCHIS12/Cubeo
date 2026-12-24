@@ -104,7 +104,7 @@ mod tests {
     #[test]
     fn packaged_catalog_loads_without_an_inventory_or_cache() {
         let dir = tempfile::tempdir().unwrap();
-        let app = dir.path().join("BoxCraft.app").join("Contents");
+        let app = dir.path().join("Cubeo.app").join("Contents");
         let executable = app.join("MacOS").join("boxcraft");
         assert_eq!(open_bundled(&executable).unwrap_err().kind(), io::ErrorKind::NotFound);
         let resources = app.join("Resources").join("osinfo-db");

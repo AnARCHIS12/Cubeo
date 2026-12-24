@@ -282,23 +282,20 @@ mod tests {
 
     #[test]
     fn the_bundle_folder_is_fixed_relative_to_the_executable() {
-        let exe = Path::new("/opt/BoxCraft/lib/boxcraft/boxcraft");
-        let expected = if cfg!(target_os = "macos") {
-            "/opt/BoxCraft/lib/Resources/qemu"
-        } else {
-            "/opt/BoxCraft/lib/boxcraft/qemu"
-        };
+        let exe = Path::new("/opt/Cubeo/lib/boxcraft/boxcraft");
+        let expected =
+            if cfg!(target_os = "macos") { "/opt/Cubeo/lib/Resources/qemu" } else { "/opt/Cubeo/lib/boxcraft/qemu" };
         assert_eq!(bundle_dir_for(exe).unwrap(), Path::new(expected));
         if cfg!(target_os = "macos") {
-            let app = Path::new("/Applications/BoxCraft.app/Contents/MacOS/boxcraft");
-            assert_eq!(bundle_dir_for(app).unwrap(), Path::new("/Applications/BoxCraft.app/Contents/Resources/qemu"));
+            let app = Path::new("/Applications/Cubeo.app/Contents/MacOS/boxcraft");
+            assert_eq!(bundle_dir_for(app).unwrap(), Path::new("/Applications/Cubeo.app/Contents/Resources/qemu"));
         }
     }
 
     #[test]
     fn the_drivers_sit_beside_the_qemu_bundle_folder() {
         let exe = if cfg!(target_os = "macos") {
-            PathBuf::from("/Applications/BoxCraft.app/Contents/MacOS/boxcraft")
+            PathBuf::from("/Applications/Cubeo.app/Contents/MacOS/boxcraft")
         } else {
             PathBuf::from("/usr/lib/boxcraft/boxcraft")
         };

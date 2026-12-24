@@ -51,9 +51,9 @@ pub fn live_compatibility(config: &Definition) -> Result<Firmware, String> {
 }
 
 pub const NO_QEMU: &str = if cfg!(target_os = "macos") {
-    "Software emulation needs QEMU, which BoxCraft did not find. Install it with `brew install qemu` and try again."
+    "Software emulation needs QEMU, which Cubeo did not find. Install it with `brew install qemu` and try again."
 } else {
-    "Software emulation needs qemu-system-x86_64, which BoxCraft did not find on PATH. Install QEMU's x86 system emulator."
+    "Software emulation needs qemu-system-x86_64, which Cubeo did not find on PATH. Install QEMU's x86 system emulator."
 };
 
 /// The QEMU BoxCraft runs, bundled copy first, then PATH and the Homebrew and MacPorts folders,
@@ -128,7 +128,7 @@ pub(crate) fn prepare(config: &Definition, iso: &Path, qemu: &Path, headless: bo
         "windows" => "sdl",
         "linux" | "macos" => {
             return Err(
-                "An emulated preview runs in BoxCraft's console, on Linux x86-64 and Apple silicon Macs only".into()
+                "An emulated preview runs in Cubeo's console, on Linux x86-64 and Apple silicon Macs only".into()
             );
         }
         _ => {
@@ -211,7 +211,7 @@ fn arm(config: &Definition, qemu: &Path, iso: &str, display: &str) -> Result<Com
         "-no-user-config",
         "-nodefaults",
         "-name",
-        "BoxCraft Live",
+        "Cubeo Live",
         "-machine",
         "virt",
         "-accel",
@@ -268,7 +268,7 @@ fn command(qemu: &Path, config: &Definition, machine: &str, cpu: &str, display: 
         "-no-user-config",
         "-nodefaults",
         "-name",
-        "BoxCraft Emulated Live",
+        "Cubeo Emulated Live",
         "-machine",
         machine,
         "-accel",
@@ -333,7 +333,7 @@ mod tests {
         assert_eq!(displays, ["none"]);
         assert!(args.windows(2).any(|pair| pair[0] == "-accel" && pair[1] == "tcg"));
         if cfg!(any(target_os = "linux", target_os = "macos")) {
-            assert!(boot_emulated(&config, &iso, &qemu).is_err_and(|e| e.contains("BoxCraft's console")));
+            assert!(boot_emulated(&config, &iso, &qemu).is_err_and(|e| e.contains("Cubeo's console")));
         }
     }
 

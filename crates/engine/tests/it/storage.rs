@@ -63,7 +63,7 @@ fn a_machine_is_not_forgotten_while_its_live_session_runs_with_or_without_a_disk
         let live = manager.disk_dir(id).unwrap().with_file_name(format!("{id}.live"));
         fs::DirBuilder::new().recursive(true).mode(0o700).create(&live).unwrap();
         let mut session = std::process::Command::new("/bin/sh")
-            .args(["-c", "read line", &format!("BoxCraft-{id}")])
+            .args(["-c", "read line", &format!("Cubeo-{id}")])
             .stdin(std::process::Stdio::piped())
             .spawn()
             .unwrap();
@@ -129,7 +129,7 @@ fn a_running_disk_guest_is_named_as_the_reason_before_its_disk_is_asked_for() {
     let held = Manager::open(Some(path)).unwrap().lease(id).unwrap();
     let busy = manager.lease(id).unwrap_err();
     let mut session = std::process::Command::new("/bin/sh")
-        .args(["-c", "read line", &format!("BoxCraft-{id}")])
+        .args(["-c", "read line", &format!("Cubeo-{id}")])
         .stdin(std::process::Stdio::piped())
         .spawn()
         .unwrap();
@@ -281,7 +281,7 @@ fn removing_with_files_deletes_only_owned_data_and_refuses_what_is_not_boxcrafts
     fs::remove_file(dir.join("install.log")).unwrap();
 
     // A file BoxCraft does not keep there stops the deletion before anything changes and is named.
-    fs::write(dir.join("notes.txt"), b"not BoxCraft's").unwrap();
+    fs::write(dir.join("notes.txt"), b"not Cubeo's").unwrap();
     assert!(mgr.remove_deleting_files(id).unwrap_err().contains("notes.txt"));
     assert_eq!(fs::read(&library).unwrap(), before);
     assert_eq!(fs::read(dir.join("disk.qcow2")).unwrap(), source);
@@ -435,7 +435,7 @@ fn clone_is_an_independent_copy_of_current_disk_sectors() {
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 #[test]
-#[ignore = "requires qemu-img and UEFI firmware BoxCraft can find"]
+#[ignore = "requires qemu-img and UEFI firmware Cubeo can find"]
 fn efi_clone_has_a_separate_variable_store() {
     use boxcraft_engine::SnapshotAction::Create;
     let tmp = tempfile::tempdir().unwrap();

@@ -274,7 +274,7 @@ impl Page {
                 }
                 ui.add_space(12.);
                 heading(ui, "Remote host");
-                caption(ui, "View another computer’s machines over SSH: a BoxCraft library, or a node that answers pvesh. Local machines are unchanged.");
+                caption(ui, "View another computer’s machines over SSH: a Cubeo library, or a node that answers pvesh. Local machines are unchanged.");
                 ui.add_space(10.);
                 let busy = self.pending.is_some();
                 let draining = self.pending.as_ref().is_some_and(|pending| pending.generation != self.generation);
@@ -409,7 +409,7 @@ impl NodeHost {
             .show(ui);
         caption(
             ui,
-            "No BoxCraft provider answered on this host. It answered pvesh, the command line of Proxmox VE, so BoxCraft reads its virtual machines through that command.",
+            "No Cubeo provider answered on this host. It answered pvesh, the command line of Proxmox VE, so Cubeo reads its virtual machines through that command.",
         );
         caption(ui, "This was written from the published documentation and has not been run against a real node yet.");
         caption(ui, &format!("Not offered here: {}. Stop and reset are in the CLI only.", NOT_OFFERED.join(", ")));

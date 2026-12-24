@@ -416,7 +416,7 @@ impl ServerUrl {
     pub fn parse(input: &str) -> Result<Self, String> {
         let trimmed = input.trim();
         if trimmed.is_empty() {
-            return Err("Enter a BoxCraft server URL (for example http://127.0.0.1:8698).".into());
+            return Err("Enter a Cubeo server URL (for example http://127.0.0.1:8698).".into());
         }
         if trimmed.contains('#') {
             return Err("Server URL must not include a #fragment.".into());

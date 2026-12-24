@@ -406,7 +406,7 @@ impl Page {
             caption(ui, "Select a row to see where it is and what can be done with it.");
             if self.tab == Tab::Trash && !trash.is_empty() {
                 ui.add_space(gaps(ui).inline);
-                let reason = "BoxCraft leaves every folder in Trash alone. Select one to see why.";
+                let reason = "Cubeo leaves every folder in Trash alone. Select one to see why.";
                 if danger(ui, "Empty Trash…", emptiable > 0, reason) {
                     self.confirm = Some(Confirm::AllTrash);
                 }
@@ -472,7 +472,7 @@ impl Page {
                         self.confirm = Some(Confirm::Trash(from.machine));
                     }
                     if trash.len() > 1
-                        && danger(ui, "Empty Trash…", emptiable > 0, "BoxCraft leaves every folder in Trash alone.")
+                        && danger(ui, "Empty Trash…", emptiable > 0, "Cubeo leaves every folder in Trash alone.")
                     {
                         self.confirm = Some(Confirm::AllTrash);
                     }
@@ -571,8 +571,8 @@ impl Page {
                         names.join(", "),
                         match kept {
                             0 => String::new(),
-                            1 => " 1 folder that BoxCraft leaves alone stays in Trash.".to_owned(),
-                            kept => format!(" {kept} folders that BoxCraft leaves alone stay in Trash."),
+                            1 => " 1 folder that Cubeo leaves alone stays in Trash.".to_owned(),
+                            kept => format!(" {kept} folders that Cubeo leaves alone stay in Trash."),
                         }
                     ),
                     "Empty Trash",

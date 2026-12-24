@@ -156,7 +156,7 @@ pub(super) fn shortcuts(
                 (key(Command::Inspect), "Inspect an appliance"),
                 (key(Command::AddExisting), "Add an existing machine or disk"),
                 (key(Command::Export), "Export the selected powered-off machine"),
-                (key(Command::Preferences), "BoxCraft preferences"),
+                (key(Command::Preferences), "Cubeo preferences"),
             ],
         ),
         (
@@ -1062,7 +1062,7 @@ impl Desktop {
                             });
                         }),
                         MenuTitle::new("&Help", |ui| {
-                            let about_label = if state.nightly { "About BoxCraft Nightly" } else { "About BoxCraft" };
+                            let about_label = if state.nightly { "About Cubeo Nightly" } else { "About Cubeo" };
                             item(ui, about_label, About, available);
                             item(ui, "Keyboard shortcuts", Shortcuts, available);
                             item(ui, "Check for Updates…", Updates, available);
@@ -1122,7 +1122,7 @@ impl Desktop {
 
     pub(super) fn welcome(&mut self, ui: &mut Ui) {
         ui.add_space(14.);
-        heading(ui, "Get started with BoxCraft");
+        heading(ui, "Get started with Cubeo");
         caption(ui, "Create a machine, download an operating system, or bring a machine from VirtualBox or VMware.");
         ui.add_space(18.);
         // Open the remote page after the loop: it is not a manager command.
@@ -1156,7 +1156,7 @@ impl Desktop {
                 Some(Command::AddExisting),
                 "Copy in a VirtualBox or VMware machine, or a VDI, VHD or VMDK disk. The original stays as it is.",
             ),
-            ("Remote host", "network", Variant::SECONDARY, None, "Use BoxCraft on another computer over SSH."),
+            ("Remote host", "network", Variant::SECONDARY, None, "Use Cubeo on another computer over SSH."),
         ] {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
@@ -1342,7 +1342,7 @@ impl Desktop {
                         if self.job.is_some() {
                             "Its files can be deleted once the current task has finished."
                         } else {
-                            "BoxCraft cannot delete this machine's files here. Keep them, and delete the folder yourself to free the space."
+                            "Cubeo cannot delete this machine's files here. Keep them, and delete the folder yourself to free the space."
                         },
                     );
                 }
@@ -1687,10 +1687,7 @@ impl Desktop {
                     refresh |= passthrough_guide(ui, d);
                 }
                 if !d.steps.is_empty() && d.guide.is_empty() {
-                    caption(
-                        ui,
-                        "Run these yourself, then choose USB & GPU again. BoxCraft does not change host drivers.",
-                    );
+                    caption(ui, "Run these yourself, then choose USB & GPU again. Cubeo does not change host drivers.");
                 }
             }
         }
@@ -2175,8 +2172,8 @@ fn native_layout(
     };
     let item = |id, title| Item::new(id, title).enabled(state.available).into();
     let file = |id, title, command| keyed(Item::new(id, title).enabled(state.available), command).into();
-    let app_title = if state.nightly { "BoxCraft Nightly" } else { "BoxCraft" };
-    let about_title = if state.nightly { "About BoxCraft Nightly" } else { "About BoxCraft" };
+    let app_title = if state.nightly { "Cubeo Nightly" } else { "Cubeo" };
+    let about_title = if state.nightly { "About Cubeo Nightly" } else { "About Cubeo" };
     let mut menus = vec![
         Menu::new(
             app_title,
@@ -2258,7 +2255,7 @@ fn native_layout(
     };
     let at = menus.len() - 1;
     menus.splice(at..at, middle);
-    mac_layout(&MenuBar::new(menus), &LayoutOptions::new("BoxCraft"))
+    mac_layout(&MenuBar::new(menus), &LayoutOptions::new("Cubeo"))
 }
 
 /// The host folders the guest may mount, each with its access, and the button that changes them.
@@ -2407,11 +2404,11 @@ fn native_menu_keeps_system_items_and_disables_unavailable_actions() {
 
     let idle = native_layout(ToolbarState { available: true, ..Default::default() }, None);
     let app = idle.bar.menus.first().expect("app menu");
-    assert_eq!(app.title, "BoxCraft");
+    assert_eq!(app.title, "Cubeo");
     assert_eq!(app.role, MenuRole::App);
     assert!(idle.bar.menus.iter().any(|menu| menu.role == MenuRole::Window));
     let items = idle.bar.items();
-    assert!(items.iter().any(|item| item.label == "About BoxCraft" && item.enabled));
+    assert!(items.iter().any(|item| item.label == "About Cubeo" && item.enabled));
     assert!(items.iter().any(|item| matches!(Builtin::of(&item.command), Some(Builtin::Quit))));
     // The preferences carry the system's own key for them, which is not the key of a machine's Settings.
     let preferences = items.iter().find(|item| item.command.id == "boxcraft.preferences").expect("preferences");
@@ -2800,7 +2797,7 @@ fn passthrough_guide(ui: &mut Ui, device: &boxcraft_engine::Device) -> bool {
     caption(
         ui,
         &format!(
-            "BoxCraft runs none of these and changes nothing on this computer. Run them yourself in a terminal, restart where a step says so, then choose Check again. {}",
+            "Cubeo runs none of these and changes nothing on this computer. Run them yourself in a terminal, restart where a step says so, then choose Check again. {}",
             boxcraft_engine::NOT_CHECKED_ON_HARDWARE
         ),
     );

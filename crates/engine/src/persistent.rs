@@ -167,7 +167,7 @@ mod qemu {
 
     #[cfg(not(target_os = "linux"))]
     const NO_CAPTURE: &str = "Capturing guest traffic requires a Linux x86-64 host.";
-    const LINUX_ONLY: &str = "BoxCraft offers this on Linux x86-64 hosts only. On Windows and macOS, use the console of a running guest in the desktop.";
+    const LINUX_ONLY: &str = "Cubeo offers this on Linux x86-64 hosts only. On Windows and macOS, use the console of a running guest in the desktop.";
     const SUSPENDED: &str = "suspended";
     const SUSPENDED_FIRST: &str =
         "This machine is suspended. Start it to resume it, or discard its saved state, before changing it.";
@@ -1049,7 +1049,7 @@ mod unsupported {
     use super::{LiveSession, MachineId, Manager, Passthrough, Path};
     const NO_CAPTURE: &str = "Capturing guest traffic requires a Linux x86-64 host.";
     fn unavailable<T>() -> Result<T, String> {
-        Err("BoxCraft offers this on Linux x86-64 hosts only. On Windows and macOS, use the console of a running guest in the desktop.".into())
+        Err("Cubeo offers this on Linux x86-64 hosts only. On Windows and macOS, use the console of a running guest in the desktop.".into())
     }
     impl Manager {
         #[cfg(not(any(

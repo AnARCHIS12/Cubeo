@@ -26,7 +26,7 @@ const APP_ICON: &[u8] = include_bytes!("../../../assets/app-icon/boxcraft-nightl
 const APP_ICON: &[u8] = include_bytes!("../../../assets/boxcraft-icon.png");
 
 #[derive(Parser)]
-#[command(version, about = "BoxCraft virtual machine manager")]
+#[command(version, about = "Cubeo virtual machine manager")]
 struct Args {
     /// Open an alternate machine library.
     #[arg(long)]
@@ -46,7 +46,7 @@ struct Args {
 }
 
 fn app_identity(nightly: bool) -> (&'static str, &'static str) {
-    if nightly { (build_flavor::NIGHTLY_APP_ID, "BoxCraft Nightly") } else { (build_flavor::APP_ID, "BoxCraft") }
+    if nightly { (build_flavor::NIGHTLY_APP_ID, "Cubeo Nightly") } else { (build_flavor::APP_ID, "Cubeo") }
 }
 
 fn show_startup_refusal(_args: &[OsString], _message: &str) {
@@ -56,7 +56,7 @@ fn show_startup_refusal(_args: &[OsString], _message: &str) {
         if launch_profile::is_interactive(_args, suppress) {
             let _ = rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
-                .set_title("BoxCraft cannot start")
+                .set_title("Cubeo cannot start")
                 .set_description(_message)
                 .set_buttons(rfd::MessageButtons::Ok)
                 .show();
@@ -68,7 +68,7 @@ fn parse_app_args(launch: &launch_profile::Launch) -> Result<Args, String> {
     if launch.has_launcher_separator()
         && launch.passthrough_args.iter().take_while(|arg| *arg != "--").any(|arg| arg == "--version" || arg == "-V")
     {
-        return Err("BoxCraft Nightly does not accept file arguments named --version or -V".into());
+        return Err("Cubeo Nightly does not accept file arguments named --version or -V".into());
     }
     Ok(Args::parse_from(std::iter::once(OsString::from("boxcraft")).chain(launch.passthrough_args.iter().cloned())))
 }
@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(launch) => launch,
         Err(error) => {
             let message = launch_profile::failure_message(&error);
-            eprintln!("BoxCraft launch profile: {message}");
+            eprintln!("Cubeo launch profile: {message}");
             show_startup_refusal(&raw_argv, &message);
             return Err(error.into());
         }
@@ -180,7 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok((watch, unavailable)) => {
                 previous_unclean = watch.as_ref().is_some_and(nightly_session::Session::previous_unclean);
                 if unavailable {
-                    eprintln!("Another BoxCraft Nightly holds this profile's session record.");
+                    eprintln!("Another Cubeo Nightly holds this profile's session record.");
                 }
                 session = nightly_session::shared_with(watch);
             }
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn starts_maximized_without_replacing_the_normal_window_size() {
-        let spec = AppSpec::new("ai.storyteller.boxcraft.test", "BoxCraft", Defaults::new([1000., 700.], [790., 520.]));
+        let spec = AppSpec::new("ai.storyteller.boxcraft.test", "Cubeo", Defaults::new([1000., 700.], [790., 520.]));
         start_maximized(&spec);
         let first = native_options(&spec).viewport;
         assert_eq!(first.maximized, Some(true));
@@ -257,8 +257,8 @@ mod tests {
 
     #[test]
     fn nightly_identity_differs_from_stable_without_breaking_stable() {
-        assert_eq!(app_identity(false), ("ai.storyteller.boxcraft", "BoxCraft"));
-        assert_eq!(app_identity(true), ("ai.storyteller.boxcraft.nightly", "BoxCraft Nightly"));
+        assert_eq!(app_identity(false), ("ai.storyteller.boxcraft", "Cubeo"));
+        assert_eq!(app_identity(true), ("ai.storyteller.boxcraft.nightly", "Cubeo Nightly"));
     }
 
     #[test]

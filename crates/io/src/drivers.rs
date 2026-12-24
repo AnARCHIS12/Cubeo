@@ -35,7 +35,7 @@ fn sha256(path: &Path) -> std::io::Result<String> {
 
 /// Every file `manifest` names is a regular file under `dir` with the SHA-256 it records.
 fn verify_in(manifest: &str, dir: &Path) -> Result<(), String> {
-    let reinstall = "Reinstall BoxCraft, or install without the bundled drivers to download the whole disc.";
+    let reinstall = "Reinstall Cubeo, or install without the bundled drivers to download the whole disc.";
     for (sum, rel) in entries(manifest) {
         if rel.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
             return Err(format!("The driver manifest names an unsafe path: {rel}"));

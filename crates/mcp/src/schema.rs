@@ -123,7 +123,7 @@ pub(super) fn definitions(allow_write: bool, allow_capture: bool, allow_input: b
         tool(
             "guest_tools",
             "Guest tools advice",
-            "Name the guest packages BoxCraft features rely on and the install commands for this machine's guest label. Nothing is installed.",
+            "Name the guest packages Cubeo features rely on and the install commands for this machine's guest label. Nothing is installed.",
             machine(),
             Effect::ReadOnly,
         ),
@@ -515,7 +515,7 @@ pub(super) fn definitions(allow_write: bool, allow_capture: bool, allow_input: b
             tool(
                 "remove_machine",
                 "Remove machine",
-                "Forget a powered-off machine's definition. This cannot be undone and requires confirm. With delete_files its folder and disk are deleted for good and the space is free at once; refused, with nothing changed, while the machine runs or its folder holds a file BoxCraft did not put there. Otherwise its folder stays, listed by list_kept_disks.",
+                "Forget a powered-off machine's definition. This cannot be undone and requires confirm. With delete_files its folder and disk are deleted for good and the space is free at once; refused, with nothing changed, while the machine runs or its folder holds a file Cubeo did not put there. Otherwise its folder stays, listed by list_kept_disks.",
                 remove,
                 Effect::Files,
             ),
@@ -532,7 +532,7 @@ pub(super) fn definitions(allow_write: bool, allow_capture: bool, allow_input: b
             tool(
                 "delete_kept_disk",
                 "Delete kept disk",
-                "Delete a kept machine folder from list_kept_disks for good, whole, with the disk of any engine in it, and give bytes_freed. This cannot be undone and requires confirm. Refused, with nothing deleted, while its disk is in use or the folder holds a file BoxCraft did not put there. Also finishes a deletion that stopped (partly_deleted).",
+                "Delete a kept machine folder from list_kept_disks for good, whole, with the disk of any engine in it, and give bytes_freed. This cannot be undone and requires confirm. Refused, with nothing deleted, while its disk is in use or the folder holds a file Cubeo did not put there. Also finishes a deletion that stopped (partly_deleted).",
                 object(
                     json!({"id":string("Folder UUID from list_kept_disks"),"confirm":{"type":"boolean","description":"Set true only after user approval"}}),
                     &["id", "confirm"],

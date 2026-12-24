@@ -192,7 +192,7 @@ pub fn open_library_for_profile(
         && path_overlaps_any(path, forbidden_roots)
     {
         return Err(boxcraft_engine::Error::ManagedDisk(format!(
-            "BoxCraft Nightly refused to open a stable library path: {}",
+            "Cubeo Nightly refused to open a stable library path: {}",
             path.display()
         )));
     }
@@ -214,7 +214,7 @@ fn library_to_open(
         (None, Some(chosen)) if path_overlaps_any(&chosen, forbidden_roots) => (
             default_library,
             Some(format!(
-                "The library chosen in the preferences ({}) is inside a stable BoxCraft folder, so the nightly library is open instead.",
+                "The library chosen in the preferences ({}) is inside a stable Cubeo folder, so the nightly library is open instead.",
                 chosen.display()
             )),
         ),
@@ -235,7 +235,7 @@ impl Desktop {
     pub(super) fn start_with_preferences(&mut self, note: Option<String>) {
         let mut notes: Vec<_> = note.into_iter().chain(self.preferences.store.notes().iter().cloned()).collect();
         if self.nightly.as_ref().is_some_and(|n| n.previous_unclean) {
-            notes.push("Previous BoxCraft Nightly session ended unexpectedly.".to_owned());
+            notes.push("Previous Cubeo Nightly session ended unexpectedly.".to_owned());
         }
         if !notes.is_empty() {
             self.message = notes.join("  ");
@@ -286,13 +286,13 @@ impl Desktop {
     /// A library file was chosen on the preferences page. It opens at the next start.
     pub(super) fn choose_library(&mut self, path: &Path) {
         if path_overlaps_any(path, &self.preferences.forbidden_roots) {
-            self.preferences.refused = "Nightly builds cannot open a stable BoxCraft library.".to_owned();
+            self.preferences.refused = "Nightly builds cannot open a stable Cubeo library.".to_owned();
             return;
         }
         match self.preferences.get().with("library.path", path.to_string_lossy().into_owned().into()) {
             Ok(next) => {
                 if self.preferences.apply(Ok(next)) {
-                    self.message = format!("{} opens the next time BoxCraft starts.", path.display());
+                    self.message = format!("{} opens the next time Cubeo starts.", path.display());
                 }
             }
             Err(why) => self.preferences.refused = why,
@@ -300,7 +300,7 @@ impl Desktop {
     }
 
     pub(super) fn preferences_page(&mut self, ui: &mut Ui) {
-        heading(ui, if self.nightly.is_some() { "BoxCraft Nightly preferences" } else { "BoxCraft preferences" });
+        heading(ui, if self.nightly.is_some() { "Cubeo Nightly preferences" } else { "Cubeo preferences" });
         caption(
             ui,
             "For every machine and library you use on this computer. A machine's own choices are in its Settings. A change is saved as you make it.",
@@ -351,15 +351,15 @@ impl Desktop {
                 if self.nightly.is_some() {
                     caption(
                         ui,
-                        "Update checks and self-updates are disabled in BoxCraft Nightly so it never reads or changes stable update pins.",
+                        "Update checks and self-updates are disabled in Cubeo Nightly so it never reads or changes stable update pins.",
                     );
                 } else {
                     Checkbox::new(Bind::bound(&mut draft.updates.check_at_start))
-                        .label("Check for updates when BoxCraft starts")
+                        .label("Check for updates when Cubeo starts")
                         .show(ui);
                     caption(
                         ui,
-                        "Off by default: BoxCraft contacts no service unless you ask. With this on, every start asks GitHub for the newest release and says nothing unless there is one. Help → Check for Updates… works either way.",
+                        "Off by default: Cubeo contacts no service unless you ask. With this on, every start asks GitHub for the newest release and says nothing unless there is one. Help → Check for Updates… works either way.",
                     );
                 }
                 ui.add_space(gaps(ui).section);
@@ -384,9 +384,7 @@ impl Desktop {
                     if Button::new("Open another library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked()
                     {
                         pick = Some(
-                            FileDialog::open()
-                                .title("Choose a BoxCraft library file")
-                                .filter("BoxCraft library", &["json"]),
+                            FileDialog::open().title("Choose a Cubeo library file").filter("Cubeo library", &["json"]),
                         );
                     }
                     if Button::new("New library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked() {
@@ -394,7 +392,7 @@ impl Desktop {
                             FileDialog::save()
                                 .title("Choose where the new library file goes")
                                 .file_name("library.boxcraft.json")
-                                .filter("BoxCraft library", &["json"]),
+                                .filter("Cubeo library", &["json"]),
                         );
                     }
                     if Button::new("Use the default library")
@@ -408,7 +406,7 @@ impl Desktop {
                 });
                 caption(
                     ui,
-                    "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time BoxCraft starts, and boxcraft-cli uses it too unless --library names one. Nothing is moved or copied.",
+                    "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and boxcraft-cli uses it too unless --library names one. Nothing is moved or copied.",
                 );
                 ui.add_space(gaps(ui).section);
                 section(ui, "Preferences file");
@@ -437,7 +435,7 @@ impl Desktop {
                         Segmented::new("Network mode", Bind::bound(&mut draft.new_machines.network), &modes).show(ui)
                     });
                 ui.add_space(gaps(ui).section);
-                section(ui, "Hardware for an installer BoxCraft does not recognise");
+                section(ui, "Hardware for an installer Cubeo does not recognise");
                 // What is wrong with each number, under its field: a refusal, or a disk the library's volume
                 // cannot hold, which is saved and only warned about as Settings does at create.
                 let mut below: [Option<Help>; 3] = Default::default();
@@ -766,7 +764,7 @@ mod tests {
         let prefs = Preferences::default().with("library.path", stable_lib.to_str().unwrap().into()).unwrap();
         let (resolved, note) = library_to_open(None, &prefs, Some(nightly_default.clone()), &forbidden);
         assert_eq!(resolved, Some(nightly_default));
-        assert!(note.is_some_and(|n| n.contains("stable BoxCraft folder")));
+        assert!(note.is_some_and(|n| n.contains("stable Cubeo folder")));
 
         assert!(open_library_for_profile(Some(stable_lib), &Preferences::default(), None, &forbidden).is_err());
     }

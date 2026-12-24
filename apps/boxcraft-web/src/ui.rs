@@ -59,7 +59,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, now_secs: f64) -> Vec<Outgoing> {
 
 fn header(ui: &mut Ui, state: &mut AppState, outgoing: &mut Vec<Outgoing>) {
     ui.horizontal_wrapped(|ui| {
-        Text::new("BoxCraft Web").role(TypeRole::Display).show(ui);
+        Text::new("Cubeo Web").role(TypeRole::Display).show(ui);
         Badge::new("Remote only").show(ui);
         if state.busy {
             Badge::new("Working…").show(ui);
@@ -88,10 +88,10 @@ fn header(ui: &mut Ui, state: &mut AppState, outgoing: &mut Vec<Outgoing>) {
 }
 
 fn connect_view(ui: &mut Ui, state: &mut AppState, outgoing: &mut Vec<Outgoing>) {
-    Text::new("Connect to a remote BoxCraft server").role(TypeRole::Title).show(ui);
+    Text::new("Connect to a remote Cubeo server").role(TypeRole::Title).show(ui);
     ui.add_space(4.0);
     Text::new(
-        "Web browsers cannot run local hypervisors. BoxCraft Web connects to a remote `boxcraft-server web` instance over authenticated HTTP(S) to inspect and control its virtual machines.",
+        "Web browsers cannot run local hypervisors. Cubeo Web connects to a remote `boxcraft-server web` instance over authenticated HTTP(S) to inspect and control its virtual machines.",
     )
     .role(TypeRole::Caption)
     .show(ui);

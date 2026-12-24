@@ -14,7 +14,7 @@
 use serde::Serialize;
 
 /// Why a Mac refuses Bridged, checked on macOS 27.4 with QEMU 11.2.
-pub const MAC: &str = "Bridged networking is not available on a Mac. Apple's Virtualization framework bridges a guest only for an app Apple has granted the restricted com.apple.vm.networking entitlement, which BoxCraft does not have, and QEMU's vmnet-bridged network needs root. BoxCraft does not run as root. Choose NAT.";
+pub const MAC: &str = "Bridged networking is not available on a Mac. Apple's Virtualization framework bridges a guest only for an app Apple has granted the restricted com.apple.vm.networking entitlement, which Cubeo does not have, and QEMU's vmnet-bridged network needs root. Cubeo does not run as root. Choose NAT.";
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 const OTHER_HOST: &str = "Bridged networking is available for disk guests on Linux and on Windows with Hyper-V only.";
 /// Said wherever Windows offers it, until it has been tried on a Windows host.
@@ -83,7 +83,7 @@ impl Bridging {
         }
         let usable: Vec<_> = self.uplinks.iter().filter(|u| u.refused.is_none()).map(|u| u.name.as_str()).collect();
         let offer = || match usable.as_slice() {
-            [] => self.refused.clone().unwrap_or_else(|| "This computer has none that BoxCraft can use.".into()),
+            [] => self.refused.clone().unwrap_or_else(|| "This computer has none that Cubeo can use.".into()),
             names => format!("Choose one of: {}.", names.join(", ")),
         };
         let name = name.trim();
@@ -182,7 +182,7 @@ mod rules {
                 Ok(text) => text,
                 // A missing top file allows nothing. A missing include is the helper's to judge.
                 Err(e) if depth == 0 && e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-                Err(e) => return Err(format!("BoxCraft cannot read {} ({e})", file.display())),
+                Err(e) => return Err(format!("Cubeo cannot read {} ({e})", file.display())),
             };
             for line in text.lines().map(str::trim).filter(|line| !line.starts_with('#')) {
                 let mut words = line.split_whitespace();
@@ -332,7 +332,7 @@ mod rules {
                 Ok(format!("bridge,id=nat0,br={},helper={}", escape(&uplink.name), escape(helper)))
             }
             (UplinkKind::Tap, _) => Ok(format!("tap,id=nat0,ifname={},script=,downscript=", escape(&uplink.name))),
-            _ => Err("BoxCraft found no qemu-bridge-helper for this bridge.".into()),
+            _ => Err("Cubeo found no qemu-bridge-helper for this bridge.".into()),
         }
     }
 }
@@ -364,7 +364,7 @@ pub(crate) mod linux {
         let Some((path, meta)) = candidates.iter().find_map(|p| Some((p.clone(), std::fs::metadata(p).ok()?))) else {
             let looked: Vec<_> = candidates.iter().map(|p| p.display().to_string()).collect();
             return Err(format!(
-                "A bridge needs qemu-bridge-helper, which BoxCraft did not find (it looked for {}). Install the QEMU package of your distribution that provides it.",
+                "A bridge needs qemu-bridge-helper, which Cubeo did not find (it looked for {}). Install the QEMU package of your distribution that provides it.",
                 looked.join(", ")
             ));
         };
@@ -392,7 +392,7 @@ pub(crate) mod linux {
             .collect();
         uplinks.sort_by(|a, b| a.name.cmp(&b.name));
         let refused = uplinks.is_empty().then(|| {
-            "This computer has no network bridge or tap device. An administrator can create a bridge with the network settings of your distribution, then allow it in /etc/qemu/bridge.conf. BoxCraft never creates one.".to_owned()
+            "This computer has no network bridge or tap device. An administrator can create a bridge with the network settings of your distribution, then allow it in /etc/qemu/bridge.conf. Cubeo never creates one.".to_owned()
         });
         Bridging { supported: true, uplinks, refused, verified: false }
     }
@@ -414,7 +414,7 @@ pub(crate) mod hyperv {
 
     /// Hyper-V's own Default Switch, by its fixed ID. NAT already uses it.
     const DEFAULT_SWITCH: &str = "c08cb7b8-9b3c-408e-8e30-5e16a3aeb444";
-    pub(crate) const NONE: &str = "Hyper-V has no External virtual switch. Creating one needs an administrator: in Hyper-V Manager open Virtual Switch Manager, create an External switch on the network adapter the guests should share, then choose it here. BoxCraft never creates or changes a switch.";
+    pub(crate) const NONE: &str = "Hyper-V has no External virtual switch. Creating one needs an administrator: in Hyper-V Manager open Virtual Switch Manager, create an External switch on the network adapter the guests should share, then choose it here. Cubeo never creates or changes a switch.";
 
     /// Every virtual switch, External ones usable and the rest refused with the reason.
     pub(crate) fn switches(v2: &dyn Cim) -> Result<Vec<Uplink>, String> {

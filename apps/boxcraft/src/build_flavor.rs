@@ -33,7 +33,7 @@ pub fn version_query(args: &[OsString]) -> bool {
 pub fn version_line(flavor: BuildFlavor, stable: &str, version: &str) -> String {
     match flavor {
         BuildFlavor::Stable => stable.to_owned(),
-        BuildFlavor::NightlyV1 => format!("BoxCraft {version} (nightly-v1)"),
+        BuildFlavor::NightlyV1 => format!("Cubeo {version} (nightly-v1)"),
     }
 }
 
@@ -79,7 +79,7 @@ mod tests {
         assert_eq!(version_line(BuildFlavor::Stable, "boxcraft 0.1.0", version), "boxcraft 0.1.0");
         assert_eq!(
             version_line(BuildFlavor::NightlyV1, "boxcraft 0.1.0", version),
-            format!("BoxCraft {version} (nightly-v1)")
+            format!("Cubeo {version} (nightly-v1)")
         );
         assert!(version_query(&["--version".into()]));
         assert!(version_query(&["-V".into()]));

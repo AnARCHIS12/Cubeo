@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Cubeo: an original mark, a solid cube with a start triangle on its front face. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#g)"/>
+  <g stroke-linejoin="round" stroke-width="14">
+    <path d="M256 76 416 166 256 256 96 166Z" fill="#fff" stroke="#fff"/>
+    <path d="M90 188 246 276V448L90 360Z" fill="#ffe4d6" stroke="#ffe4d6"/>
+    <path d="M422 188 266 276V448L422 360Z" fill="#ffc7ad" stroke="#ffc7ad"/>
+    <path d="M138 256 214 318 138 364Z" fill="#e11d48" stroke="#e11d48" stroke-width="22"/>
+  </g>
+</svg>

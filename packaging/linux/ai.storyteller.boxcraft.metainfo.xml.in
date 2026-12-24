@@ -5,14 +5,14 @@
   <id>ai.storyteller.boxcraft</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>BoxCraft</name>
+  <name>Cubeo</name>
   <summary>Create, install and run virtual machines</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>
   <description>
     <p>
-      BoxCraft manages virtual machines on the host's own hypervisor. Download a verified
+      Cubeo manages virtual machines on the host's own hypervisor. Download a verified
       installer or choose an ISO, install a guest with guided setup or by hand, take snapshots
       and work in the guest from the built-in console. A command line and a local MCP server
       run the same operations.

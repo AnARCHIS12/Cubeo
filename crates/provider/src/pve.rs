@@ -96,7 +96,7 @@ impl FromStr for NodeName {
         {
             Ok(Self(value.to_owned()))
         } else {
-            Err("The node reported a name BoxCraft does not accept: letters, digits and inner hyphens only.")
+            Err("The node reported a name Cubeo does not accept: letters, digits and inner hyphens only.")
         }
     }
 }
@@ -189,7 +189,7 @@ pub fn parse_single_node(bytes: &[u8]) -> Result<NodeName, Error> {
     match nodes.as_slice() {
         [] => Err("The host lists no node.".into()),
         [node] => Ok(node.get("node").and_then(Value::as_str).ok_or("The host's node has no name.")?.parse()?),
-        _ => Err("This host belongs to a cluster with several nodes, which BoxCraft does not offer yet.".into()),
+        _ => Err("This host belongs to a cluster with several nodes, which Cubeo does not offer yet.".into()),
     }
 }
 
@@ -222,7 +222,7 @@ pub fn parse_list(bytes: &[u8]) -> Result<Vec<NodeMachine>, Error> {
     let value = json(bytes)?;
     let items = value.as_array().ok_or("The node's answer is not a list of VMs.")?;
     if items.len() > MAX_MACHINES {
-        return Err("The node lists more VMs than BoxCraft reads from one host.".into());
+        return Err("The node lists more VMs than Cubeo reads from one host.".into());
     }
     let mut machines = items.iter().map(machine).collect::<Result<Vec<_>, _>>()?;
     machines.sort_by_key(|machine| machine.id);

@@ -167,7 +167,7 @@ impl Form {
         let foreign = engine.filter(|engine| *engine != DiskEngine::Qemu);
         if let Some(engine) = foreign {
             Text::new(format!(
-                "This machine's disk belongs to {}, which BoxCraft does not convert. Only a QEMU disk can be exported.",
+                "This machine's disk belongs to {}, which Cubeo does not convert. Only a QEMU disk can be exported.",
                 engine.label()
             ))
             .show(ui);

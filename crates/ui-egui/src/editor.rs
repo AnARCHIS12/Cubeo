@@ -1128,22 +1128,22 @@ impl Editor {
             || (super::APPLE_MANAGED_HOST && self.qemu_disk)
             || (super::HYPERV_MANAGED_HOST && !self.qemu_disk);
         if super::PERSISTENT_HOST {
-            Checkbox::new(Bind::bound(&mut self.autostart)).label("Start when BoxCraft opens").show(ui);
+            Checkbox::new(Bind::bound(&mut self.autostart)).label("Start when Cubeo opens").show(ui);
             caption(
                 ui,
-                "Off by default. When the BoxCraft desktop opens, powered-off machines with this setting start from disk in the background, one after another, and the status line names them. Nothing starts before you log in or while BoxCraft is closed: there is no system service. To start them without the desktop, run boxcraft-cli autostart from your own login script.",
+                "Off by default. When the Cubeo desktop opens, powered-off machines with this setting start from disk in the background, one after another, and the status line names them. Nothing starts before you log in or while Cubeo is closed: there is no system service. To start them without the desktop, run boxcraft-cli autostart from your own login script.",
             );
         } else if keeps {
             caption(
                 ui,
                 &format!(
-                    "Starting with BoxCraft is offered for QEMU disk guests on Linux x86-64. On this computer, choose Start in background on the machine page. {ELSEWHERE}"
+                    "Starting with Cubeo is offered for QEMU disk guests on Linux x86-64. On this computer, choose Start in background on the machine page. {ELSEWHERE}"
                 ),
             );
         }
         if keeps {
             Checkbox::new(Bind::bound(&mut self.keep_running_on_close))
-                .label("Keep running when the BoxCraft window closes")
+                .label("Keep running when the Cubeo window closes")
                 .show(ui);
             caption(
                 ui,
@@ -1153,7 +1153,7 @@ impl Editor {
             caption(
                 ui,
                 &format!(
-                    "Starting with BoxCraft is offered for QEMU disk guests on Linux x86-64, and running without its window also on a Mac with Apple silicon and for Hyper-V disk guests on Windows. {ELSEWHERE}"
+                    "Starting with Cubeo is offered for QEMU disk guests on Linux x86-64, and running without its window also on a Mac with Apple silicon and for Hyper-V disk guests on Windows. {ELSEWHERE}"
                 ),
             );
         }
@@ -1190,7 +1190,7 @@ impl Editor {
             }
             caption(
                 ui,
-                "Off by default. While the guest runs in BoxCraft's console after the next disk boot, macOS keeps this Mac's clipboard and the guest's in step by itself, in both directions. Everything you copy on this Mac is offered to the guest, and what the guest copies replaces your clipboard. macOS cannot limit this to one direction or to a size. The guest must run spice-vdagent, otherwise nothing is shared.",
+                "Off by default. While the guest runs in Cubeo's console after the next disk boot, macOS keeps this Mac's clipboard and the guest's in step by itself, in both directions. Everything you copy on this Mac is offered to the guest, and what the guest copies replaces your clipboard. macOS cannot limit this to one direction or to a size. The guest must run spice-vdagent, otherwise nothing is shared.",
             );
         } else {
             caption(
@@ -1232,7 +1232,7 @@ impl Editor {
         choices(ui, "Hardware clock", &mut self.clock, Clock::ALL, Clock::label);
         caption(
             ui,
-            "What the guest's hardware clock reads at the next start from disk. UTC suits Linux guests. Windows guests expect host local time. When a paused guest is resumed, BoxCraft sets its clock from this computer if the guest runs qemu-guest-agent, and says so when it does not. A host sleep is not detected: run boxcraft-cli sync-time afterwards.",
+            "What the guest's hardware clock reads at the next start from disk. UTC suits Linux guests. Windows guests expect host local time. When a paused guest is resumed, Cubeo sets its clock from this computer if the guest runs qemu-guest-agent, and says so when it does not. A host sleep is not detected: run boxcraft-cli sync-time afterwards.",
         );
     }
 
@@ -1330,7 +1330,7 @@ impl Editor {
                         .selected(chosen);
                     if !node.accessible {
                         button = button.enabled(false).tooltip(TooltipSpec::new(node.path.clone()).disabled_text(
-                            "BoxCraft cannot open this node. Join the group that owns it, usually render.",
+                            "Cubeo cannot open this node. Join the group that owns it, usually render.",
                         ));
                     }
                     if button.show(ui).clicked() {
@@ -1339,7 +1339,7 @@ impl Editor {
                 }
             });
             if self.render_node.is_none() {
-                let default = ready.default_node.as_deref().unwrap_or("none that BoxCraft can open");
+                let default = ready.default_node.as_deref().unwrap_or("none that Cubeo can open");
                 caption(ui, &format!("Automatic uses the host's boot GPU when it can, now {default}."));
             }
         } else if let Some(node) = &self.render_node {
@@ -1544,7 +1544,7 @@ impl Editor {
             ui,
             "System disk",
             match self.links.encrypted {
-                Some(true) => "Encrypted. BoxCraft asks for the passphrase at every start.",
+                Some(true) => "Encrypted. Cubeo asks for the passphrase at every start.",
                 Some(false) => "Not encrypted",
                 None if self.fixed_disk => "Could not be read",
                 None => "No disk yet. Its first disk can be created encrypted.",
@@ -1665,7 +1665,7 @@ impl Editor {
             if self.kept_disc {
                 "Read-only. The disc applies when you save and is remembered on this computer until you remove it. Start from disk inserts it and boots the disk. Boot installer boots the disc once."
             } else {
-                "Read-only. The disc applies when you save and stays selected until you close BoxCraft."
+                "Read-only. The disc applies when you save and stays selected until you close Cubeo."
             },
         );
         // Only x86 QEMU disk guests on Linux and on a Mac have the drive. Hyper-V and Apple guests are not offered one.

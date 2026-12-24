@@ -25,9 +25,9 @@ const HYPERV_PACKAGES: &[(&str, &str)] = &[
 /// Shown wherever the commands are shown, so no client implies more than this.
 pub const SCOPE: &str = if cfg!(target_os = "windows") { HYPERV_SCOPE } else { QEMU_SCOPE };
 
-const HYPERV_SCOPE: &str = "BoxCraft only detects a key-value daemon that reports in a running guest. Current Linux kernels and Windows include the Hyper-V drivers themselves.";
+const HYPERV_SCOPE: &str = "Cubeo only detects a key-value daemon that reports in a running guest. Current Linux kernels and Windows include the Hyper-V drivers themselves.";
 
-const QEMU_SCOPE: &str = "BoxCraft only detects a qemu-guest-agent that answers in a running disk guest, and never spice-vdagent. A feature that needs one also needs its channel on the virtual machine. A Linux or FreeBSD guest made by guided setup gets qemu-guest-agent by itself, during setup or from its distribution's archive at its first boot with a network, as the install review says.";
+const QEMU_SCOPE: &str = "Cubeo only detects a qemu-guest-agent that answers in a running disk guest, and never spice-vdagent. A feature that needs one also needs its channel on the virtual machine. A Linux or FreeBSD guest made by guided setup gets qemu-guest-agent by itself, during setup or from its distribution's archive at its first boot with a network, as the install review says.";
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct GuestTools {
@@ -142,7 +142,7 @@ pub fn network_driver(id: boxcraft_model::MachineId, config: &boxcraft_model::De
             disc.id, disc.filename
         ),
         guest_command: windows::add_drivers(windows::Media::Arm64),
-        note: "Guided setup does this by itself for a new machine. For a guest installed without the disc: the disc is not bootable, so the start goes on to the disk with the disc in a USB drive. Sign in, open Command Prompt as administrator and type the guest command, which adds every driver of the disc, VirtIO graphics among them. Then `boxcraft-cli edit ID --display virtio` gives the guest screen sizes other than 800 × 600. BoxCraft cannot run it for you: a guest without a network driver has no channel to this computer. The disc is the Fedora Project's and is downloaded from it, not included in BoxCraft.",
+        note: "Guided setup does this by itself for a new machine. For a guest installed without the disc: the disc is not bootable, so the start goes on to the disk with the disc in a USB drive. Sign in, open Command Prompt as administrator and type the guest command, which adds every driver of the disc, VirtIO graphics among them. Then `boxcraft-cli edit ID --display virtio` gives the guest screen sizes other than 800 × 600. Cubeo cannot run it for you: a guest without a network driver has no channel to this computer. The disc is the Fedora Project's and is downloaded from it, not included in Cubeo.",
     })
 }
 

@@ -38,7 +38,7 @@ pub enum Error {
     Size,
     #[error("Library changed on disk. Reload before editing.")]
     Conflict,
-    #[error("Another BoxCraft is using this library. Try again in a moment.")]
+    #[error("Another Cubeo is using this library. Try again in a moment.")]
     Busy,
     #[error(transparent)]
     Invalid(#[from] Invalid),
@@ -61,7 +61,7 @@ pub fn library_path(path: Option<PathBuf>) -> Result<PathBuf, Error> {
     if let Some(path) = path {
         return Ok(path);
     }
-    let dirs = ProjectDirs::from("ai", "storyteller", "BoxCraft").ok_or(Error::NoDirectory)?;
+    let dirs = ProjectDirs::from("ai", "storyteller", "Cubeo").ok_or(Error::NoDirectory)?;
     Ok(dirs.data_local_dir().join("library.boxcraft.json"))
 }
 

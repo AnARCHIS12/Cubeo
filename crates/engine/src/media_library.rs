@@ -565,7 +565,7 @@ impl Manager {
                 catalog: found.map(|(found, _)| found),
                 used_by: vec![user],
                 trashed: None,
-                kept_because: Some("Outside the library. BoxCraft never deletes a file it does not keep.".into()),
+                kept_because: Some("Outside the library. Cubeo never deletes a file it does not keep.".into()),
                 path,
             });
         }
@@ -647,11 +647,11 @@ impl Manager {
             let said = |key: &str| saved.as_ref().and_then(|saved| saved.get(key)?.as_str().map(str::to_owned));
             let owner = said("name");
             let kept_because = if link {
-                Some("A link, not a folder BoxCraft moved to Trash. BoxCraft does not follow or delete it.".into())
+                Some("A link, not a folder Cubeo moved to Trash. Cubeo does not follow or delete it.".into())
             } else if self.get(id).is_ok() {
                 Some("A machine with this ID is in the library again. Remove it before emptying this folder.".into())
             } else {
-                tree.as_ref().err().map(|reason| format!("BoxCraft leaves this folder alone: {reason}."))
+                tree.as_ref().err().map(|reason| format!("Cubeo leaves this folder alone: {reason}."))
             };
             items.push(MediaItem {
                 kind: MediaKind::TrashedDisk,
@@ -714,7 +714,7 @@ impl Manager {
                 !same
             });
             let kept_because = if link {
-                Some("A link, not a file BoxCraft keeps. BoxCraft does not follow or delete it.".to_owned())
+                Some("A link, not a file Cubeo keeps. Cubeo does not follow or delete it.".to_owned())
             } else if let Some(user) = used_by.first() {
                 let others = if used_by.len() > 1 { " and others" } else { "" };
                 Some(match user.state {
@@ -821,7 +821,7 @@ impl Manager {
             });
         }
         match (only, outcomes.first()) {
-            (Some(id), None) => Err(format!("BoxCraft Trash holds no disk of machine {id}. Nothing was deleted.")),
+            (Some(id), None) => Err(format!("Cubeo Trash holds no disk of machine {id}. Nothing was deleted.")),
             (Some(_), Some(TrashOutcome { deleted: false, reason, .. })) => {
                 Err(format!("{} Nothing was deleted.", reason.clone().unwrap_or_default()))
             }
@@ -848,14 +848,14 @@ impl Manager {
                 match file.try_lock() {
                     Ok(()) => Some(file),
                     Err(fs::TryLockError::WouldBlock) => {
-                        return Err("This disk is in use by another BoxCraft or by a running guest".into());
+                        return Err("This disk is in use by another Cubeo or by a running guest".into());
                     }
                     Err(fs::TryLockError::Error(error)) => return Err(format!("{}: {error}", identity.display())),
                 }
             }
             _ => None,
         };
-        let mut tree = survey(&folder).map_err(|reason| format!("BoxCraft leaves this folder alone: {reason}"))?;
+        let mut tree = survey(&folder).map_err(|reason| format!("Cubeo leaves this folder alone: {reason}"))?;
         // Windows does not delete a file that is open.
         #[cfg(windows)]
         drop(lock);

@@ -182,7 +182,7 @@ impl Raw {
         heading(ui, &format!("Configuration   ·   {}", machine.config.name));
         caption(
             ui,
-            "Everything BoxCraft has saved for this machine, in plain words. Each group has a button that opens the place to change it.",
+            "Everything Cubeo has saved for this machine, in plain words. Each group has a button that opens the place to change it.",
         );
         if edited {
             ui.horizontal_wrapped(|ui| {
@@ -264,7 +264,7 @@ impl Raw {
                 title(ui, "Kept for Linux computers");
                 caption(
                     ui,
-                    "BoxCraft on a Linux computer uses these settings. For this machine, this computer keeps them as saved and does not read them. They can be changed under Advanced.",
+                    "Cubeo on a Linux computer uses these settings. For this machine, this computer keeps them as saved and does not read them. They can be changed under Advanced.",
                 );
                 ui.add_space(6.);
                 for place in GROUPS.map(|group| group.0).into_iter().chain([Place::Forwarding, Place::RemoteDisplay]) {
@@ -274,14 +274,14 @@ impl Raw {
             }
             title(ui, "Identity");
             rows(ui, Place::Fixed, true);
-            caption(ui, "BoxCraft sets these once. They cannot be changed.");
+            caption(ui, "Cubeo sets these once. They cannot be changed.");
             ui.add_space(14.);
             Section::new("Advanced: edit as JSON").id_salt("advanced-json").open(Bind::bound(&mut self.advanced)).show(
                 ui,
                 |ui, _| {
                     caption(
                         ui,
-                        "The same settings as this machine's entry in the BoxCraft library. Saving applies the same checks as Settings. The ID, the disk entry, data disks, the creation time and shared folders cannot be changed here, and an attached disk fixes capacity, architecture and firmware.",
+                        "The same settings as this machine's entry in the Cubeo library. Saving applies the same checks as Settings. The ID, the disk entry, data disks, the creation time and shared folders cannot be changed here, and an attached disk fixes capacity, architecture and firmware.",
                     );
                     ui.add_space(6.);
                     // A Fill field takes all the room it is given, so give it a fixed share of the page.

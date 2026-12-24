@@ -974,7 +974,7 @@ impl Running {
         let Some(frame) = self.frame.as_ref() else { return };
         let result = (|| -> Result<PathBuf, Box<dyn std::error::Error>> {
             std::fs::create_dir_all(&dir)?;
-            let dest = dir.join(format!("BoxCraft-{}.png", MachineId::new_v4()));
+            let dest = dir.join(format!("Cubeo-{}.png", MachineId::new_v4()));
             let file = std::fs::File::create_new(&dest)?;
             craft_png::write_8bit(
                 file,
@@ -1397,9 +1397,9 @@ impl Running {
                 if self.closing || self.confirm.is_some() {
                     let reset = self.confirm == Some(Control::Reset);
                     let label = if self.closing && disk {
-                        "Close BoxCraft? Cutting power can damage the guest disk."
+                        "Close Cubeo? Cutting power can damage the guest disk."
                     } else if self.closing {
-                        "Close BoxCraft and power off this guest? All live changes will be lost."
+                        "Close Cubeo and power off this guest? All live changes will be lost."
                     } else if reset {
                         "Reset the guest now? Unsaved work will be lost."
                     } else if disk {

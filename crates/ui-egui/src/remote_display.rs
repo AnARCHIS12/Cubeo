@@ -58,7 +58,7 @@ impl Page {
             return Err("Tick the box to accept that other computers can reach this address, or use 127.0.0.1.".into());
         }
         if self.running && self.password.is_empty() {
-            return Err("Enter a password. BoxCraft never opens the remote display without one.".into());
+            return Err("Enter a password. Cubeo never opens the remote display without one.".into());
         }
         Ok(setting)
     }
@@ -85,7 +85,7 @@ impl Page {
             }
             (None, true) => Text::new("Not listening.").show(ui),
             (None, false) => Text::new(
-                "The machine is off. After the next start from disk BoxCraft asks for the password, and nothing listens before you give it.",
+                "The machine is off. After the next start from disk Cubeo asks for the password, and nothing listens before you give it.",
             )
             .show(ui),
         };
@@ -98,7 +98,7 @@ impl Page {
                 Icon::new(IconId::new("warning").into()).show(ui);
                 Text::new("Not this computer only").role(TypeRole::Title).show(ui);
             });
-            Text::new("Every computer that can reach this address can watch the unencrypted traffic and try passwords for as long as the guest runs. BoxCraft does not check or change your firewall. BoxCraft asks for this agreement again each time it opens the listener.").show(ui);
+            Text::new("Every computer that can reach this address can watch the unencrypted traffic and try passwords for as long as the guest runs. Cubeo does not check or change your firewall. Cubeo asks for this agreement again each time it opens the listener.").show(ui);
             Checkbox::new(Bind::bound(&mut self.expose))
                 .label("Let other computers reach this guest's screen and keyboard at this address")
                 .show(ui);
@@ -107,7 +107,7 @@ impl Page {
         }
         if self.running {
             crate::install::field(ui, "Password", &mut self.password, "Exactly 8 letters, digits or symbols", true);
-            caption(ui, "Never saved. BoxCraft asks for it again after each start. Use one you use nowhere else.");
+            caption(ui, "Never saved. Cubeo asks for it again after each start. Use one you use nowhere else.");
         }
         Divider::horizontal().show(ui);
         if !self.error.is_empty() {

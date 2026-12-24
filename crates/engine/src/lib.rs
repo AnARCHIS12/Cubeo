@@ -73,7 +73,7 @@ impl DriverDisc {
     /// What the CLI and MCP report: the folder or the disc, and which it is.
     pub fn describe(&self) -> String {
         match self {
-            Self::Bundled(dir) => format!("bundled with BoxCraft: {}", dir.display()),
+            Self::Bundled(dir) => format!("bundled with Cubeo: {}", dir.display()),
             Self::Pinned(disc) => disc.display().to_string(),
         }
     }

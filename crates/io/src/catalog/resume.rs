@@ -31,7 +31,7 @@ pub(super) fn download(url: &str, dest: &Path, size: u64, sha256: &str, progress
     if !progress("Connecting", 0, size) {
         return Err("Cancelled".into());
     }
-    let http = Http::new(concat!("BoxCraft/", env!("CARGO_PKG_VERSION")))?;
+    let http = Http::new(concat!("Cubeo/", env!("CARGO_PKG_VERSION")))?;
     let stop = Stop::default();
     let (http, stop_ref) = (&http, &stop);
     let (tx, rx) = mpsc::channel();

@@ -203,7 +203,7 @@ fn check_with(dir: &Path, ours: impl Fn(&str, Kind) -> bool) -> Result<(), Error
                                                      down, or discard its saved state, then delete again."
                     .to_owned(),
                 _ => format!(
-                    "{shown} in the machine folder is not a file BoxCraft keeps there. Move it out, then delete again."
+                    "{shown} in the machine folder is not a file Cubeo keeps there. Move it out, then delete again."
                 ),
             });
         }
@@ -220,7 +220,7 @@ fn check_with(dir: &Path, ours: impl Fn(&str, Kind) -> bool) -> Result<(), Error
 /// The inside of a folder BoxCraft keeps in a machine folder: no link, nothing of another account.
 fn inside(dir: &Path, depth: usize, seen: &mut usize) -> Result<(), String> {
     if depth > DEPTH {
-        return Err(format!("{} is nested deeper than BoxCraft nests a machine folder.", dir.display()));
+        return Err(format!("{} is nested deeper than Cubeo nests a machine folder.", dir.display()));
     }
     for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}.", dir.display()))? {
         let path = entry.map_err(|e| format!("{}: {e}.", dir.display()))?.path();
@@ -272,7 +272,7 @@ fn stopped(folder: &Path, at: &Path, error: &std::io::Error) -> Error {
 
 fn empty(folder: &Path, dir: &Path, depth: usize, freed: &mut u64) -> Result<(), Error> {
     if depth > DEPTH {
-        return Err(Error::Disk(format!("{} is nested deeper than BoxCraft nests a machine folder.", dir.display())));
+        return Err(Error::Disk(format!("{} is nested deeper than Cubeo nests a machine folder.", dir.display())));
     }
     let mut last = Vec::new();
     for entry in fs::read_dir(dir).map_err(|e| stopped(folder, dir, &e))? {

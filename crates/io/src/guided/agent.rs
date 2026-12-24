@@ -15,7 +15,7 @@ pub enum Agent {
 const NAME: &str = "boxcraft-guest-agent";
 const SCRIPT: &str = "/usr/local/sbin/boxcraft-guest-agent";
 const UNIT: &str = "/etc/systemd/system/boxcraft-guest-agent.service";
-const OFFLINE: &str = "No network yet. BoxCraft installs the QEMU guest agent at a later boot.";
+const OFFLINE: &str = "No network yet. Cubeo installs the QEMU guest agent at a later boot.";
 
 /// Shell commands that write `lines` to `path`, one `echo` each. A line holds no single quote or
 /// backslash: a preseed answer would expand the backslash.
@@ -51,7 +51,7 @@ pub(super) fn systemd(root: &str, install: &str) -> Vec<String> {
     ];
     let unit = [
         "[Unit]",
-        "Description=Install the QEMU guest agent once the guest is online (BoxCraft guided setup)",
+        "Description=Install the QEMU guest agent once the guest is online (Cubeo guided setup)",
         "Wants=network-online.target",
         "After=network-online.target",
         "[Service]",
@@ -77,7 +77,7 @@ pub(super) fn openrc(repositories: &[&str]) -> Vec<String> {
     let path = format!("/etc/init.d/{NAME}");
     let script = [
         "#!/sbin/openrc-run",
-        "description=\"Install the QEMU guest agent once the guest is online (BoxCraft guided setup)\"",
+        "description=\"Install the QEMU guest agent once the guest is online (Cubeo guided setup)\"",
         "depend() {",
         "  need net",
         "}",

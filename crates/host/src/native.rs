@@ -45,7 +45,7 @@ pub fn open_hypervisor_setup(reason: &str) -> Result<(), String> {
 pub fn command(action: &str) -> Result<Command, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let Some(path) = helper_for(&exe) else {
-        return Err("Apple VM helper missing beside BoxCraft. Reinstall BoxCraft, or rebuild it with the Xcode command line tools installed.".into());
+        return Err("Apple VM helper missing beside Cubeo. Reinstall Cubeo, or rebuild it with the Xcode command line tools installed.".into());
     };
     let mut command = Command::new(path);
     command.arg(action);
@@ -73,7 +73,7 @@ fn helper_for(exe: &std::path::Path) -> Option<std::path::PathBuf> {
 fn the_helper_is_found_beside_an_executable_and_from_a_test_binary_in_either_cargo_layout() {
     let target = tempfile::tempdir().unwrap();
     let profile = target.path().join("debug");
-    let installed = target.path().join("BoxCraft.app/Contents/MacOS");
+    let installed = target.path().join("Cubeo.app/Contents/MacOS");
     let nested = profile.join("build/boxcraft-host/0123abcd/out");
     for folder in [&installed, &nested, &profile.join("deps")] {
         std::fs::create_dir_all(folder).unwrap();

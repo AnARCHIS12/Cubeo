@@ -20,7 +20,7 @@ fn shortfall(gib: u32, held: u64, free: u64) -> Option<String> {
     };
     ((u64::from(gib) * GIB).saturating_sub(held) > free).then(|| {
         format!(
-            "The library's volume has {free_gib} free. A disk grows as the guest writes, but BoxCraft checks that there is room for its full {gib} GiB capacity. Choose a smaller capacity or free up space."
+            "The library's volume has {free_gib} free. A disk grows as the guest writes, but Cubeo checks that there is room for its full {gib} GiB capacity. Choose a smaller capacity or free up space."
         )
     })
 }
