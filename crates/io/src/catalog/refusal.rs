@@ -23,7 +23,7 @@ pub(super) fn host(url: &str) -> String {
 pub(super) fn gone(host: &str, status: Option<u16>) -> String {
     let status = status.map(|status| format!(" (HTTP {status})")).unwrap_or_default();
     format!(
-        "{host} no longer has this image{status}. Rolling snapshots expire: check for a newer BoxCraft, or download \
+        "{host} no longer has this image{status}. Rolling snapshots expire: check for a newer Cubeo, or download \
          the image from the distribution's page and use Choose ISO."
     )
 }

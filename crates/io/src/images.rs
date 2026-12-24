@@ -171,14 +171,14 @@ pub static IMAGES: &[Image] = &[
     },
     Image {
         id: "kde-nightly",
-        name: "KDE Linux Nightly (2026-12-19)",
+        name: "KDE Linux Nightly (2026-12-24)",
         arch: Architecture::X86_64,
-        url: "https://kde-linux-images.s3.kde.org/testing/kde-linux_202612191159.iso",
-        download_size: 8101500928,
-        sha256: "e1df1f09cfe0cdcad1dd0ea4e0747b3ea62f2705b27a22559740f1bef6e3643d",
-        filename: "kde-linux_202612191159.iso",
-        iso_size: 8101500928,
-        iso_sha256: "e1df1f09cfe0cdcad1dd0ea4e0747b3ea62f2705b27a22559740f1bef6e3643d",
+        url: "https://kde-linux-images.s3.kde.org/testing/kde-linux_202612240254.iso",
+        download_size: 8113813504,
+        sha256: "03d9f63d2d33c7aa39809c7d718529292e97ee7d519cffc5a83ac1c2e204255b",
+        filename: "kde-linux_202612240254.iso",
+        iso_size: 8113813504,
+        iso_sha256: "03d9f63d2d33c7aa39809c7d718529292e97ee7d519cffc5a83ac1c2e204255b",
     },
     // More current installers
     Image {
