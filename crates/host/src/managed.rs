@@ -597,6 +597,20 @@ impl Instance {
         }
         Ok(reader)
     }
+    /// Hot-plug a host USB device into the running QEMU guest over QMP.
+    pub fn attach_usb(&self, id: &str, bus: u32, addr: u32, vendor: u16, product: u16) -> Result<(), String> {
+        let _guard = lock(&self.dir, "command.lock")?;
+        let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
+        execute(&mut stream, usb_device_add(id, bus, addr, vendor, product)).map_err(channel)?;
+        Ok(())
+    }
+    /// Hot-unplug a previously attached USB device from the running QEMU guest over QMP.
+    pub fn detach_usb(&self, id: &str) -> Result<(), String> {
+        let _guard = lock(&self.dir, "command.lock")?;
+        let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
+        execute(&mut stream, usb_device_del(id)).map_err(channel)?;
+        Ok(())
+    }
     pub fn send_key(&self, key: &crate::GuestKey) -> Result<(), String> {
         let _guard = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
@@ -4022,4 +4036,38 @@ fn a_windows_guest_is_named_by_its_version_not_its_registry_name() {
     let linux = json!({"pretty-name":"Windows 10 lookalike","version-id":"11","id":"fedora"});
     assert_eq!(os_name(&linux, clean), "Windows 10 lookalike");
     assert_eq!(os_name(&json!({"name":"Alpine Linux","version":"3.25"}), clean), "Alpine Linux 3.25");
+}
+
+fn usb_device_add(id: &str, bus: u32, addr: u32, vendor: u16, product: u16) -> Value {
+    json!({
+        "execute": "device_add",
+        "arguments": {
+            "driver": "usb-host",
+            "id": id,
+            "bus": "usb.0",
+            "hostbus": bus,
+            "hostaddr": addr,
+            "vendorid": vendor,
+            "productid": product
+        }
+    })
+}
+
+fn usb_device_del(id: &str) -> Value {
+    json!({"execute": "device_del", "arguments": {"id": id}})
+}
+
+#[test]
+fn usb_hotplug_qmp_payloads_are_valid() {
+    let add = usb_device_add("usb0", 1, 5, 0x1234, 0xabcd);
+    assert_eq!(add["execute"], "device_add");
+    assert_eq!(add["arguments"]["driver"], "usb-host");
+    assert_eq!(add["arguments"]["id"], "usb0");
+    assert_eq!(add["arguments"]["hostbus"], 1);
+    assert_eq!(add["arguments"]["hostaddr"], 5);
+    assert_eq!(add["arguments"]["vendorid"], 0x1234);
+    assert_eq!(add["arguments"]["productid"], 0xabcd);
+    let del = usb_device_del("usb0");
+    assert_eq!(del["execute"], "device_del");
+    assert_eq!(del["arguments"]["id"], "usb0");
 }
