@@ -2158,35 +2158,37 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
         if plan.setup.is_none() && cfg.network_delay_ms > 0 {
             cmd.arg("-object").arg(delay(cfg.network_delay_ms).to_string());
         }
-        if plan.setup.is_none() {
-            for (i, adapter) in cfg.extra_adapters.iter().take(3).enumerate() {
-                if !adapter.enabled || adapter.mode == Network::Disconnected {
-                    continue;
-                }
-                let idx = (i + 1) as u8;
-                let net_id = format!("nat{idx}");
-                let extra_netdev = match adapter.mode {
-                    Network::Internal => internal(plan.dir.parent().unwrap_or(plan.dir)).replace("id=nat0", &format!("id={net_id}")),
-                    Network::Nat => nat(&[], false)?.replace("id=nat0", &format!("id={net_id}")),
-                    Network::HostOnly => nat(&[], true)?.replace("id=nat0", &format!("id={net_id}")),
-                    Network::Bridged => bridged(cfg)?.replace("id=nat0", &format!("id={net_id}")),
-                    Network::Disconnected => continue,
-                };
-                if extra_netdev.starts_with("bridge,") {
-                    uses_bridge_helper = true;
-                }
-                let extra_model = if cfg.architecture.resolved() == Architecture::Aarch64 {
-                    "virtio-net-pci"
-                } else {
-                    adapter.card.device()
-                };
-                cmd.args(["-netdev", &extra_netdev, "-device"]).arg(format!(
-                    "{extra_model},id=nic{idx},netdev={net_id},mac={}",
-                    super::live::mac_for(run.id, idx)
-                ));
+    }
+    // Each adapter is its own cable: the others stay plugged in when the first one is not.
+    if plan.setup.is_none() {
+        for (i, adapter) in cfg.extra_adapters.iter().take(3).enumerate() {
+            if !plugged(adapter) {
+                continue;
             }
+            let idx = (i + 1) as u8;
+            let net_id = format!("nat{idx}");
+            let extra_netdev = match adapter.mode {
+                Network::Internal => {
+                    internal(plan.dir.parent().unwrap_or(plan.dir)).replace("id=nat0", &format!("id={net_id}"))
+                }
+                Network::Nat => nat(&[], false)?.replace("id=nat0", &format!("id={net_id}")),
+                Network::HostOnly => nat(&[], true)?.replace("id=nat0", &format!("id={net_id}")),
+                Network::Bridged => bridged(cfg)?.replace("id=nat0", &format!("id={net_id}")),
+                Network::Disconnected => continue,
+            };
+            if extra_netdev.starts_with("bridge,") {
+                uses_bridge_helper = true;
+            }
+            let extra_model = if cfg.architecture.resolved() == Architecture::Aarch64 {
+                "virtio-net-pci"
+            } else {
+                adapter.card.device()
+            };
+            cmd.args(["-netdev", &extra_netdev, "-device"])
+                .arg(format!("{extra_model},id=nic{idx},netdev={net_id},mac={}", super::live::mac_for(run.id, idx)));
         }
-    } else {
+    }
+    if !run.network && !(plan.setup.is_none() && cfg.extra_adapters.iter().any(plugged)) {
         cmd.args(["-nic", "none"]);
     }
     // `-sandbox on` sets PR_SET_NO_NEW_PRIVS, which prevents QEMU from running setuid
@@ -2494,6 +2496,39 @@ fn two_monitors(plan: &Boot<'_>) -> bool {
 
 // The definitions here take this computer's architecture and check the PC's devices.
 #[cfg(target_arch = "x86_64")]
+#[test]
+fn an_extra_adapter_stays_plugged_in_when_the_first_one_is_not() {
+    let (dir, devices) = (Path::new("/nonexistent"), Passthrough::default());
+    let adapter = boxcraft_model::NetworkAdapter::default();
+    let args = |network, extra_adapters| {
+        let config = Definition { network, extra_adapters, ..Default::default() };
+        preview(&Boot {
+            id: MachineId::nil(),
+            config: &config,
+            dir,
+            image: dir,
+            data: &[],
+            forwards: &[],
+            shares: &[],
+            efi: None,
+            devices: &devices,
+            optical: None,
+            installer: false,
+            disc_prompt: false,
+            setup: None,
+            key: None,
+            floppy: None,
+        })
+        .unwrap()
+        .join(" ")
+    };
+    let second = args(Network::Disconnected, vec![adapter.clone()]);
+    assert!(second.contains("id=nic1") && !second.contains("-nic none"), "{second}");
+    let unplugged = boxcraft_model::NetworkAdapter { enabled: false, ..adapter };
+    let none = args(Network::Disconnected, vec![unplugged]);
+    assert!(none.contains("-nic none") && !none.contains("id=nic1"), "{none}");
+}
+
 #[test]
 fn a_second_monitor_gets_its_own_private_socket_on_a_disk_boot_only() {
     let (dir, devices) = (Path::new("/nonexistent"), Passthrough::default());
@@ -2867,6 +2902,10 @@ fn a_headless_session_is_named_and_reachable_only_through_private_sockets() {
 /// outer side of any filter added without a position, so a capture there sees packets when the guest does.
 fn delay(ms: u16) -> Value {
     json!({"qom-type":"filter-buffer","id":"delay0","netdev":"nat0","queue":"all","position":"head","interval":u32::from(ms) * 1000})
+}
+
+fn plugged(adapter: &boxcraft_model::NetworkAdapter) -> bool {
+    adapter.enabled && adapter.mode != Network::Disconnected
 }
 
 /// Guided setup ignores the saved network: offline unless its recipe downloads packages.

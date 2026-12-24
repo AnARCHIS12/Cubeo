@@ -477,6 +477,9 @@ pub struct Definition {
     pub extra_adapters: Vec<NetworkAdapter>,
 }
 
+/// How many adapters a machine can have besides the first one.
+pub const EXTRA_ADAPTERS: usize = 3;
+
 /// An additional network adapter attached to a VM (up to 3 extra, alongside the primary adapter).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NetworkAdapter {
@@ -590,6 +593,8 @@ pub enum Invalid {
     Label(&'static str),
     #[error("Notes hold up to 2000 characters of plain text")]
     Notes,
+    #[error("A machine has up to 4 network adapters")]
+    Adapters,
     #[error("Choose 1–1024 virtual CPUs")]
     Cpus,
     #[error("Choose a socket count that divides the virtual CPUs evenly")]
@@ -650,6 +655,9 @@ impl Definition {
     pub const MAX_BRIDGE_CHARS: usize = 100;
 
     pub fn validate(&self) -> Result<(), Invalid> {
+        if self.extra_adapters.len() > EXTRA_ADAPTERS {
+            return Err(Invalid::Adapters);
+        }
         for (label, value) in [("Name", &self.name), ("Guest OS", &self.guest), ("Group", &self.group)] {
             if (value.is_empty() && label != "Group")
                 || value.trim() != value
@@ -768,6 +776,8 @@ pub struct SnapshotHardware {
     pub guest_agent: Option<bool>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rng: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_adapters: Vec<NetworkAdapter>,
 }
 
 impl SnapshotHardware {
@@ -791,6 +801,7 @@ impl SnapshotHardware {
             disk_controller: config.disk_controller,
             guest_agent: config.guest_agent,
             rng: config.rng,
+            extra_adapters: config.extra_adapters.clone(),
         }
     }
 
@@ -813,6 +824,7 @@ impl SnapshotHardware {
         config.disk_controller = self.disk_controller;
         config.guest_agent = self.guest_agent;
         config.rng = self.rng;
+        config.extra_adapters = self.extra_adapters.clone();
     }
 }
 
@@ -981,6 +993,16 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_snapshot_brings_back_the_extra_adapters() {
+        let adapter = NetworkAdapter { mode: Network::Internal, ..Default::default() };
+        let mut config = Definition { extra_adapters: vec![adapter.clone()], ..Default::default() };
+        let saved = SnapshotHardware::from_definition(&config);
+        config.extra_adapters.clear();
+        saved.apply_to(&mut config);
+        assert_eq!(config.extra_adapters, [adapter]);
+    }
 
     #[test]
     fn a_free_name_is_one_no_machine_has_and_a_valid_library_accepts() {
