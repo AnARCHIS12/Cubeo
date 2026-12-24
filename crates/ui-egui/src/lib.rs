@@ -976,6 +976,73 @@ impl Desktop {
         }
     }
 
+    fn overlay_title(&self) -> Option<&'static str> {
+        if self.page.is_some() || self.job.is_some() {
+            Some("Machine tools")
+        } else if self.files.is_some() {
+            Some("Media library")
+        } else if self.catalog.is_some() {
+            Some("Download ISO")
+        } else if self.preferences.open {
+            Some("Preferences")
+        } else if self.about && self.support.is_some() {
+            Some("Support bundle")
+        } else if self.about && self.shortcuts {
+            Some("Keyboard shortcuts")
+        } else if self.about && self.notices.is_some() {
+            Some("Third-party software")
+        } else if self.about {
+            if self.nightly.is_some() { Some("About Cubeo Nightly") } else { Some("About Cubeo") }
+        } else if self.existing.is_some() {
+            Some("Add existing machine")
+        } else if self.preview.is_some() {
+            Some("Import appliance")
+        } else if let Some(editor) = &self.editor {
+            if editor.id.is_none() { Some("New virtual machine") } else { Some("Machine settings") }
+        } else {
+            None
+        }
+    }
+
+    fn close_overlay(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        if self.page.is_some() {
+            self.page = None;
+        } else if self.files.is_some() {
+            self.files = None;
+        } else if self.catalog.is_some() {
+            self.catalog = None;
+        } else if self.preferences.open {
+            self.preferences.open = false;
+        } else if self.about && self.support.is_some() {
+            self.support = None;
+        } else if self.about && self.shortcuts {
+            self.shortcuts = false;
+        } else if self.about && self.notices.is_some() {
+            self.notices = None;
+        } else if self.about {
+            self.about = false;
+        } else if self.existing.is_some() {
+            self.existing = None;
+        } else if self.preview.is_some() {
+            self.preview = None;
+        } else if self.editor.is_some() {
+            self.select(self.selection);
+        }
+    }
+
+    fn main_view(&mut self, ui: &mut Ui) {
+        ui.set_max_width(ui.available_width().min(920.));
+        ui.spacing_mut().item_spacing.y = 7.;
+        if let Some(id) = self.selection {
+            self.details(ui, id);
+        } else {
+            self.welcome(ui)
+        }
+    }
+
     fn body(&mut self, ui: &mut Ui) {
         // Each page chooses a reading width; the catalog has a wider grid layout.
         if self.catalog.is_none() || self.page.is_some() || self.job.is_some() {
@@ -1327,23 +1394,69 @@ impl Desktop {
         }
         Panel::left("sidebar").exact_size(260.).resizable(false).show(ui, |ui| self.sidebar(ui));
         egui::CentralPanel::default().show(ui, |ui| {
-            // The settings page's buttons stay in view however short the window is.
-            if self.editor_page()
-                && let Some(editor) = &mut self.editor
-            {
-                let session_open = !BACKGROUND_HOST && self.session.is_some();
-                let status = &self.host.status;
-                Panel::bottom("editor actions").resizable(false).show(ui, |ui| {
-                    let footer = egui::Margin::symmetric(PAGE_MARGIN, gaps(ui).item.round() as i8);
-                    egui::Frame::NONE.inner_margin(footer).show(ui, |ui| {
-                        self.editor_action = ui.push_id(editor.id, |ui| editor.actions(ui, status, session_open)).inner;
-                    });
-                });
-            }
             ScrollArea::vertical().show(ui, |ui| {
-                egui::Frame::NONE.inner_margin(PAGE_MARGIN).show(ui, |ui| self.body(ui));
+                egui::Frame::NONE.inner_margin(PAGE_MARGIN).show(ui, |ui| self.main_view(ui));
             });
         });
+        if let Some(title) = self.overlay_title() {
+            let screen = ui.ctx().content_rect();
+            egui::Area::new(egui::Id::unique("cubeo_modal_scrim"))
+                .order(egui::Order::Middle)
+                .fixed_pos(screen.min)
+                .show(ui.ctx(), |ui| {
+                    let (rect, response) = ui.allocate_exact_size(screen.size(), egui::Sense::click());
+                    ui.painter().rect_filled(rect, 0., egui::Color32::from_black_alpha(72));
+                    let _ = response;
+                });
+            let max_w = (screen.width() - 48.).clamp(360., if self.catalog.is_some() { 1040. } else { 880. });
+            let max_h = (screen.height() - 56.).max(260.);
+            let mut open = true;
+            let is_editor = self.editor_page() && self.editor.is_some();
+            let frame = egui::Frame::window(ui.style())
+                .corner_radius(egui::CornerRadius::same(6))
+                .shadow(egui::Shadow {
+                    offset: [0, 8],
+                    blur: 24,
+                    spread: 0,
+                    color: egui::Color32::from_black_alpha(75),
+                })
+                .stroke(egui::Stroke::new(1., ui.visuals().widgets.noninteractive.bg_stroke.color))
+                .inner_margin(egui::Margin::same(0));
+            egui::Window::new(title)
+                .id(egui::Id::unique(("cubeo_modal_window", title)))
+                .order(egui::Order::Foreground)
+                .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0., 0.))
+                .collapsible(false)
+                .resizable(false)
+                .movable(false)
+                .open(&mut open)
+                .frame(frame)
+                .fixed_size(egui::vec2(max_w, max_h))
+                .show(ui.ctx(), |ui| {
+                    let footer_h = if is_editor { 56. } else { 0. };
+                    let body_h = (max_h - footer_h - 36.).max(120.);
+                    egui::ScrollArea::vertical()
+                        .id_salt("cubeo_modal_scroll")
+                        .max_height(body_h)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            egui::Frame::NONE.inner_margin(PAGE_MARGIN).show(ui, |ui| self.body(ui));
+                        });
+                    if is_editor && let Some(editor) = &mut self.editor {
+                        let session_open = !BACKGROUND_HOST && self.session.is_some();
+                        let status = &self.host.status;
+                        Divider::horizontal().show(ui);
+                        let footer = egui::Margin::symmetric(PAGE_MARGIN, gaps(ui).item.round() as i8);
+                        egui::Frame::NONE.inner_margin(footer).show(ui, |ui| {
+                            self.editor_action =
+                                ui.push_id(editor.id, |ui| editor.actions(ui, status, session_open)).inner;
+                        });
+                    }
+                });
+            if !open {
+                self.close_overlay();
+            }
+        }
         self.dialogs.show_pending::<eframe::Frame>(None);
     }
 }
