@@ -83,6 +83,7 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
         _ => return Err(Error::Appliance("Unsupported VMware firmware type")),
     };
     let mut file = None;
+    let mut disk_controller = boxcraft_model::DiskController::default();
     for (key, _) in keys.iter().filter(|(key, value)| key.ends_with(".present") && value.eq_ignore_ascii_case("true")) {
         let slot = key.trim_end_matches(".present");
         if !["scsi", "sata", "nvme", "ide"].iter().any(|bus| slot.starts_with(bus)) || !slot.contains(':') {
@@ -98,6 +99,11 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
         if file.replace(get(&format!("{slot}.filename")).ok_or(INVALID)?).is_some() {
             return Err(Error::Appliance("Choose a VMware machine with exactly one virtual disk"));
         }
+        disk_controller = match slot {
+            s if s.starts_with("ide") => boxcraft_model::DiskController::Ide,
+            s if s.starts_with("nvme") => boxcraft_model::DiskController::Nvme,
+            _ => Default::default(),
+        };
     }
     let file = file.ok_or(Error::Appliance("Choose a VMware machine with exactly one virtual disk"))?;
     basename(file)
@@ -114,6 +120,7 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
             cpus,
             memory_mib,
             firmware,
+            disk_controller,
         },
     })
 }

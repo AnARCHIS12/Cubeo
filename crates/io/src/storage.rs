@@ -343,6 +343,8 @@ pub struct VirtualBoxMetadata {
     pub cpus: u16,
     pub memory_mib: u32,
     pub firmware: boxcraft_model::Firmware,
+    /// Where the source machine kept its disks. A system installed on IDE has no driver for another.
+    pub disk_controller: boxcraft_model::DiskController,
 }
 
 pub struct RawAppliance {

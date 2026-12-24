@@ -1,7 +1,7 @@
 //! Read metadata for one cold VirtualBox machine without opening media.
 use super::{Error, MAX_DESCRIPTOR, raw::basename};
 use crate::storage::VirtualBoxMetadata;
-use boxcraft_model::{Architecture, Firmware, MachineId};
+use boxcraft_model::{Architecture, DiskController, Firmware, MachineId};
 use craft_xml::{Canonical, Doctype, El, Limits, Options};
 use std::{collections::HashMap, io::Read};
 
@@ -134,7 +134,15 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
         let file = snapshots.media.iter().find(|m| m.id == snapshots.current).ok_or(INVALID)?.file.clone();
         return Ok(Machine {
             files: vec![file],
-            settings: VirtualBoxMetadata { name: name.to_owned(), architecture, guest, cpus, memory_mib, firmware },
+            settings: VirtualBoxMetadata {
+                name: name.to_owned(),
+                architecture,
+                guest,
+                cpus,
+                memory_mib,
+                firmware,
+                disk_controller: disk_controller(machine, hardware),
+            },
             snapshots: Some(snapshots),
         });
     }
@@ -207,9 +215,32 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
     attached.sort_unstable_by_key(|&(controller, port, unit, _)| (controller, port, unit));
     Ok(Machine {
         files: attached.into_iter().map(|(_, _, _, file)| file.to_owned()).collect(),
-        settings: VirtualBoxMetadata { name: name.to_owned(), architecture, guest, cpus, memory_mib, firmware },
+        settings: VirtualBoxMetadata {
+            name: name.to_owned(),
+            architecture,
+            guest,
+            cpus,
+            memory_mib,
+            firmware,
+            disk_controller: disk_controller(machine, hardware),
+        },
         snapshots: None,
     })
+}
+
+/// The kind of the controller that holds the disks. An SCSI or unknown one keeps the default.
+fn disk_controller(machine: &El, hardware: &El) -> DiskController {
+    let kind = [machine, hardware]
+        .into_iter()
+        .flat_map(|node| node.children("vbox:StorageControllers"))
+        .flat_map(|storage| storage.children("vbox:StorageController"))
+        .find(|sc| sc.children("vbox:AttachedDevice").any(|d| d.attr("type") == Some("HardDisk")))
+        .and_then(|sc| sc.attr("type"));
+    match kind {
+        Some("PIIX3" | "PIIX4" | "ICH6") => DiskController::Ide,
+        Some("NVMe") => DiskController::Nvme,
+        _ => DiskController::default(),
+    }
 }
 
 fn snapshot_media(node: &El, parent: Option<MachineId>, out: &mut Vec<Medium>) -> Result<(), Error> {
@@ -446,6 +477,21 @@ mod tests {
             );
             assert_ne!(loaded, SAMPLE);
             assert_eq!(read(loaded.as_bytes()).unwrap().files, ["Old Disk.vdi"], "{kind}");
+        }
+    }
+
+    #[test]
+    fn keeps_the_disk_controller_the_guest_was_installed_on() {
+        let start = SAMPLE.find("<StorageController ").unwrap();
+        let end = start + SAMPLE[start..].find('>').unwrap() + 1;
+        for (kind, expected) in [
+            ("PIIX4", DiskController::Ide),
+            ("ICH6", DiskController::Ide),
+            ("AHCI", DiskController::Sata),
+            ("NVMe", DiskController::Nvme),
+        ] {
+            let xml = format!("{}<StorageController name=\"c\" type=\"{kind}\">{}", &SAMPLE[..start], &SAMPLE[end..]);
+            assert_eq!(read(xml.as_bytes()).unwrap().settings.disk_controller, expected, "{kind}");
         }
     }
 

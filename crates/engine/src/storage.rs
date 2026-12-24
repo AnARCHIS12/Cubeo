@@ -697,7 +697,7 @@ impl Manager {
         let default = super::Definition::default();
         let resources =
             (raw.declared.cpus.unwrap_or(default.cpus), raw.declared.memory_mib.unwrap_or(default.memory_mib));
-        self.register_import(vec![raw], name, architecture, firmware, Some(resources), guest)
+        self.register_import(vec![raw], name, architecture, firmware, Some(resources), guest, Default::default())
     }
 
     /// Copy a standalone raw, VDI, VHD or VMDK disk into a new powered-off managed machine. A disk file
@@ -711,7 +711,7 @@ impl Manager {
         guest: Option<String>,
     ) -> Result<MachineId, String> {
         let raw = storage::open_standalone_disk(path).map_err(|err| err.to_string())?;
-        self.register_import(vec![raw], name, architecture, firmware, None, guest)
+        self.register_import(vec![raw], name, architecture, firmware, None, guest, Default::default())
     }
 
     /// Copy the validated disk and settings of a trusted powered-off VirtualBox machine.
@@ -754,6 +754,7 @@ impl Manager {
             settings.firmware,
             Some((settings.cpus, settings.memory_mib)),
             settings.guest,
+            settings.disk_controller,
         )
     }
 
@@ -772,6 +773,7 @@ impl Manager {
             settings.firmware,
             Some((settings.cpus, settings.memory_mib)),
             None,
+            settings.disk_controller,
         )
     }
 
@@ -783,6 +785,7 @@ impl Manager {
         firmware: super::Firmware,
         resources: Option<(u16, u32)>,
         guest: Option<String>,
+        disk_controller: boxcraft_model::DiskController,
     ) -> Result<MachineId, String> {
         use super::{Definition, Machine};
         let mut disks = disks.into_iter();
@@ -819,6 +822,11 @@ impl Manager {
             config.cpus = cpus;
             config.memory_mib = memory_mib;
         }
+        // An IDE machine has room for one data disk beside its system disk.
+        config.disk_controller = match disk_controller {
+            boxcraft_model::DiskController::Ide if extra.len() > 1 => Default::default(),
+            kept => kept,
+        };
         config.validate().map_err(|e| e.to_string())?;
         qemu_import(&config)?;
         let disk = Disk { id: MachineId::new_v4(), gib: config.disk_gib, architecture, firmware };
