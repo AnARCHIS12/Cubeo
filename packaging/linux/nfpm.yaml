@@ -21,8 +21,8 @@ description: |-
   command line and a local MCP server.
 
 # Windowing (X11/Wayland, xkbcommon) and the GPU (Vulkan, EGL/GL) are loaded at runtime. The
-# manager runs without a hypervisor; booting a guest needs QEMU with KVM, so those are
-# recommendations and the app reports what is missing (README.md lists what each one is for).
+# package carries QEMU and swtpm. OVMF is recommended for Secure Boot, which the bundled firmware
+# leaves out; the other recommendations serve guided installs, shared folders and the display.
 overrides:
   deb:
     depends:
@@ -31,13 +31,9 @@ overrides:
       - libxkbcommon0
       - libvulkan1 | libegl1
     recommends:
-      - qemu-system-x86
-      - qemu-utils
-      - seabios
       - ovmf
       - xorriso
       - openssl
-      - swtpm
       - virtiofsd
       - libwayland-client0
       - libx11-6
@@ -55,13 +51,10 @@ overrides:
       - libxkbcommon.so.0()(64bit)
       - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
     recommends:
-      - qemu-system-x86
-      - qemu-img
       # UEFI firmware: Fedora and RHEL name it edk2-ovmf, openSUSE qemu-ovmf-x86_64.
       - (edk2-ovmf or qemu-ovmf-x86_64)
       - xorriso
       - openssl
-      - swtpm
       - virtiofsd
       - libwayland-client
       - libX11
