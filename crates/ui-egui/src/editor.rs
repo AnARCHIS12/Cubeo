@@ -290,6 +290,7 @@ pub struct Editor {
     confirm_data_disk: Option<MachineId>,
     hint: String,
     expanded: bool,
+    setup_step: usize,
     category: Category,
     problem: Problem,
     links: Links,
@@ -418,6 +419,7 @@ impl Editor {
             confirm_data_disk: None,
             hint: String::new(),
             expanded: true,
+            setup_step: 0,
             category: Category::default(),
             problem: Problem::default(),
             links: Links::default(),
@@ -825,12 +827,20 @@ impl Editor {
             ui.add_space(super::gaps(ui).stack);
         }
         ui.horizontal_wrapped(|ui| {
+            if new && self.setup_step > 0 && action(ui, "Back", "arrow_left_fixed", Variant::SECONDARY) {
+                self.setup_step -= 1;
+            }
+            if new && self.setup_step < 3 && action(ui, "Next", "arrow_right", Variant::PRIMARY) {
+                self.setup_step += 1;
+            }
             let start = matches!(boot, Ok(BootOffer::Live | BootOffer::LiveAndInstall));
             let install = matches!(boot, Ok(BootOffer::LiveAndInstall | BootOffer::Install));
-            if install && action(ui, "Create and Install…", "drive", Variant::PRIMARY) {
+            let ready = !new || self.setup_step == 3;
+            if ready && install && action(ui, "Create and Install…", "drive", Variant::PRIMARY) {
                 event = Some(Event::Save(Some(AfterSave::ReviewInstall)));
             }
-            if start
+            if ready
+                && start
                 && action(
                     ui,
                     "Create and Preview",
@@ -840,18 +850,20 @@ impl Editor {
             {
                 event = Some(Event::Save(Some(AfterSave::Start)));
             }
-            if action(
-                ui,
-                if start {
-                    "Create only"
-                } else if new {
-                    "Create machine"
-                } else {
-                    "Save changes"
-                },
-                "save",
-                if start { Variant::SECONDARY } else { Variant::PRIMARY },
-            ) {
+            if (!new || ready)
+                && action(
+                    ui,
+                    if start {
+                        "Create only"
+                    } else if new {
+                        "Create machine"
+                    } else {
+                        "Save changes"
+                    },
+                    "save",
+                    if start { Variant::SECONDARY } else { Variant::PRIMARY },
+                )
+            {
                 event = Some(Event::Save(None));
             }
             if super::cancel(ui) {
@@ -881,71 +893,98 @@ impl Editor {
                 }
             }
         }
+        const STEPS: [&str; 4] = ["1. Name & OS", "2. Hardware", "3. Storage & Network", "4. Summary"];
         heading(ui, "New virtual machine");
         caption(
             ui,
             if super::APPLE_MANAGED_HOST {
-                "Choose an installer or a macOS restore image for suggested settings, or fill in the details yourself."
+                "Choose an installer or a macOS restore image for suggested settings, or step through the wizard."
             } else {
-                "Choose an installer for suggested settings, or fill in the details yourself."
+                "Choose an installer for suggested settings, or step through the wizard."
             },
         );
-        ui.add_space(12.);
-        ui.horizontal(|ui| {
-            if action(ui, "Choose ISO", "folder_open", Variant::SECONDARY) {
-                *event = Some(Event::ChooseIso);
-            }
-            if action(ui, "Download ISO", "arrow_line_down", Variant::GHOST) {
-                *event = Some(Event::Catalog);
-            }
-            // Apple's framework runs macOS on a Mac with Apple silicon only.
-            if super::APPLE_MANAGED_HOST
-                && Button::new("macOS from Apple")
-                    .icon(IconId::new("monitor"))
-                    .variant(Variant::GHOST)
-                    .enabled(self.macos_job.is_none())
-                    .show(ui)
-                    .clicked()
-            {
-                self.choose_macos(None);
-            }
-            if let Some(iso) = &self.iso {
-                Text::new(iso.file_name().unwrap_or_default().to_string_lossy().into_owned()).show(ui);
+        ui.add_space(10.);
+        ui.horizontal_wrapped(|ui| {
+            for (idx, label) in STEPS.iter().enumerate() {
+                let variant = if self.setup_step == idx { Variant::PRIMARY } else { Variant::SECONDARY };
+                if Button::new(*label).variant(variant).show(ui).clicked() {
+                    self.setup_step = idx;
+                }
             }
         });
-        if !self.hint.is_empty() {
-            caption(ui, &self.hint);
-        }
-        ui.add_space(18.);
-        super::section(ui, "Machine");
-        self.general(ui, focus);
-        ui.add_space(14.);
-        super::section(ui, "Hardware");
-        if self.expanded {
-            self.hardware(ui);
-            if super::MANAGED_DISK_HOST {
-                self.disk_capacity(ui);
+        ui.add_space(12.);
+        match self.setup_step {
+            0 => {
+                super::section(ui, "Installer image");
+                ui.horizontal_wrapped(|ui| {
+                    if action(ui, "Choose ISO", "folder_open", Variant::SECONDARY) {
+                        *event = Some(Event::ChooseIso);
+                    }
+                    if action(ui, "Download ISO", "arrow_line_down", Variant::GHOST) {
+                        *event = Some(Event::Catalog);
+                    }
+                    if super::APPLE_MANAGED_HOST
+                        && Button::new("macOS from Apple")
+                            .icon(IconId::new("monitor"))
+                            .variant(Variant::GHOST)
+                            .enabled(self.macos_job.is_none())
+                            .show(ui)
+                            .clicked()
+                    {
+                        self.choose_macos(None);
+                    }
+                    if let Some(iso) = &self.iso {
+                        Text::new(iso.file_name().unwrap_or_default().to_string_lossy().into_owned()).show(ui);
+                    }
+                });
+                if !self.hint.is_empty() {
+                    caption(ui, &self.hint);
+                }
+                ui.add_space(14.);
+                super::section(ui, "Machine");
+                self.general(ui, focus);
             }
-            if super::DISK_NETWORK_HOST {
-                self.network_choices(ui);
+            1 => {
+                super::section(ui, "Hardware");
+                self.hardware(ui);
             }
-        } else {
-            let mut resources = format!(
-                "{} {}   ·   {} MiB memory",
-                self.cpus,
-                if self.cpus == "1" { "virtual CPU" } else { "virtual CPUs" },
-                self.memory,
-            );
-            if super::MANAGED_DISK_HOST {
-                resources.push_str(&format!("   ·   {} GiB for installation", self.disk));
+            2 => {
+                if super::MANAGED_DISK_HOST {
+                    super::section(ui, "Storage");
+                    self.disk_capacity(ui);
+                    ui.add_space(12.);
+                }
+                if super::DISK_NETWORK_HOST {
+                    super::section(ui, "Network");
+                    self.network_choices(ui);
+                }
+                if !super::MANAGED_DISK_HOST && !super::DISK_NETWORK_HOST {
+                    caption(ui, "Default storage and network settings apply for this host.");
+                }
             }
-            if super::DISK_NETWORK_HOST {
-                resources.push_str(&format!("   ·   {}", self.network.label()));
-            }
-            Text::new(resources).show(ui);
-            caption(ui, &format!("{}  ·  Firmware  {}", self.architecture.label(), self.firmware.label()));
-            if action(ui, "Customize hardware", "settings", Variant::SECONDARY) {
-                self.expanded = true;
+            _ => {
+                super::section(ui, "Summary");
+                readout(ui, "Name", &self.name);
+                readout(ui, "Operating system", &self.guest);
+                if let Some(iso) = &self.iso {
+                    readout(ui, "Installer", &iso.file_name().unwrap_or_default().to_string_lossy());
+                } else {
+                    readout(ui, "Installer", "None selected");
+                }
+                readout(ui, "Architecture", self.architecture.label());
+                readout(ui, "Firmware", self.firmware.label());
+                readout(
+                    ui,
+                    "Processor",
+                    &format!("{} {}", self.cpus, if self.cpus == "1" { "virtual CPU" } else { "virtual CPUs" }),
+                );
+                readout(ui, "Memory", &format!("{} MiB", self.memory));
+                if super::MANAGED_DISK_HOST {
+                    readout(ui, "Virtual disk", &format!("{} GiB", self.disk));
+                }
+                if super::DISK_NETWORK_HOST {
+                    readout(ui, "Network", self.network.label());
+                }
             }
         }
     }
