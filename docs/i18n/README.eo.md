@@ -35,7 +35,7 @@ Antaŭeldono: ankoraŭ ne stabila. Testita sur Linux x86-64; FreeBSD ne estas te
 
 ## Kontribui
 
-Legu [AGENTS.md](../../AGENTS.md) antaŭ ol proponi ŝanĝon.
+Cimraportoj, tradukoj kaj kodo estas bonvenaj: vidu la [gvidilon por kontribui](../../CONTRIBUTING.md).
 
 ## Permesilo
 

@@ -35,7 +35,7 @@ Pre-release: not stable yet. Tried on Linux x86-64; FreeBSD has not been tried.
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) before proposing a change.
+Bug reports, translations and code are welcome: see the [contributing guide](CONTRIBUTING.md).
 
 ## License
 
