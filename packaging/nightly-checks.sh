@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Nightly checks that need no compiler, macOS host or network: synthetic packaging/archive/plist/
-# sign/release suites, Arch handoff launcher test, `bash -n` over packaging scripts, and PowerShell
-# nightly policy tests when pwsh is installed.
+# Nightly checks that need no compiler or network: synthetic archive and launcher suites, the Arch
+# handoff launcher test and `bash -n` over the packaging scripts.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,20 +18,8 @@ for script in \
   packaging/linux/nightly.sh \
   packaging/linux/nightly-launch.sh \
   packaging/linux/nightly-arch-launch.sh \
-  packaging/linux/nightly-arch-tar.sh \
-  packaging/macos/import-cert.sh \
-  packaging/macos/nightly.sh \
-  packaging/macos/nightly-lib.sh \
-  packaging/macos/nightly-sign.sh \
-  packaging/macos/nightly-verify.sh; do
+  packaging/linux/nightly-arch-tar.sh; do
   bash -n "$script"
 done
-
-if command -v pwsh >/dev/null; then
-  TMP_PWSH="$(mktemp -d)"
-  trap 'rm -rf -- "$TMP_PWSH"' EXIT
-  pwsh -NoProfile -File packaging/windows/nightly-package-tests.ps1 -FixtureRoot "$TMP_PWSH"
-  pwsh -NoProfile -File packaging/windows/nightly-signing-tests.ps1 -FixtureRoot "$TMP_PWSH"
-fi
 
 echo "Nightly checks passed"

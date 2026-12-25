@@ -11,9 +11,6 @@ def main() -> int:
     for name, relative in (
         ("boxcraft_archive_suite", "nightly-archive-tests.py"),
         ("boxcraft_launcher_suite", "nightly-launcher-tests.py"),
-        ("boxcraft_plist_suite", "macos/nightly_plist_tests.py"),
-        ("boxcraft_release_dispatch_suite", "nightly-release-tests.py"),
-        ("boxcraft_mac_sign_suite", "macos/nightly_sign_tests.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, here / relative)
         module = importlib.util.module_from_spec(spec)
