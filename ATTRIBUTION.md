@@ -129,3 +129,7 @@ The following additional private preview marks use publisher assets as well:
   Courtesy of Univention GmbH. Unauthorised use prohibited. Univention’s
   [press terms](https://www.univention.com/about-us/press-downloads/) require written permission for copying for
   distribution and other commercial purposes. Included only for private identification, not for distribution.
+
+## Website
+
+The GitHub mark beside "Source code" in `scripts/site.py` is `mark-github` from [Octicons](https://github.com/primer/octicons), MIT licence, copyright GitHub, Inc. GitHub and its mark are trademarks of GitHub, Inc.
