@@ -1435,7 +1435,7 @@ fn a_guest_listing_error_carries_no_control_characters() {
         stderr: "\u{1b}]52;c;aGk=\u{7}no".into(),
         truncated: false,
     };
-    let error = parse_guest_directory_listing(&outcome).err().expect("an error");
+    let error = parse_guest_directory_listing(&outcome).expect_err("an error");
     assert!(!error.chars().any(char::is_control), "{error:?}");
 }
 
