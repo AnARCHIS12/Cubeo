@@ -160,7 +160,9 @@ def plain_notes(text):
     """Commit subjects as a list of plain text: no Markdown, so no link or image can come from one."""
     items, other = [], []
     for line in text.splitlines():
-        line = line.strip()
+        line = line.strip().replace("`", "")
+        if line.startswith("#"):
+            continue
         if line.startswith("- "):
             items.append(f"<li>{html.escape(line[2:])}</li>")
         elif line and not line.startswith("**Full Changelog**"):
