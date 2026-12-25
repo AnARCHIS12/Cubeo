@@ -876,6 +876,8 @@ mod qemu {
                     disc.display()
                 ));
             }
+            let virtual_network =
+                (config.network == crate::Network::Named).then(|| self.network(&config.virtual_network)).flatten();
             let begin = if resume { managed::resume } else { managed::start };
             let result = begin(Boot {
                 id,
@@ -893,6 +895,7 @@ mod qemu {
                 disc_prompt,
                 floppy: floppy.as_ref().map(|floppy| (floppy.image.as_path(), floppy.writable)),
                 setup,
+                virtual_network,
             });
             if result.is_ok() {
                 // The guest started with its new variables file. The one a Secure Boot change set aside can go.

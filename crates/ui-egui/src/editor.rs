@@ -133,6 +133,7 @@ pub(super) enum Linked {
     RemoteDisplay,
     Snapshots,
     Encryption,
+    VirtualNetworks,
 }
 
 impl Linked {
@@ -173,6 +174,7 @@ pub(super) enum Field {
     Memory,
     Disk,
     NetworkDelay,
+    VirtualNetwork,
     SecureBoot,
 }
 
@@ -190,6 +192,7 @@ impl Field {
             "config.memory_mib" => Self::Memory,
             "config.disk_gib" => Self::Disk,
             "config.network_delay_ms" => Self::NetworkDelay,
+            "config.virtual_network" => Self::VirtualNetwork,
             "config.secure_boot" => Self::SecureBoot,
             _ => return None,
         })
@@ -200,7 +203,7 @@ impl Field {
             Self::Name | Self::Guest | Self::Group | Self::Notes => Category::General,
             Self::Cpus | Self::Sockets | Self::Memory => Category::System,
             Self::Disk => Category::Storage,
-            Self::NetworkDelay => Category::Network,
+            Self::NetworkDelay | Self::VirtualNetwork => Category::Network,
             Self::SecureBoot => Category::Security,
         }
     }
@@ -355,6 +358,10 @@ pub struct Editor {
     bridge: String,
     /// What this host offers a Bridged guest, read when the Network page first needs it and on Check again.
     bridging: Option<boxcraft_engine::Bridging>,
+    /// Named virtual network selected when `network == Network::Named`.
+    virtual_network: String,
+    /// Library-defined virtual networks offered to the machine, refreshed when Settings or Virtual networks changes.
+    pub virtual_networks: Vec<boxcraft_engine::VirtualNetwork>,
     /// Carried through unchanged. It is edited on the Remote display page.
     remote_display: Option<boxcraft_engine::RemoteDisplay>,
     notes: String,
@@ -487,6 +494,8 @@ impl Editor {
             network_delay: config.network_delay_ms.to_string(),
             bridge: config.bridge,
             bridging: None,
+            virtual_network: config.virtual_network,
+            virtual_networks: Vec::new(),
             remote_display: config.remote_display,
             notes: config.notes,
             group: config.group,
@@ -549,6 +558,14 @@ impl Editor {
         }
     }
 
+    /// Keep the selected named network in sync when that network is renamed from the Virtual networks page.
+    pub(super) fn rename_virtual_network(&mut self, previous: &str, renamed: &str) {
+        if self.virtual_network.eq_ignore_ascii_case(previous) {
+            self.virtual_network.clear();
+            self.virtual_network.push_str(renamed);
+        }
+    }
+
     /// Sync the fields an offline snapshot restore updates in the library, so returning from
     /// Settings → Snapshots does not overwrite restored guest hardware with pre-restore form state.
     pub(super) fn reload_hardware(&mut self, config: &Definition) {
@@ -556,6 +573,7 @@ impl Editor {
         self.cpus = config.cpus.to_string();
         self.memory = config.memory_mib.to_string();
         self.network = config.network;
+        self.virtual_network.clone_from(&config.virtual_network);
         self.display = config.display;
         self.monitors = config.monitors;
         self.sockets = config.processor.sockets.to_string();
@@ -573,7 +591,17 @@ impl Editor {
         self.guest_agent = config.guest_agent;
         self.rng = config.rng;
         if self.problem.refused.as_ref().is_some_and(|r| {
-            matches!(r.field, Some(Field::Guest | Field::Cpus | Field::Sockets | Field::Memory | Field::NetworkDelay))
+            matches!(
+                r.field,
+                Some(
+                    Field::Guest
+                        | Field::Cpus
+                        | Field::Sockets
+                        | Field::Memory
+                        | Field::NetworkDelay
+                        | Field::VirtualNetwork
+                )
+            )
         }) {
             self.problem = Problem::default();
         }
@@ -693,6 +721,11 @@ impl Editor {
             disk_gib: self.disk.trim().parse().map_err(|_| Refused::at(Field::Disk, "Enter disk size in whole GiB"))?,
             network: self.network,
             bridge: self.bridge.trim().to_owned(),
+            virtual_network: if self.network == Network::Named {
+                self.virtual_network.trim().to_owned()
+            } else {
+                String::new()
+            },
             architecture: self.architecture,
             firmware: self.firmware,
             display: self.display,
@@ -1664,6 +1697,16 @@ impl Editor {
         if super::HYPERV_MANAGED_HOST {
             return;
         }
+        ui.add_space(super::gaps(ui).section);
+        super::section(ui, "Virtual networks");
+        caption(
+            ui,
+            "Create or edit library-defined named networks with custom subnets, DHCP ranges, IPv6, DNS domains or \
+             isolated segments.",
+        );
+        if Button::new("Virtual networks…").variant(Variant::SECONDARY).show(ui).clicked() {
+            *event = Some(Event::Open(Linked::VirtualNetworks));
+        }
         ui.add_space(14.);
         super::section(
             ui,
@@ -2201,17 +2244,23 @@ impl Editor {
             }
         });
         self.bridge_choices(ui);
+        self.virtual_network_choices(ui);
         if super::PERSISTENT_HOST {
             caption(ui, network_note(self.network));
             // Only where QEMU builds the adapter. Hidden while Disconnected, which has none.
-            if matches!(self.network, Network::Nat | Network::HostOnly | Network::Internal | Network::Bridged) {
+            if matches!(
+                self.network,
+                Network::Nat | Network::HostOnly | Network::Internal | Network::Bridged | Network::Named
+            ) {
                 choices(ui, "Network card", &mut self.network_card, NetworkCard::ALL, NetworkCard::label);
                 caption(
                     ui,
                     "Intel e1000 by default. AMD PCnet is for DOS and other systems from before about 2001, which have no e1000 driver. It applies at the next start from disk. Guided Ubuntu setup prepares the network for the e1000 only.",
                 );
             }
-            if self.id.is_some() && matches!(self.network, Network::Nat | Network::HostOnly | Network::Internal) {
+            if self.id.is_some()
+                && matches!(self.network, Network::Nat | Network::HostOnly | Network::Internal | Network::Named)
+            {
                 checked_field(
                     ui,
                     "Hold packets (ms)",
@@ -2275,6 +2324,56 @@ impl Editor {
             self.bridging = Some(boxcraft_engine::bridging());
         }
     }
+
+    fn virtual_network_choices(&mut self, ui: &mut Ui) {
+        if self.network != Network::Named {
+            return;
+        }
+        if self.virtual_networks.is_empty() {
+            caption(
+                ui,
+                "No named virtual networks exist in this library yet. Open File → Virtual networks… to create one.",
+            );
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                field_label(ui, "Virtual network");
+                for net in &self.virtual_networks {
+                    let chosen = self.virtual_network.eq_ignore_ascii_case(&net.name);
+                    let label = if net.active {
+                        format!("{} ({})", net.name, net.mode.label())
+                    } else {
+                        format!("{} ({}, stopped)", net.name, net.mode.label())
+                    };
+                    if Button::new(label)
+                        .variant(if chosen { Variant::PRIMARY } else { Variant::SECONDARY })
+                        .selected(chosen)
+                        .show(ui)
+                        .clicked()
+                    {
+                        self.virtual_network = net.name.clone();
+                        self.problem.edited(Field::VirtualNetwork, true);
+                    }
+                }
+            });
+        }
+        let saved = self.virtual_network.trim();
+        if saved.is_empty() {
+            caption(ui, "Choose a named virtual network. A guest set to Named network without one does not start.");
+        } else if let Some(net) = self.virtual_networks.iter().find(|net| net.name.eq_ignore_ascii_case(saved)) {
+            caption(ui, &crate::networks::network_summary(net));
+            if !net.active {
+                caption(ui, &format!("{saved} is stopped. Start it in Virtual networks before starting this guest."));
+            }
+            if net.mode == boxcraft_engine::VirtualNetworkMode::Internal && !super::PERSISTENT_HOST {
+                caption(ui, &format!("{saved} is an Internal segment, which starts only on Linux x86-64 QEMU hosts."));
+            }
+        } else {
+            caption(ui, &format!("{saved} is not in this library, so the guest would not start."));
+        }
+        if let Some(why) = self.problem.about(Field::VirtualNetwork) {
+            super::problem(ui, why);
+        }
+    }
 }
 
 /// Whether a disk guest on this host can start with the mode. Only QEMU on Linux goes beyond NAT, and
@@ -2282,7 +2381,7 @@ impl Editor {
 pub(super) fn network_offered(mode: Network) -> bool {
     match mode {
         Network::Disconnected | Network::Nat => true,
-        Network::HostOnly | Network::Internal => super::PERSISTENT_HOST || !super::DISK_NETWORK_HOST,
+        Network::HostOnly | Network::Internal | Network::Named => super::PERSISTENT_HOST || !super::DISK_NETWORK_HOST,
         Network::Bridged => super::PERSISTENT_HOST || super::HYPERV_MANAGED_HOST || !super::DISK_NETWORK_HOST,
     }
 }
@@ -2302,6 +2401,9 @@ fn network_note(mode: Network) -> &'static str {
         }
         Network::Bridged => {
             "Bridged: the guest joins the LAN as a computer of its own and gets its address from the LAN's DHCP server. Port forwarding does not apply."
+        }
+        Network::Named => {
+            "Named network: attaches the guest to a library-defined virtual network with its own subnet, DHCP range, optional IPv6 and DNS domain, or isolated segment."
         }
     }
 }
@@ -2442,6 +2544,36 @@ fn refusal(ui: &mut Ui, message: &str) {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn the_microphone_needs_sound_and_is_cleared_with_it() {
+        use super::{Category, Definition, Editor, MachineId};
+        use craft_ui::testing::Fixture;
+        use std::{cell::RefCell, rc::Rc};
+
+        let config = Definition { name: "Lab".into(), ..Default::default() };
+        let editor = Rc::new(RefCell::new(Editor::new(Some(MachineId::new_v4()), config)));
+        editor.borrow_mut().category = Category::Sound;
+        let shown = Rc::clone(&editor);
+        let mut fixture = Fixture::new(move |ui| {
+            let _ = shown.borrow_mut().show(ui);
+        });
+        fixture.room(egui::vec2(960., 720.)).settle();
+        let mut click = |label: &str| {
+            let found = fixture.by_label(label).expect("checkbox");
+            fixture.click(&found);
+            fixture.settle();
+        };
+        let microphone = "Share this computer's microphone with the guest";
+        click(microphone);
+        assert!(!editor.borrow().microphone, "unavailable while sound is off");
+        click("Play guest sound on this computer");
+        click(microphone);
+        assert!(editor.borrow().definition().unwrap().microphone);
+        click("Play guest sound on this computer");
+        assert!(!editor.borrow().definition().unwrap().microphone);
+    }
+
     use super::{Definition, Editor, Network, SetupPlan};
 
     fn plan(guest: &str, cpus: u16) -> SetupPlan {
@@ -2683,5 +2815,71 @@ mod tests {
         // Advertise only the firmware the current configuration does not use.
         editor.iso_boot_modes = Some((firmware != Firmware::Bios, firmware != Firmware::Uefi));
         assert!(editor.boot_offer(&Status::NativeReady, false).unwrap_err().contains(firmware.label()));
+    }
+
+    #[test]
+    fn named_network_settings_select_library_network_and_warn_when_stopped() {
+        use super::{Category, Field, MachineId};
+        use boxcraft_engine::{VirtualNetwork, VirtualNetworkMode};
+        use craft_ui::testing::Fixture;
+        use egui::Ui;
+        use std::{cell::RefCell, rc::Rc};
+
+        let editor = Rc::new(RefCell::new(Editor::new(
+            Some(MachineId::new_v4()),
+            Definition { name: "Lab".into(), network: Network::Named, ..Default::default() },
+        )));
+        editor.borrow_mut().category = Category::Network;
+        editor.borrow_mut().virtual_networks = vec![
+            VirtualNetwork {
+                name: "lab-a".into(),
+                mode: VirtualNetworkMode::Nat,
+                ipv4_subnet: Some("192.168.100.0/24".into()),
+                dhcp_start: Some("192.168.100.20".into()),
+                ipv6_subnet: None,
+                dns_domain: Some("lab.internal".into()),
+                active: true,
+            },
+            VirtualNetwork {
+                name: "lab-stopped".into(),
+                mode: VirtualNetworkMode::Isolated,
+                ipv4_subnet: Some("192.168.200.0/24".into()),
+                dhcp_start: None,
+                ipv6_subnet: None,
+                dns_domain: None,
+                active: false,
+            },
+        ];
+
+        // Choosing Named network without picking a network refuses save at Field::VirtualNetwork.
+        assert_eq!(editor.borrow().checked().unwrap_err().field, Some(Field::VirtualNetwork));
+
+        let render = {
+            let editor = Rc::clone(&editor);
+            move |ui: &mut Ui| {
+                let mut event = None;
+                editor.borrow_mut().network_page(ui, &mut event);
+            }
+        };
+        let mut fixture = Fixture::new(render);
+        fixture.room(egui::vec2(960., 760.)).settle();
+
+        // Picking the stopped network displays the stopped warning.
+        let stopped_btn = fixture.by_label("lab-stopped (Isolated, stopped)").expect("stopped network button");
+        fixture.click(&stopped_btn);
+        fixture.settle();
+        assert!(fixture.texts().iter().any(|run| run.text.contains("lab-stopped is stopped")));
+
+        // Picking the active network saves cleanly; switching back to NAT clears virtual_network.
+        let active_btn = fixture.by_label("lab-a (NAT)").expect("active network button");
+        fixture.click(&active_btn);
+        fixture.settle();
+        let saved = editor.borrow().checked().expect("valid named network definition");
+        assert_eq!(saved.network, Network::Named);
+        assert_eq!(saved.virtual_network, "lab-a");
+
+        editor.borrow_mut().network = Network::Nat;
+        let nat = editor.borrow().checked().expect("valid NAT definition");
+        assert!(nat.virtual_network.is_empty());
     }
 }

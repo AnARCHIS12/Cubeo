@@ -22,11 +22,13 @@ Commands:
   credits            List the contributors and AI models credited in this copy. Built in, nothing is fetched
   check              Create and immediately release an empty VM. No guest code is run
   plan               Suggest editable hardware and guest settings from a local ISO
-  inspect            Preview an OVF or the first descriptor of an OVA without extraction, or say what a .vbox or .vmx machine or a standalone .img, .raw, .vdi, .vhd or .vmdk disk holds. Nothing is copied, started or changed
+  inspect            Preview an OVF or the first descriptor of an OVA without extraction, a portable .boxcraft archive, a .vbox, .vmx or libvirt .xml machine, or a standalone .img, .raw, .qcow2, .vdi, .vhd or .vmdk disk. Nothing is copied, started or changed
+  import-archive     Import a verified portable native .boxcraft archive with its disks, offline snapshot tree, and portable machine settings. Leaves the imported machine powered off and disconnected
   import-appliance   Import one local raw or stream-optimized VMDK appliance as a QEMU disk machine. Leaves it powered off and disconnected. `inspect` shows what the appliance declares and what an import does not carry
-  import-disk        Copy a standalone raw, VDI, VHD or sparse VMDK disk into a new powered-off, disconnected QEMU machine
+  import-disk        Copy a standalone raw, QCOW2, VDI, VHD or sparse VMDK disk into a new powered-off, disconnected QEMU machine
   import-virtualbox  Copy a trusted cold VirtualBox machine with nearby disks into a new QEMU disk machine
   import-vmware      Copy a trusted cold VMware machine with one nearby single-file growable disk into a new QEMU disk machine
+  import-libvirt     Copy a trusted cold libvirt/QEMU domain XML (such as from GNOME Boxes or virt-manager) with 1 to 4 local file disks into a new powered-off, disconnected QEMU disk machine
   live               Boot a disposable ISO (no disks or network). Wait for exit. On Linux the guest has no window: reconnect from the Cubeo desktop or use capture, send-key and power with the same ID
   disk               Allocate a new sparse disk. Optionally recover a previously interrupted allocation
   disk-encryption    Show whether a machine's disk is encrypted, or change that while it is powered off (Linux x86-64). Passphrases are read as lines from a pipe and never saved. Memory, snapshots with memory and EFI variables are not covered, and the old copy of the disk is not wiped from free space
@@ -60,6 +62,7 @@ Commands:
   clone              Make an independent, powered-off copy of a disk guest without snapshot history
   export-disk        Export a stopped QEMU disk as VDI, VHD or VMDK, selected by the filename extension. The result lists what the file holds and what it leaves out
   export-appliance   Export a powered-off BIOS or UEFI machine, x86, x86-64 or Arm64, as OVA or loose OVF, without snapshots, network configuration or the UEFI variables file. The result lists what is left out
+  export-archive     Export a powered-off QEMU machine as a portable native .boxcraft archive carrying its system and data disks, offline snapshot DAG, and sanitized portable hardware settings. TPM secrets and host-local settings are never exported
   send-key           Press one guest key, such as enter, up, esc or f12, alone or with ctrl, alt, shift or super held: shift+f10, ctrl+c, alt+f4, ctrl+alt+f3, super. A key is a name, a lowercase letter, a digit or an unshifted US-keyboard symbol. Ctrl+alt+delete requires --confirm
   usb-attach         Plug a host USB device, an id from `devices`, into a running disk guest. Keyboards, storage and hubs are refused, and your account needs read and write access to the device
   usb-detach         Unplug a device that `usb-attach` plugged in
@@ -73,9 +76,11 @@ Commands:
   send-file          Copy one host file of up to 64 MiB to a new path in a running disk guest. The guest must run qemu-guest-agent
   send-dir           Copy one host directory (up to 64 MiB, 256 files, depth 16, rejecting all symbolic links) into a POSIX directory inside a running disk guest through qemu-guest-agent
   fetch-file         Copy one guest file of up to 64 MiB from a running disk guest to a new host path. The guest must run qemu-guest-agent
+  fetch-dir          Copy one POSIX guest directory (up to 64 MiB, 256 files, depth 16, rejecting symbolic links) from a running disk guest to a new host directory through qemu-guest-agent
   guest-info         Ask qemu-guest-agent in a running disk guest for its OS, hostname and IP addresses. Fails within a few seconds when no agent answers
   guest-exec         Run one command in a running disk guest through qemu-guest-agent and print its exit code and up to 1 MiB of each output stream. Waits up to 60 seconds. Put the command after `--`
   snapshot           Work with QEMU disk snapshots (covering the system disk, attached data disks, UEFI variables and portable hardware settings while powered off), or on Windows full copies of a powered-off Hyper-V disk. On a running single-disk Linux BIOS guest they include memory. Restore and delete require --confirm. Rename takes --to. Describe takes --description. Both need a powered-off guest
+  network            Manage library-defined named virtual networks (NAT, Isolated or Internal segments)
   bridges            List what a Bridged disk guest can join here: host bridges and tap devices this account owns on Linux, Hyper-V virtual switches on Windows. Each one that cannot be used says why and what an administrator would change. Reads only: Cubeo never creates a bridge, tap or switch, or edits network configuration
   devices            List Linux USB and display devices and reasons for blocked assignments
   gpu-readiness      Report what GPU passthrough still needs on this Linux host, with the host steps for each adapter and what is already done, or on Windows which GPUs Hyper-V can partition for a guest. Reads only and changes nothing: you run the steps. Not yet checked on physical GPUs
@@ -191,7 +196,7 @@ Options:
 ## inspect
 
 ```text
-Preview an OVF or the first descriptor of an OVA without extraction, or say what a .vbox or .vmx machine or a standalone .img, .raw, .vdi, .vhd or .vmdk disk holds. Nothing is copied, started or changed
+Preview an OVF or the first descriptor of an OVA without extraction, a portable .boxcraft archive, a .vbox, .vmx or libvirt .xml machine, or a standalone .img, .raw, .qcow2, .vdi, .vhd or .vmdk disk. Nothing is copied, started or changed
 
 Usage: cubeo-cli inspect [OPTIONS] <PATH>
 
@@ -200,6 +205,23 @@ Arguments:
 
 Options:
       --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+  -h, --help               Print help
+```
+
+## import-archive
+
+```text
+Import a verified portable native .boxcraft archive with its disks, offline snapshot tree, and portable machine settings. Leaves the imported machine powered off and disconnected
+
+Usage: cubeo-cli import-archive [OPTIONS] --trust-source <PATH>
+
+Arguments:
+  <PATH>  
+
+Options:
+      --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+      --name <NAME>        
+      --trust-source       Proceed after reviewing `inspect` for this untrusted archive source
   -h, --help               Print help
 ```
 
@@ -226,7 +248,7 @@ Options:
 ## import-disk
 
 ```text
-Copy a standalone raw, VDI, VHD or sparse VMDK disk into a new powered-off, disconnected QEMU machine
+Copy a standalone raw, QCOW2, VDI, VHD or sparse VMDK disk into a new powered-off, disconnected QEMU machine
 
 Usage: cubeo-cli import-disk [OPTIONS] --architecture <ARCHITECTURE> --firmware <FIRMWARE> <PATH>
 
@@ -276,6 +298,24 @@ Options:
       --name <NAME>                  Override the VM name stored in the source settings
       --architecture <ARCHITECTURE>  Guest bitness: x86 or x86_64
       --trust-source                 Confirm the source VM is shut down and its settings and disk are trusted
+  -h, --help                         Print help
+```
+
+## import-libvirt
+
+```text
+Copy a trusted cold libvirt/QEMU domain XML (such as from GNOME Boxes or virt-manager) with 1 to 4 local file disks into a new powered-off, disconnected QEMU disk machine
+
+Usage: cubeo-cli import-libvirt [OPTIONS] --trust-source <PATH>
+
+Arguments:
+  <PATH>  
+
+Options:
+      --library <LIBRARY>            Inventory file. Defaults to the per-user Cubeo data directory
+      --name <NAME>                  Override the VM name stored in the domain XML
+      --architecture <ARCHITECTURE>  Guest architecture (inferred from the domain XML when declared)
+      --trust-source                 Confirm the source VM is shut down and its domain XML and disks are trusted
   -h, --help                         Print help
 ```
 
@@ -837,6 +877,24 @@ Options:
   -h, --help               Print help
 ```
 
+## export-archive
+
+```text
+Export a powered-off QEMU machine as a portable native .boxcraft archive carrying its system and data disks, offline snapshot DAG, and sanitized portable hardware settings. TPM secrets and host-local settings are never exported
+
+Usage: cubeo-cli export-archive [OPTIONS] <ID> <DESTINATION>
+
+Arguments:
+  <ID>           
+  <DESTINATION>  
+
+Options:
+      --include-uefi-vars  Include UEFI variable stores (`vars.fd` and per-snapshot saved variables) for a UEFI machine
+      --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+      --without-tpm        Export a machine that has a TPM without its TPM state, which is never exported
+  -h, --help               Print help
+```
+
 ## send-key
 
 ```text
@@ -1061,6 +1119,23 @@ Options:
   -h, --help               Print help
 ```
 
+## fetch-dir
+
+```text
+Copy one POSIX guest directory (up to 64 MiB, 256 files, depth 16, rejecting symbolic links) from a running disk guest to a new host directory through qemu-guest-agent
+
+Usage: cubeo-cli fetch-dir [OPTIONS] <ID> <GUEST_PATH> <DIRECTORY>
+
+Arguments:
+  <ID>          
+  <GUEST_PATH>  
+  <DIRECTORY>   
+
+Options:
+      --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+  -h, --help               Print help
+```
+
 ## guest-info
 
 ```text
@@ -1111,6 +1186,27 @@ Options:
       --description <DESCRIPTION>  Snapshot description for describe. An empty string removes it
       --confirm                    
   -h, --help                       Print help
+```
+
+## network
+
+```text
+Manage library-defined named virtual networks (NAT, Isolated or Internal segments)
+
+Usage: cubeo-cli network [OPTIONS] <COMMAND>
+
+Commands:
+  list    List all named virtual networks and the machines attached to each
+  create  Create a named virtual network with its own mode, subnet, DHCP start and DNS domain
+  edit    Edit or rename a named virtual network while no attached guest is running
+  start   Start a stopped virtual network so attached machines can boot on it
+  stop    Stop a virtual network while no attached machine is running
+  delete  Delete a virtual network that no machine references
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+  -h, --help               Print help
 ```
 
 ## bridges
@@ -1265,9 +1361,11 @@ Options:
       --monitors <MONITORS>
           1 or 2 guest monitors for a QEMU disk boot on Linux. 2 needs a 64-bit guest on the virtio display adapter
       --network <NETWORK>
-          disconnected, nat, host-only (forwarded ports only, no outside access), internal (a segment shared with other internal guests of this library, no host or outside access) or bridged (the LAN, through --bridge). Host-only and internal are for Linux disk guests
+          disconnected, nat, host-only (forwarded ports only, no outside access), internal (a segment shared with other internal guests of this library, no host or outside access), bridged (the LAN, through --bridge) or named (a library virtual network chosen with --virtual-network). Host-only and internal are for QEMU disk guests
       --bridge <BRIDGE>
           What a bridged guest joins: a host bridge or a tap device this account owns on Linux, or an External Hyper-V virtual switch on Windows, by name. `bridges` lists them. Pass an empty string to clear it. Not available on a Mac
+      --virtual-network <VIRTUAL_NETWORK>
+          Name of a library virtual network from `network list` when `--network named` is chosen. Pass an empty string to clear it
       --network-delay-ms <NETWORK_DELAY_MS>
           Hold the adapter's packets and release them together every this many milliseconds, 0 (off) to 1000. Linux disk guests, from the next start. It adds a varying delay and slows transfers; it is not a bandwidth limit
       --serial <SERIAL>
@@ -1283,7 +1381,9 @@ Options:
       --secure-boot <SECURE_BOOT>
           off, capable or enforcing. Secure Boot firmware for a UEFI disk guest on a Linux host. capable enrolls no keys and checks no signatures. enforcing starts from the host's variables file with keys enrolled. To change it on a machine with a disk, use edit with --replace-variables
       --sound <SOUND>
-          true or false. Give a Linux disk guest a playback-only sound card through PulseAudio or PipeWire. No microphone [possible values: true, false]
+          true or false. Give a Linux disk guest a sound card through PulseAudio or PipeWire. Playback-only unless `--microphone true` is also set [possible values: true, false]
+      --microphone <MICROPHONE>
+          true or false. Share this computer's microphone with a Linux disk guest (needs `--sound true`). Off by default; turn it off and restart the guest to take it back [possible values: true, false]
       --balloon <BALLOON>
           true or false. Give a Linux disk guest a virtio memory balloon, so `memory` can lower its memory while it runs. A guest without the virtio balloon driver ignores it [possible values: true, false]
       --overcommit <OVERCOMMIT>
@@ -1360,9 +1460,11 @@ Options:
       --monitors <MONITORS>
           1 or 2 guest monitors for a QEMU disk boot on Linux. 2 needs a 64-bit guest on the virtio display adapter
       --network <NETWORK>
-          disconnected, nat, host-only (forwarded ports only, no outside access), internal (a segment shared with other internal guests of this library, no host or outside access) or bridged (the LAN, through --bridge). Host-only and internal are for Linux disk guests
+          disconnected, nat, host-only (forwarded ports only, no outside access), internal (a segment shared with other internal guests of this library, no host or outside access), bridged (the LAN, through --bridge) or named (a library virtual network chosen with --virtual-network). Host-only and internal are for QEMU disk guests
       --bridge <BRIDGE>
           What a bridged guest joins: a host bridge or a tap device this account owns on Linux, or an External Hyper-V virtual switch on Windows, by name. `bridges` lists them. Pass an empty string to clear it. Not available on a Mac
+      --virtual-network <VIRTUAL_NETWORK>
+          Name of a library virtual network from `network list` when `--network named` is chosen. Pass an empty string to clear it
       --network-delay-ms <NETWORK_DELAY_MS>
           Hold the adapter's packets and release them together every this many milliseconds, 0 (off) to 1000. Linux disk guests, from the next start. It adds a varying delay and slows transfers; it is not a bandwidth limit
       --serial <SERIAL>
@@ -1378,7 +1480,9 @@ Options:
       --secure-boot <SECURE_BOOT>
           off, capable or enforcing. Secure Boot firmware for a UEFI disk guest on a Linux host. capable enrolls no keys and checks no signatures. enforcing starts from the host's variables file with keys enrolled. To change it on a machine with a disk, use edit with --replace-variables
       --sound <SOUND>
-          true or false. Give a Linux disk guest a playback-only sound card through PulseAudio or PipeWire. No microphone [possible values: true, false]
+          true or false. Give a Linux disk guest a sound card through PulseAudio or PipeWire. Playback-only unless `--microphone true` is also set [possible values: true, false]
+      --microphone <MICROPHONE>
+          true or false. Share this computer's microphone with a Linux disk guest (needs `--sound true`). Off by default; turn it off and restart the guest to take it back [possible values: true, false]
       --balloon <BALLOON>
           true or false. Give a Linux disk guest a virtio memory balloon, so `memory` can lower its memory while it runs. A guest without the virtio balloon driver ignores it [possible values: true, false]
       --overcommit <OVERCOMMIT>
