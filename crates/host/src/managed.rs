@@ -1426,6 +1426,19 @@ fn validate_guest_relative_path(rel: &str) -> Result<usize, String> {
     Ok(depth)
 }
 
+#[test]
+fn a_guest_listing_error_carries_no_control_characters() {
+    let outcome = RawGuestExec {
+        exit_code: Some(1),
+        signal: None,
+        stdout: Vec::new(),
+        stderr: "\u{1b}]52;c;aGk=\u{7}no".into(),
+        truncated: false,
+    };
+    let error = parse_guest_directory_listing(&outcome).err().expect("an error");
+    assert!(!error.chars().any(char::is_control), "{error:?}");
+}
+
 fn parse_guest_directory_listing(outcome: &RawGuestExec) -> Result<GuestDirectoryListing, String> {
     if outcome.truncated {
         return Err("Guest directory listing exceeded the transfer limit.".into());
@@ -1437,7 +1450,7 @@ fn parse_guest_directory_listing(outcome: &RawGuestExec) -> Result<GuestDirector
         Some(4) => return Err(format!("Directory exceeds the maximum nesting depth of {DIR_MAX_DEPTH}.")),
         Some(5) => return Err("Cannot read a directory inside the guest (permission denied or unreadable).".into()),
         _ => {
-            let detail = outcome.stderr.trim();
+            let detail = printable(outcome.stderr.trim());
             return Err(if detail.is_empty() {
                 "Could not read the target directory inside the guest.".to_owned()
             } else {
