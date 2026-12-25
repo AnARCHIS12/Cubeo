@@ -496,7 +496,8 @@ fn host_reports_the_selected_qemu_vnc_support_without_starting_a_guest() {
         std::fs::write(
             &qemu,
             format!(
-                "#!/bin/sh\ncase \"$1\" in\n --version) echo 'QEMU emulator version 11.1.3' ;;\n -help) {options} ;;\n *) : > \"$QEMU_LAUNCH_SENTINEL\"; exit 99 ;;\nesac\n"
+                // `-machine none` is the sandbox probe: it has no board, so it cannot run a guest.
+                "#!/bin/sh\ncase \"$1\" in\n --version) echo 'QEMU emulator version 11.1.3' ;;\n -help) {options} ;;\n *) case \"$*\" in *'-machine none '*) exit 1 ;; esac\n    : > \"$QEMU_LAUNCH_SENTINEL\"; exit 99 ;;\nesac\n"
             ),
         )
         .unwrap();
