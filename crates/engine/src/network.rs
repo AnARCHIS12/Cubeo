@@ -144,6 +144,12 @@ mod tests {
             fs::DirBuilder::new().create(part).unwrap();
         }
         fs::write(folder.join("spec.json"), b"{}").unwrap();
+        if !cfg!(any(qemu_host, target_os = "windows")) {
+            // Without a disk store (FreeBSD, Linux on Arm) the folder is not read and nothing forwards.
+            assert_eq!(manager.disk_engine(id), None);
+            assert!(manager.forwarding(id).is_err());
+            return;
+        }
         assert_eq!(manager.disk_engine(id), Some(crate::DiskEngine::Qemu));
         assert_eq!(manager.forwarding(id).is_ok(), super::FORWARDING_HOST, "a QEMU disk");
         // The host's own engine keeps the disk it made, and has no port forwarding.
