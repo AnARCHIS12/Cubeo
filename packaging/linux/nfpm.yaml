@@ -79,6 +79,13 @@ contents:
   - src: /usr/lib/${NFPM_NAME}/cubeo-server
     dst: /usr/bin/${NFPM_SERVER}
     type: symlink
+  # Login scripts, MCP clients and SSH providers set up with 0.1.1 name the old commands.
+  - src: /usr/lib/${NFPM_NAME}/cubeo-cli
+    dst: /usr/bin/boxcraft-cli
+    type: symlink
+  - src: /usr/lib/${NFPM_NAME}/cubeo-server
+    dst: /usr/bin/boxcraft-server
+    type: symlink
   - src: ${STAGE}/usr/share/
     dst: /usr/share/
     type: tree

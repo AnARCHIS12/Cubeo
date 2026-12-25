@@ -105,7 +105,7 @@ WRAPPER
   rm -rf "$WORK/stage/share/icons/hicolor"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
-  sed "s|ai\.storyteller\.boxcraft|$FLATPAK_ID|g" \
+  sed "s|io\.github\.anarchis12\.Cubeo|$FLATPAK_ID|g" \
     "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else
   cp "$HERE/flatpak/$APP_ID.bundle.yml" "$WORK/$FLATPAK_ID.yml"

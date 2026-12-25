@@ -53,7 +53,11 @@ fn adopt(dir: &Path) -> io::Result<()> {
     for (before, now) in BEFORE {
         let (before, now) = (checked_path(dir, before, false)?, checked_path(dir, now, false)?);
         if before.symlink_metadata().is_ok() && now.symlink_metadata().is_err() {
-            fs::rename(before, now)?;
+            match fs::rename(before, now) {
+                // Another process gave it its name first.
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                done => done?,
+            }
         }
     }
     Ok(())
@@ -79,9 +83,9 @@ pub fn record(dir: &Path, known: &[&Path], event: &str) {
 }
 
 fn text(dir: &Path) -> io::Result<String> {
-    adopt(dir)?;
+    // Reading changes nothing, so a read-only library or a backup still shows its log.
     let mut data = Vec::new();
-    for name in [OLD, NAME] {
+    for name in [BEFORE[1].0, BEFORE[0].0, OLD, NAME] {
         match File::open(checked_path(dir, name, false)?) {
             Ok(file) => drop(file.take(2 * CAP).read_to_end(&mut data)?),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -170,4 +174,13 @@ fn an_earlier_log_keeps_its_lines_under_the_new_name() {
     let log = text(dir).unwrap();
     assert!(log.contains("before the rename") && log.contains("Start requested."), "{log}");
     assert!(dir.join("cubeo.log").is_file() && !dir.join("boxcraft.log").exists());
+}
+
+#[test]
+fn reading_an_earlier_log_does_not_rename_it() {
+    let machine = tempfile::tempdir().unwrap();
+    let dir = machine.path();
+    fs::write(dir.join("boxcraft.log"), "2026-01-01 00:00:00Z Start failed.\n").unwrap();
+    assert!(text(dir).unwrap().contains("Start failed."));
+    assert!(dir.join("boxcraft.log").is_file() && !dir.join("cubeo.log").exists());
 }

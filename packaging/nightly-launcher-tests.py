@@ -44,14 +44,14 @@ def launchers():
 
 
 TAR_LAUNCHER = LINUX / "nightly-launch.sh"
-TAR_IDENTITY = "io.github.anarchis12.Cubeo.nightly"
+TAR_IDENTITY = "ai.storyteller.boxcraft.nightly"
 RECORDER = '#!/bin/sh\nfor arg in "$@"; do printf "<%s>\\n" "$arg"; done\n'
 
 
 DEFAULTS = {
     "APP_ID": "io.github.anarchis12.Cubeo",
     "NIGHTLY_APP_ID": "io.github.anarchis12.Cubeo.nightly-v1",
-    "NIGHTLY_PACKAGE_ID": "io.github.anarchis12.Cubeo.nightly",
+    "NIGHTLY_PACKAGE_ID": "ai.storyteller.boxcraft.nightly",
 }
 
 
@@ -112,7 +112,7 @@ class LinuxLaunchers(unittest.TestCase):
         self.assertIn('"README.md",', policy)
         nightly = (LINUX / "nightly.sh").read_text(encoding="utf-8")
         self.assertIn('cp "$NIGHTLY_GUI" "$STAGE/boxcraft-bin"', nightly)
-        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/cubeo"', nightly,
+        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/boxcraft"', nightly,
                       "the tar installs the canonical template, not its own copy of the protocol")
 
     def test_every_format_passes_an_existing_profile_pair_through(self):

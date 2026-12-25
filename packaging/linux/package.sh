@@ -244,6 +244,15 @@ WRAPPER
   # shellcheck disable=SC2016
   sed "s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_NAME}|$NFPM_NAME|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g;s|\${NFPM_SERVER}|$NFPM_SERVER|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
+    # A Nightly installs beside the stable package: it takes over neither its name nor its commands.
+    python3 - "$WORK/nfpm.yaml" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+text = re.sub(r"(?m)^(replaces|conflicts):\n  - boxcraft\n", "", text)
+text = re.sub(r"(?m)^  - src: .*\n    dst: /usr/bin/boxcraft-(cli|server)\n    type: symlink\n", "", text)
+path.write_text(text, encoding="utf-8")
+PY
     # Nightly replaces the /usr/bin/cubeo symlink with the profile-isolating wrapper script.
     python3 - "$WORK/nfpm.yaml" "$NFPM_STAGE/usr/bin/$NFPM_BIN" "/usr/bin/$NFPM_BIN" <<'PY'
 import pathlib, sys

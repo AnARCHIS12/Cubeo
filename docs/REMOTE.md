@@ -11,7 +11,7 @@ Use a dedicated unprivileged host account and library. Register the fixed
 subsystem in the host's `sshd_config`:
 
 ```text
-Subsystem boxcraft-provider /opt/boxcraft/cubeo-server --library /var/lib/cubeo/library.json
+Subsystem boxcraft-provider /opt/boxcraft/cubeo-server --library /var/lib/boxcraft/library.json
 ```
 
 On Windows use [Windows OpenSSH Server](https://learn.microsoft.com/windows-server/administration/openssh/openssh_server_configuration),

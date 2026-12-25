@@ -24,14 +24,14 @@ chmod 755 "$STAGE/boxcraft-bin"
 # (packaging/linux/nightly-launch.sh, rendered from craft-common-actions's
 # scripts/nightly-launcher.sh.in): `cubeo` starts `boxcraft-bin` beside it on the
 # nightly-v1 profile under the Nightly package identity.
-install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/cubeo"
+install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/boxcraft"
 cp "$ROOT/assets/app-icon/boxcraft-nightly.png" "$STAGE/boxcraft-nightly.png"
 install -m644 "$ROOT/crates/io/assets/osinfo-db"/*.tar.xz "$STAGE/osinfo-db/"
 add_qemu_bundle "$STAGE"
 add_virtio_win "$STAGE"
 nightly_copy_notices "$STAGE"
 # The staged launcher must reach the built flavor, not just the binary it names.
-packed_version="$("$STAGE/cubeo" --version)" || nightly_die 'the archive launcher could not start the built binary'
+packed_version="$("$STAGE/boxcraft" --version)" || nightly_die 'the archive launcher could not start the built binary'
 [[ "$packed_version" == "BoxCraft $VERSION (nightly-v1)" ]] || nightly_die 'the archive launcher is not the prepared nightly identity'
 # The private mktemp cwd is the helper authority root, not a CLI path parent.
 (cd "$NIGHTLY_WORK" && python3 "$ROOT/packaging/nightly-archive.py" linux stage archive.tar.gz)

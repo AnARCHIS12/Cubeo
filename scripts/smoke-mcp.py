@@ -56,7 +56,7 @@ def session(cli, *flags):
     try:
         info = rpc("initialize", protocolVersion="2025-06-18", capabilities={},
                    clientInfo={"name": "boxcraft-smoke", "version": "1"})
-        assert info["serverInfo"]["name"] == "boxcraft"
+        assert info["serverInfo"]["name"] == "cubeo"
         process.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         yield tool, {item["name"] for item in rpc("tools/list")["tools"]}
     finally:

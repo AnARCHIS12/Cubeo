@@ -56,7 +56,7 @@ modules:
   # QEMU and the libraries the freedesktop runtime lacks, from their published releases, with the
   # configure options of packaging/qemu/build.sh (keep the two lists the same). QEMU lands in
   # /app/lib/cubeo/qemu, beside BoxCraft's own programs, where crates/model's tools lookup
-  # finds it; its notices and source offer are in share/doc/cubeo-qemu there
+  # finds it; its notices and source offer are in share/doc/boxcraft-qemu there
   # (docs/BUNDLED-SOFTWARE.md). glib, pixman, nettle, zlib, libusb and libpulse come from the
   # runtime. swtpm, virtiofsd and xorriso are not bundled, so the TPM option and guided setup stay
   # unavailable in the Flatpak. Shared folders use QEMU's own 9p server and need none of them.
@@ -139,7 +139,7 @@ modules:
         rm -rf $Q/share/applications $Q/share/icons $Q/include $Q/libexec $Q/var
       - cd "$FLATPAK_BUILDER_BUILDDIR" && boxcraft-packaging/notices.sh . /app/lib/cubeo/qemu "the sources this Flatpak's manifest names, which flatpak-builder --bundle-sources packs"
       - >-
-        D=/app/lib/cubeo/qemu/share/doc/cubeo-qemu;
+        D=/app/lib/cubeo/qemu/share/doc/boxcraft-qemu;
         printf 'libslirp (/app/lib)\t4.9.8\tBSD-3-Clause\tlibslirp-v4.9.8.tar.gz from gitlab.freedesktop.org\n' >>$D/COMPONENTS;
         printf 'libfdt (/app/lib, from dtc)\t1.8.1\tBSD-2-Clause OR GPL-2.0-or-later\tdtc-1.8.1.tar.xz from kernel.org\n' >>$D/COMPONENTS;
         cp /app/share/doc/cubeo-qemu-libs/* $D/licenses/

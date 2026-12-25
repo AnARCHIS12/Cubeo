@@ -12,8 +12,15 @@ use crate::profile::PORTABLE_MARKER;
 pub const APP_ID: &str = "boxcraft";
 
 const PROFILE_FOLDERS: &[&str] = &["library.boxcraft.json.machines", "logs"];
-const STABLE_DIR_NAMES: &[&str] =
-    &["boxcraft", "BoxCraft", "ai.storyteller.boxcraft", "ai.storyteller.BoxCraft", "io.github.anarchis12.Cubeo"];
+const STABLE_DIR_NAMES: &[&str] = &[
+    "boxcraft",
+    "BoxCraft",
+    "ai.storyteller.boxcraft",
+    "ai.storyteller.BoxCraft",
+    "io.github.anarchis12.Cubeo",
+    "cubeo",
+    "Cubeo",
+];
 
 /// Returns BoxCraft's [`AppProfileSpec`] populated from the current process environment.
 pub fn spec() -> AppProfileSpec {
@@ -236,7 +243,9 @@ mod tests {
                 "BoxCraft",
                 "ai.storyteller.boxcraft",
                 "ai.storyteller.BoxCraft",
-                "io.github.anarchis12.Cubeo"
+                "io.github.anarchis12.Cubeo",
+                "cubeo",
+                "Cubeo"
             ]
         );
         assert_eq!(spec.stable_package_id, "io.github.anarchis12.Cubeo");

@@ -36,7 +36,7 @@ def main():
         answers = {
             "CLI --version": run(cli, "--version").strip().removeprefix("cubeo-cli "),
             "server --version": run(server, "--version").strip().removeprefix("cubeo-server "),
-            "support bundle": json.loads(install)["boxcraft"],
+            "support bundle": json.loads(install)["cubeo"],
             "MCP serverInfo": mcp["result"]["serverInfo"]["version"],
         }
         failures = [f"{name}: expected {version}, got {actual}" for name, actual in answers.items() if actual != version]
