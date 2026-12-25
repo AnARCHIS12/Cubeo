@@ -9,6 +9,8 @@ It is a fork of BoxCraft, for Linux and FreeBSD.
 
 English · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md) · [Esperanto](docs/i18n/README.eo.md) · **[Website](https://anarchis12.github.io/Cubeo/)**
 
+> The translations are incomplete: translation is in progress. [Help is welcome](https://github.com/AnARCHIS12/Cubeo/issues/1).
+
 ![The Cubeo window with four virtual machines](docs/manager.png)
 
 ## Quick start

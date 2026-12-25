@@ -9,6 +9,8 @@ Cubeo estas simpla programo por krei kaj ruli virtualajn maŝinojn.
 
 [English](../../README.md) · [Français](README.fr.md) · [Español](README.es.md) · Esperanto · **[Retejo](https://anarchis12.github.io/Cubeo/)**
 
+> La tradukoj estas nekompletaj: la tradukado daŭras. [Vi povas kontribui](https://github.com/AnARCHIS12/Cubeo/issues/1).
+
 ![La fenestro de Cubeo kun kvar virtualaj maŝinoj](../../docs/manager.png)
 
 ## Rapida komenco

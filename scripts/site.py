@@ -94,6 +94,10 @@ WORDS = {
     "build": ("Build it yourself", "Compiler soi-même", "Compilarlo", "Kompili mem"),
     "build2": ("Rust 1.95 or newer, Git and QEMU.", "Rust 1.95 ou plus, Git et QEMU.",
                "Rust 1.95 o superior, Git y QEMU.", "Rust 1.95 aŭ pli nova, Git kaj QEMU."),
+    "wip": ("The application's translations are incomplete: translation is in progress.",
+            "Les traductions de l'application sont incomplètes : la traduction est en cours.",
+            "Las traducciones de la aplicación están incompletas: la traducción está en curso.",
+            "La tradukoj de la aplikaĵo estas nekompletaj: la tradukado daŭras."),
     "english": ("The documentation is only in English for now: translations are not there yet.",
                 "Pour l'instant, la documentation n'est qu'en anglais : les traductions ne sont pas encore là.",
                 "Por ahora, la documentación solo está en inglés: las traducciones aún no están.",
@@ -163,7 +167,7 @@ def clean_links(document):
 
 
 def home():
-    hero = (f'<div class="hero"><div>{t("title", "h1")}{t("intro", "p")}'
+    hero = (f'<div class="hero"><div>{t("title", "h1")}{t("intro", "p")}<p class="badge">{t("wip")} <a href="https://github.com/AnARCHIS12/Cubeo/issues/1">{t("contribute")}</a></p>'
             f'<div class="actions"><a class="btn" href="download.html"><img src="icons/download.svg" alt="">{t("get")}</a>'
             f'</div></div><img src="manager.png" width="1000" height="700" alt="Cubeo"></div>')
     cards = "".join(
