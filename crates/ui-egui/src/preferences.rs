@@ -3,26 +3,53 @@
 //! same ones. A change is saved as it is made.
 use super::{Desktop, Pick, action, caption, gaps, heading, section};
 use boxcraft_engine::{Control, Definition, Manager, Network, OnClose, PreferenceStore, Preferences};
+use craft_behavior::{Selection, keyed};
 use craft_dialogs::FileDialog;
 use craft_theme::Variant;
 use craft_theme::variant::Tone;
 use craft_ui::buttons::Button;
 use craft_ui::choice::{Checkbox, Segmented};
-use craft_ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft_ui::display::{Divider, Text};
+use craft_ui::contract::{
+    Bind, Entry, FieldLayout, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
+};
+use craft_ui::display::Text;
 use craft_ui::form::{Field, FieldGroup, Help};
+use craft_ui::list::{List, ListRow};
 use craft_ui::notices::Notice;
 use craft_ui::runtime::access::{Politeness, announce};
 use craft_ui::text::TextField;
 use egui::Ui;
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+/// The room the category list takes beside its page.
+const CATEGORY_LIST_WIDTH: f32 = 148.;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
 enum Category {
     #[default]
     General,
     NewMachines,
     RunningGuests,
+}
+
+impl Category {
+    const ALL: [Self; 3] = [Self::General, Self::NewMachines, Self::RunningGuests];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::General => "General",
+            Self::NewMachines => "New machines",
+            Self::RunningGuests => "Running guests",
+        }
+    }
+
+    fn logo(self) -> &'static crate::guest_icons::Logo {
+        match self {
+            Self::General => &crate::art::GENERAL,
+            Self::NewMachines => &crate::art::NEW,
+            Self::RunningGuests => &crate::art::SHOW,
+        }
+    }
 }
 
 pub(super) struct Panel {
@@ -301,25 +328,35 @@ impl Desktop {
         }
     }
 
+    /// The categories as one list beside their page, as a machine's settings show theirs.
+    fn preference_categories(&mut self, ui: &mut Ui) {
+        let rows = keyed(&Category::ALL, |category| *category).with_text(|category| category.label().into());
+        let mut selection = Selection::single(self.preferences.category);
+        List::<Category>::new("Preferences category")
+            .select(SelectMode::Single)
+            .sizing(Sizing::FillWidth)
+            .natural_height(true)
+            .selection(Bind::bound(&mut selection))
+            .show_items(ui, &rows, &mut |category, _| {
+                ListRow::new(category.label()).icon(crate::art::spec(category.logo()))
+            });
+        if let Some(&picked) = selection.items.first() {
+            self.preferences.category = picked;
+        }
+    }
+
     pub(super) fn preferences_page(&mut self, ui: &mut Ui) {
-        heading(
-            ui,
-            if self.nightly.is_some() {
+        if self.nightly.is_some() {
+            heading(
+                ui,
                 super::i18n::tr(
                     "Cubeo Nightly preferences",
                     "Préférences Cubeo Nightly",
                     "Preferencias de Cubeo Nightly",
                     "Agordoj de Cubeo Nightly",
-                )
-            } else {
-                super::i18n::tr(
-                    "Cubeo preferences",
-                    "Préférences de Cubeo",
-                    "Preferencias de Cubeo",
-                    "Agordoj de Cubeo",
-                )
-            },
-        );
+                ),
+            );
+        }
         caption(
             ui,
             "For every machine and library you use on this computer. A machine's own choices are in its Settings. A change is saved as you make it.",
@@ -365,209 +402,218 @@ impl Desktop {
             }
         });
         ui.add_space(gaps(ui).item);
-        let categories = [
-            Entry::new(Category::General, "General"),
-            Entry::new(Category::NewMachines, "New machines"),
-            Entry::new(Category::RunningGuests, "Running guests"),
-        ];
-        Segmented::new("Preferences category", Bind::bound(&mut self.preferences.category), &categories).show(ui);
-        Divider::horizontal().show(ui);
-        ui.add_space(gaps(ui).item);
-        match self.preferences.category {
-            Category::General => {
-                section(ui, super::i18n::tr("Updates", "Mises à jour", "Actualizaciones", "Ĝisdatigoj"));
-                if self.nightly.is_some() {
-                    caption(
-                        ui,
-                        "Update checks and self-updates are disabled in Cubeo Nightly so it never reads or changes stable update pins.",
-                    );
-                } else {
-                    Checkbox::new(Bind::bound(&mut draft.updates.check_at_start))
-                        .label("Check for updates when Cubeo starts")
-                        .show(ui);
-                    caption(
-                        ui,
-                        "Off by default: Cubeo contacts no service unless you ask. With this on, every start asks GitHub for the newest release and says nothing unless there is one. Help → Check for Updates… works either way.",
-                    );
-                }
-                ui.add_space(gaps(ui).section);
-                section(ui, super::i18n::tr("Library", "Bibliothèque", "Biblioteca", "Biblioteko"));
-                let open_now = self.manager.path().to_owned();
-                let readout = |ui: &mut Ui, label: &'static str, path: &Path| {
-                    let path = path.display().to_string();
-                    Field::new(label).value(path.clone()).show(ui, |ui, _| Text::new(path.clone()).show(ui));
-                };
-                readout(ui, "Open now", &open_now);
-                // Named on the command line, or changed since this window opened.
-                let next = current
-                    .library()
-                    .or_else(|| self.preferences.default_library.clone())
-                    .or_else(boxcraft_engine::default_library);
-                if let Some(next) = next.filter(|next| *next != open_now) {
-                    readout(ui, "At the next start", &next);
-                }
-                ui.horizontal_wrapped(|ui| {
-                    reveal = action(ui, "Reveal", "folder", Variant::SECONDARY);
-                    let idle = !self.dialogs.is_open() && self.dialogs.queued() == 0;
-                    if Button::new("Open another library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked()
-                    {
-                        pick = Some(
-                            FileDialog::open().title("Choose a Cubeo library file").filter("Cubeo library", &["json"]),
-                        );
-                    }
-                    if Button::new("New library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked() {
-                        pick = Some(
-                            FileDialog::save()
-                                .title("Choose where the new library file goes")
-                                .file_name("library.boxcraft.json")
-                                .filter("Cubeo library", &["json"]),
-                        );
-                    }
-                    if Button::new("Use the default library")
-                        .variant(Variant::SECONDARY)
-                        .enabled(!current.library.path.is_empty())
-                        .show(ui)
-                        .clicked()
-                    {
-                        draft.library.path.clear();
+        ui.horizontal_top(|ui| {
+            super::boxed(ui).show(ui, |ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(CATEGORY_LIST_WIDTH);
+                    self.preference_categories(ui);
+                });
+            });
+            ui.add_space(gaps(ui).item);
+            super::boxed(ui).show(ui, |ui| {
+                ui.vertical(|ui| {
+                    ui.set_min_width(ui.available_width());
+                    let category = self.preferences.category;
+                    super::band(ui, category.logo(), category.label());
+                    ui.add_space(gaps(ui).inline);
+                    match self.preferences.category {
+                        Category::General => {
+                            section(ui, super::i18n::tr("Updates", "Mises à jour", "Actualizaciones", "Ĝisdatigoj"));
+                            if self.nightly.is_some() {
+                                caption(
+                                    ui,
+                                    "Update checks and self-updates are disabled in Cubeo Nightly so it never reads or changes stable update pins.",
+                                );
+                            } else {
+                                Checkbox::new(Bind::bound(&mut draft.updates.check_at_start))
+                                    .label("Check for updates when Cubeo starts")
+                                    .show(ui);
+                                caption(
+                                    ui,
+                                    "Off by default: Cubeo contacts no service unless you ask. With this on, every start asks GitHub for the newest release and says nothing unless there is one. Help → Check for Updates… works either way.",
+                                );
+                            }
+                            ui.add_space(gaps(ui).section);
+                            section(ui, super::i18n::tr("Library", "Bibliothèque", "Biblioteca", "Biblioteko"));
+                            let open_now = self.manager.path().to_owned();
+                            let readout = |ui: &mut Ui, label: &'static str, path: &Path| {
+                                let path = path.display().to_string();
+                                Field::new(label).value(path.clone()).show(ui, |ui, _| Text::new(path.clone()).show(ui));
+                            };
+                            readout(ui, "Open now", &open_now);
+                            // Named on the command line, or changed since this window opened.
+                            let next = current
+                                .library()
+                                .or_else(|| self.preferences.default_library.clone())
+                                .or_else(boxcraft_engine::default_library);
+                            if let Some(next) = next.filter(|next| *next != open_now) {
+                                readout(ui, "At the next start", &next);
+                            }
+                            ui.horizontal_wrapped(|ui| {
+                                reveal = action(ui, "Reveal", "folder", Variant::SECONDARY);
+                                let idle = !self.dialogs.is_open() && self.dialogs.queued() == 0;
+                                if Button::new("Open another library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked()
+                                {
+                                    pick = Some(
+                                        FileDialog::open().title("Choose a Cubeo library file").filter("Cubeo library", &["json"]),
+                                    );
+                                }
+                                if Button::new("New library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked() {
+                                    pick = Some(
+                                        FileDialog::save()
+                                            .title("Choose where the new library file goes")
+                                            .file_name("library.boxcraft.json")
+                                            .filter("Cubeo library", &["json"]),
+                                    );
+                                }
+                                if Button::new("Use the default library")
+                                    .variant(Variant::SECONDARY)
+                                    .enabled(!current.library.path.is_empty())
+                                    .show(ui)
+                                    .clicked()
+                                {
+                                    draft.library.path.clear();
+                                }
+                            });
+                            caption(
+                                ui,
+                                "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and cubeo-cli uses it too unless --library names one. Nothing is moved or copied.",
+                            );
+                            ui.add_space(gaps(ui).section);
+                            section(
+                                ui,
+                                super::i18n::tr(
+                                    "Preferences file",
+                                    "Fichier de préférences",
+                                    "Archivo de preferencias",
+                                    "Agordodosiero",
+                                ),
+                            );
+                            match self.preferences.store.file() {
+                                Some(file) => caption(
+                                    ui,
+                                    &format!(
+                                        "{}   ·   cubeo-cli preferences prints these values, and its set and reset change them.",
+                                        file.display()
+                                    ),
+                                ),
+                                None => {
+                                    caption(ui, "These preferences are not saved: this window keeps them only while it is open.")
+                                }
+                            }
+                        }
+                        Category::NewMachines => {
+                            section(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
+                            let modes = [Entry::new(Network::Nat, "NAT"), Entry::new(Network::Disconnected, "Disconnected")];
+                            Field::new("Network mode")
+                                .layout(FieldLayout::Above)
+                                .help(Help::Text(
+                                    "NAT by default: the guest is online through this computer without any setup. Disconnected gives a new machine no network until you choose one in its Settings.".into(),
+                                ))
+                                .show(ui, |ui, _| {
+                                    Segmented::new("Network mode", Bind::bound(&mut draft.new_machines.network), &modes).show(ui)
+                                });
+                            ui.add_space(gaps(ui).section);
+                            section(
+                                ui,
+                                super::i18n::tr(
+                                    "Hardware for an installer Cubeo does not recognise",
+                                    "Matériel par défaut pour une ISO inconnue",
+                                    "Hardware para un instalador no reconocido",
+                                    "Aparataro por nekonata instalilo",
+                                ),
+                            );
+                            // What is wrong with each number, under its field: a refusal, or a disk the library's volume
+                            // cannot hold, which is saved and only warned about as Settings does at create.
+                            let mut below: [Option<Help>; 3] = Default::default();
+                            if let Some(slot) = below.get_mut(2)
+                                && let Some(why) = self.manager.disk_space_shortfall(current.new_machines.disk_gib)
+                            {
+                                *slot = Some(Help::Status(Tone::Warn, why.into()));
+                            }
+                            if let Some(slot) = self.preferences.field.and_then(|index| below.get_mut(index)) {
+                                *slot = Some(Help::Status(Tone::Bad, format!("Not changed. {}", self.preferences.problem).into()));
+                            }
+                            let typed = &mut self.preferences.typed;
+                            // One label column, so the three fields start at the same place.
+                            FieldGroup::new("Hardware").show(ui, |ui, _| {
+                                for ((label, text), help) in
+                                    ["Virtual CPUs", "Memory (MiB)", "Disk (GiB)"].into_iter().zip(typed.iter_mut()).zip(&below)
+                                {
+                                    let field = Field::new(label);
+                                    let field = match help {
+                                        Some(help) => field.help(help.clone()),
+                                        None => field,
+                                    };
+                                    field.show(ui, |ui, _| {
+                                        TextField::new(label, Bind::bound(text)).id_salt(label).sizing(Sizing::Fill).show(ui)
+                                    });
+                                }
+                            });
+                            caption(
+                                ui,
+                                "Also used for a machine made with no installer. A recognised installer suggests its own hardware, and you can change all of it before the machine is created.",
+                            );
+                        }
+                        Category::RunningGuests => {
+                            section(
+                                ui,
+                                super::i18n::tr(
+                                    "Closing the window",
+                                    "Fermeture de la fenêtre",
+                                    "Cierre de la ventana",
+                                    "Fermado de la fenestro",
+                                ),
+                            );
+                            if super::BACKGROUND_HOST {
+                                let choices = OnClose::ALL.map(|choice| Entry::new(choice, choice.label()));
+                                Field::new("Guests that can run without the window")
+                                    .layout(FieldLayout::Above)
+                                    .help(Help::Text(
+                                        "Ask by default: closing the window asks whether to keep such a guest running or cut its power. Keep running leaves it running in the background without the question. A machine set to keep running in its own Settings always does. A guest that lives in this window still asks, because closing it cuts its power.".into(),
+                                    ))
+                                    .show(ui, |ui, _| {
+                                        Segmented::new(
+                                            "Guests that can run without the window",
+                                            Bind::bound(&mut draft.closing.running_guests),
+                                            &choices,
+                                        )
+                                        .show(ui)
+                                    });
+                            } else {
+                                caption(
+                                    ui,
+                                    "On this computer every guest runs inside the window, so closing it always asks before a guest loses power.",
+                                );
+                            }
+                            ui.add_space(gaps(ui).section);
+                            section(ui, super::i18n::tr("Console", "Console", "Consola", "Konzolo"));
+                            Checkbox::new(Bind::bound(&mut draft.console.capture_on_click))
+                                .label("Click the guest display to send it input")
+                                .show(ui);
+                            caption(
+                                ui,
+                                &crate::commands::host_keys(
+                                    "On by default. Off: a click on the display does nothing until you press Ctrl+G, so a stray click cannot hand the keyboard and pointer to the guest. Ctrl+Alt releases them either way.",
+                                ),
+                            );
+                            ui.add_space(gaps(ui).section);
+                            section(ui, super::i18n::tr("Questions", "Confirmations", "Confirmaciones", "Konfirmoj"));
+                            Checkbox::new(Bind::bound(&mut draft.confirmations.reset))
+                                .label("Ask before resetting a guest")
+                                .show(ui);
+                            Checkbox::new(Bind::bound(&mut draft.confirmations.power_off))
+                                .label("Ask before cutting a guest's power")
+                                .show(ui);
+                            caption(
+                                ui,
+                                "On by default. Both lose the guest's unsaved work, and a power cut can damage its disk. Removing a machine, discarding a saved state and closing the window always ask.",
+                            );
+                        }
                     }
                 });
-                caption(
-                    ui,
-                    "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and cubeo-cli uses it too unless --library names one. Nothing is moved or copied.",
-                );
-                ui.add_space(gaps(ui).section);
-                section(
-                    ui,
-                    super::i18n::tr(
-                        "Preferences file",
-                        "Fichier de préférences",
-                        "Archivo de preferencias",
-                        "Agordodosiero",
-                    ),
-                );
-                match self.preferences.store.file() {
-                    Some(file) => caption(
-                        ui,
-                        &format!(
-                            "{}   ·   cubeo-cli preferences prints these values, and its set and reset change them.",
-                            file.display()
-                        ),
-                    ),
-                    None => {
-                        caption(ui, "These preferences are not saved: this window keeps them only while it is open.")
-                    }
-                }
-            }
-            Category::NewMachines => {
-                section(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
-                let modes = [Entry::new(Network::Nat, "NAT"), Entry::new(Network::Disconnected, "Disconnected")];
-                Field::new("Network mode")
-                    .layout(FieldLayout::Above)
-                    .help(Help::Text(
-                        "NAT by default: the guest is online through this computer without any setup. Disconnected gives a new machine no network until you choose one in its Settings.".into(),
-                    ))
-                    .show(ui, |ui, _| {
-                        Segmented::new("Network mode", Bind::bound(&mut draft.new_machines.network), &modes).show(ui)
-                    });
-                ui.add_space(gaps(ui).section);
-                section(
-                    ui,
-                    super::i18n::tr(
-                        "Hardware for an installer Cubeo does not recognise",
-                        "Matériel par défaut pour une ISO inconnue",
-                        "Hardware para un instalador no reconocido",
-                        "Aparataro por nekonata instalilo",
-                    ),
-                );
-                // What is wrong with each number, under its field: a refusal, or a disk the library's volume
-                // cannot hold, which is saved and only warned about as Settings does at create.
-                let mut below: [Option<Help>; 3] = Default::default();
-                if let Some(slot) = below.get_mut(2)
-                    && let Some(why) = self.manager.disk_space_shortfall(current.new_machines.disk_gib)
-                {
-                    *slot = Some(Help::Status(Tone::Warn, why.into()));
-                }
-                if let Some(slot) = self.preferences.field.and_then(|index| below.get_mut(index)) {
-                    *slot = Some(Help::Status(Tone::Bad, format!("Not changed. {}", self.preferences.problem).into()));
-                }
-                let typed = &mut self.preferences.typed;
-                // One label column, so the three fields start at the same place.
-                FieldGroup::new("Hardware").show(ui, |ui, _| {
-                    for ((label, text), help) in
-                        ["Virtual CPUs", "Memory (MiB)", "Disk (GiB)"].into_iter().zip(typed.iter_mut()).zip(&below)
-                    {
-                        let field = Field::new(label);
-                        let field = match help {
-                            Some(help) => field.help(help.clone()),
-                            None => field,
-                        };
-                        field.show(ui, |ui, _| {
-                            TextField::new(label, Bind::bound(text)).id_salt(label).sizing(Sizing::Fill).show(ui)
-                        });
-                    }
-                });
-                caption(
-                    ui,
-                    "Also used for a machine made with no installer. A recognised installer suggests its own hardware, and you can change all of it before the machine is created.",
-                );
-            }
-            Category::RunningGuests => {
-                section(
-                    ui,
-                    super::i18n::tr(
-                        "Closing the window",
-                        "Fermeture de la fenêtre",
-                        "Cierre de la ventana",
-                        "Fermado de la fenestro",
-                    ),
-                );
-                if super::BACKGROUND_HOST {
-                    let choices = OnClose::ALL.map(|choice| Entry::new(choice, choice.label()));
-                    Field::new("Guests that can run without the window")
-                        .layout(FieldLayout::Above)
-                        .help(Help::Text(
-                            "Ask by default: closing the window asks whether to keep such a guest running or cut its power. Keep running leaves it running in the background without the question. A machine set to keep running in its own Settings always does. A guest that lives in this window still asks, because closing it cuts its power.".into(),
-                        ))
-                        .show(ui, |ui, _| {
-                            Segmented::new(
-                                "Guests that can run without the window",
-                                Bind::bound(&mut draft.closing.running_guests),
-                                &choices,
-                            )
-                            .show(ui)
-                        });
-                } else {
-                    caption(
-                        ui,
-                        "On this computer every guest runs inside the window, so closing it always asks before a guest loses power.",
-                    );
-                }
-                ui.add_space(gaps(ui).section);
-                section(ui, super::i18n::tr("Console", "Console", "Consola", "Konzolo"));
-                Checkbox::new(Bind::bound(&mut draft.console.capture_on_click))
-                    .label("Click the guest display to send it input")
-                    .show(ui);
-                caption(
-                    ui,
-                    &crate::commands::host_keys(
-                        "On by default. Off: a click on the display does nothing until you press Ctrl+G, so a stray click cannot hand the keyboard and pointer to the guest. Ctrl+Alt releases them either way.",
-                    ),
-                );
-                ui.add_space(gaps(ui).section);
-                section(ui, super::i18n::tr("Questions", "Confirmations", "Confirmaciones", "Konfirmoj"));
-                Checkbox::new(Bind::bound(&mut draft.confirmations.reset))
-                    .label("Ask before resetting a guest")
-                    .show(ui);
-                Checkbox::new(Bind::bound(&mut draft.confirmations.power_off))
-                    .label("Ask before cutting a guest's power")
-                    .show(ui);
-                caption(
-                    ui,
-                    "On by default. Both lose the guest's unsaved work, and a power cut can damage its disk. Removing a machine, discarding a saved state and closing the window always ask.",
-                );
-            }
-        }
+            });
+        });
         // The typed numbers join the draft only when all three read as numbers, so one bad field names itself.
         let typed = self.preferences.typed.clone();
         let saved = [

@@ -2315,16 +2315,12 @@ const TOOL_PADDING: f32 = 20.;
 const TOOL_TOP: f32 = 6.;
 /// Room between a toolbar button's picture and its label.
 const TOOL_LABEL_GAP: f32 = 3.;
-/// Side of the picture in a section's band.
-const BAND_ICON: f32 = 20.;
 /// Room above a section's band.
 const BAND_ABOVE: f32 = 6.;
 /// Room under a section's last line.
 const BAND_BELOW: f32 = 3.;
 /// Room for a setting's indent under a section's band.
 const BAND_INDENT: f32 = 28.;
-/// Padding inside a section's band.
-const BAND_MARGIN: egui::Margin = egui::Margin::symmetric(8, 5);
 
 /// A raised face, sunk while pressed: a light edge on two sides and a shadow on the others.
 fn bevel(painter: &egui::Painter, rect: egui::Rect, face: egui::Color32, pressed: bool) {
@@ -2388,15 +2384,7 @@ fn group(ui: &mut Ui, name: &'static str, icon: &'static str, items: &[(&str, &s
         _ => &crate::art::FOLDER,
     };
     ui.add_space(BAND_ABOVE);
-    let band = ui.visuals().widgets.inactive.weak_bg_fill;
-    egui::Frame::NONE.fill(band).inner_margin(BAND_MARGIN).show(ui, |ui| {
-        ui.set_min_width(ui.available_width());
-        ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(BAND_ICON), egui::Sense::hover());
-            logo.draw(ui.painter(), rect);
-            Text::new(name).role(TypeRole::Title).show(ui);
-        });
-    });
+    super::band(ui, logo, name);
     for &(key, value) in items {
         ui.horizontal_top(|ui| {
             ui.add_space(BAND_INDENT);

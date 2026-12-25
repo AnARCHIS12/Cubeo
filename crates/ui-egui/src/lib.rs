@@ -900,7 +900,8 @@ impl Desktop {
     }
 
     fn shortcuts_page(&mut self, ui: &mut Ui) {
-        heading(ui, "Keyboard shortcuts");
+        // The full width, so the scroll bar sits at the dialog's edge.
+        ui.set_min_width(ui.available_width());
         if action(ui, "Back", "arrow_left_fixed", Variant::GHOST) {
             self.shortcuts = false;
             return;
@@ -921,7 +922,6 @@ impl Desktop {
     }
 
     fn notices_page(&mut self, ui: &mut Ui) {
-        heading(ui, "Third-party software");
         if action(ui, "Back", "arrow_left_fixed", Variant::GHOST) {
             self.notices = None;
             return;
@@ -1114,11 +1114,9 @@ impl Desktop {
         } else if self.about {
             match &self.nightly {
                 Some(nightly) => {
-                    heading(ui, "About Cubeo Nightly");
                     Text::new(format!("Version {}   ·   Nightly build", nightly.version)).show(ui);
                 }
                 None => {
-                    heading(ui, "About Cubeo");
                     Text::new(format!("Version {}   ·   Experimental build", env!("CARGO_PKG_VERSION"))).show(ui);
                     Text::new("Based on BoxCraft, under the MIT or Apache 2.0 licence.").show(ui);
                 }
@@ -1631,18 +1629,31 @@ fn underline(ui: &Ui, rect: egui::Rect) {
 
 /// A titled band with its colour icon and the brand's orange down its left edge.
 fn band(ui: &mut Ui, logo: &'static guest_icons::Logo, name: &str) {
+    banner(ui, Some(logo), name, TypeRole::Title);
+}
+
+/// A gray band with the brand's orange down its left edge, with or without an icon.
+fn banner(ui: &mut Ui, logo: Option<&'static guest_icons::Logo>, name: &str, role: TypeRole) {
     let fill = ui.visuals().widgets.inactive.weak_bg_fill;
     let band = egui::Frame::NONE.fill(fill).inner_margin(BAND_MARGIN).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(BAND_ICON), egui::Sense::hover());
-            logo.draw(ui.painter(), rect);
-            Text::new(name.to_owned()).role(TypeRole::Title).show(ui);
+            if let Some(logo) = logo {
+                let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(BAND_ICON), egui::Sense::hover());
+                logo.draw(ui.painter(), rect);
+            } else {
+                ui.add_space(BAND_STRIPE);
+            }
+            Text::new(name.to_owned()).role(role).show(ui);
         });
     });
-    let edge = band.response.rect;
-    let stripe = egui::Rect::from_min_size(edge.min, egui::vec2(BAND_STRIPE, edge.height()));
-    ui.painter().rect_filled(stripe, 0.0, BRAND_ORANGE);
+    stripe(ui, band.response.rect);
+}
+
+/// The brand's orange down the left edge of `beside`.
+fn stripe(ui: &Ui, beside: egui::Rect) {
+    let edge = egui::Rect::from_min_size(beside.min, egui::vec2(BAND_STRIPE, beside.height()));
+    ui.painter().rect_filled(edge, 0.0, BRAND_ORANGE);
 }
 
 /// A raised outline around a part of a page, as the desktop managers of old drew their panels.
@@ -1651,12 +1662,16 @@ fn boxed(ui: &Ui) -> egui::Frame {
 }
 
 fn section(ui: &mut Ui, value: &'static str) {
-    Text::new(value).role(TypeRole::SectionCaption).show(ui);
+    let row = ui.horizontal(|ui| {
+        ui.add_space(BAND_STRIPE * 2.0);
+        Text::new(value).role(TypeRole::SectionCaption).show(ui);
+    });
+    stripe(ui, row.response.rect);
     ui.add_space(6.);
 }
 
 fn heading(ui: &mut Ui, value: &str) {
-    Text::new(value.to_owned()).role(TypeRole::PageTitle).show(ui);
+    banner(ui, None, value, TypeRole::PageTitle);
     ui.add_space(4.);
 }
 
