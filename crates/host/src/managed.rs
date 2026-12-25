@@ -1121,6 +1121,15 @@ fn collect_directory_tree(root: &Path) -> Result<DirectoryTree, String> {
     if root_meta.file_type().is_symlink() || !root_meta.is_dir() {
         return Err("Choose a regular directory (not a symbolic link) to send.".into());
     }
+    // Fix the folder before listing it: its parents resolved, its own name not followed. A link put
+    // there later then resolves outside this path and every file behind it is refused.
+    let root = &match (root.parent().filter(|p| !p.as_os_str().is_empty()), root.file_name()) {
+        (Some(parent), Some(name)) => fs::canonicalize(parent).map_err(text)?.join(name),
+        _ => fs::canonicalize(root).map_err(text)?,
+    };
+    if root.symlink_metadata().map_err(text)?.file_type().is_symlink() {
+        return Err("Choose a regular directory (not a symbolic link) to send.".into());
+    }
     let mut dirs = Vec::new();
     let mut files = Vec::new();
     let mut total_bytes = 0u64;
@@ -1172,7 +1181,7 @@ fn collect_directory_tree(root: &Path) -> Result<DirectoryTree, String> {
     }
     dirs.sort();
     files.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(DirectoryTree { root: fs::canonicalize(root).map_err(text)?, dirs, files, total_bytes })
+    Ok(DirectoryTree { root: root.clone(), dirs, files, total_bytes })
 }
 
 fn unbase64(text: &str) -> Option<Vec<u8>> {
@@ -1213,10 +1222,21 @@ fn base64(data: &[u8]) -> String {
 fn agent(stream: &mut Monitor, name: &str, arguments: Value) -> Result<Value, String> {
     agent_limited(stream, name, arguments, 1024 * 1024)
 }
+/// Text a guest chose, made safe to show in an error: no control characters, and short.
+fn printable(text: &str) -> String {
+    text.chars().map(|c| if c.is_control() { ' ' } else { c }).take(200).collect()
+}
+
+#[test]
+fn guest_text_in_an_error_keeps_no_control_characters_and_stays_short() {
+    assert_eq!(printable("no\u{1b}[2J\r\nspace"), "no [2J  space");
+    assert_eq!(printable(&"x".repeat(1000)).len(), 200);
+}
+
 fn agent_limited(stream: &mut Monitor, name: &str, arguments: Value, limit: u64) -> Result<Value, String> {
     execute_limited(stream, json!({"execute":name,"arguments":arguments}), limit).map_err(|e| match e.kind() {
         io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::UnexpectedEof => NO_AGENT.into(),
-        _ => format!("Guest agent: {}", e.to_string().chars().take(200).collect::<String>()),
+        _ => format!("Guest agent: {}", printable(&e.to_string())),
     })
 }
 
@@ -1409,7 +1429,16 @@ fn open_inside(root: &Path, path: &Path) -> Result<File, String> {
     let real = fs::read_link(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&file)));
     #[cfg(not(target_os = "linux"))]
     let real = fs::canonicalize(path);
-    if !real.map_err(text)?.starts_with(root) {
+    let real = real.map_err(text)?;
+    // Without the kernel's name for the open file, the path must still be the file that was opened.
+    #[cfg(all(unix, not(target_os = "linux")))]
+    {
+        let (opened, named) = (file.metadata().map_err(text)?, fs::metadata(&real).map_err(text)?);
+        if (opened.dev(), opened.ino()) != (named.dev(), named.ino()) {
+            return Err(format!("Refusing to transfer {}: it changed while being read.", path.display()));
+        }
+    }
+    if !real.starts_with(root) {
         return Err(format!("Refusing to transfer {}: it now leads outside the folder.", path.display()));
     }
     Ok(file)
@@ -1429,6 +1458,13 @@ fn a_folder_swapped_for_a_link_does_not_send_a_file_from_outside() {
     fs::remove_dir_all(root.join("sub")).unwrap();
     std::os::unix::fs::symlink(&outside, root.join("sub")).unwrap();
     assert!(open_inside(&root, &root.join("sub/a.txt")).unwrap_err().contains("outside the folder"));
+
+    // The folder itself swapped after it was listed.
+    fs::remove_file(root.join("sub")).unwrap();
+    let tree = collect_directory_tree(&root).unwrap();
+    fs::remove_dir(&root).unwrap();
+    std::os::unix::fs::symlink(&outside, &root).unwrap();
+    assert!(open_inside(&tree.root, &tree.root.join("a.txt")).unwrap_err().contains("outside the folder"));
 }
 
 fn transfer_directory_with_progress(
@@ -1450,7 +1486,7 @@ fn transfer_directory_with_progress(
         cmd.extend(batch.iter().cloned());
         let outcome = exec(stream, &cmd, Duration::from_secs(30))?;
         if outcome.exit_code != Some(0) {
-            let detail = outcome.stderr.trim();
+            let detail = printable(outcome.stderr.trim());
             return Err(if detail.is_empty() {
                 "Could not create the target directory inside the guest.".to_owned()
             } else {
@@ -2821,7 +2857,7 @@ fn managed_fs_policy(plan: &Boot<'_>, run: &Instance, cmd: &Command) -> Option<c
         setup_files.extend(setup.initrd);
     }
     let data_paths: Vec<&Path> = plan.data.iter().map(PathBuf::as_path).collect();
-    Some(crate::sandbox::FsPolicy::for_managed(
+    let mut policy = crate::sandbox::FsPolicy::for_managed(
         Path::new(cmd.get_program()),
         plan.dir,
         plan.image,
@@ -2831,7 +2867,13 @@ fn managed_fs_policy(plan: &Boot<'_>, run: &Instance, cmd: &Command) -> Option<c
         if plan.setup.is_none() { plan.shares } else { &[] },
         &setup_files,
         tap_bridged,
-    ))
+    );
+    // An unattended installation takes no hot-plugged device.
+    if plan.setup.is_some() {
+        policy.devices.retain(|path| path != Path::new("/dev/bus/usb"));
+        policy.system_read_only.retain(|path| path != Path::new("/run/udev"));
+    }
+    Some(policy)
 }
 
 fn launch(plan: Boot<'_>, known: &[&Path], saved: Option<&suspend::Saved>) -> Result<LiveSession, String> {
@@ -4890,6 +4932,7 @@ fn managed_fs_policy_covers_setup_shares_tap_and_opts_out_incompatible_modes() {
     let mut setup_plan = plan;
     setup_plan.setup = Some(setup);
     let setup_policy = managed_fs_policy(&setup_plan, &run, &tap_cmd).unwrap();
+    assert!(!setup_policy.devices.contains(&PathBuf::from("/dev/bus/usb")));
     assert!(setup_policy.read_only.contains(&PathBuf::from("/dev/shm/seed.iso")));
     assert!(setup_policy.read_only.contains(&PathBuf::from("/var/tmp/vmlinuz")));
     assert!(!setup_policy.read_only.contains(&PathBuf::from("/srv/ro")));
