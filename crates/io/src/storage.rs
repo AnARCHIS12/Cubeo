@@ -421,9 +421,9 @@ pub use platform::free_space;
 #[cfg(qcow_store)]
 pub use platform::{add_data_disk, allocate_encrypted, grow, is_encrypted, recrypt, set_secure_boot};
 pub use platform::{
-    allocate, apply_restored_hardware, copy_disk, deletable_unlisted, delete_unlisted, directory, engine, folder_disk, finish_kept_restore, kept_restored_hardware, lease_for_restore,
-    hold_for_removal, import_disk, lease, open_raw_appliance, open_standalone_disk, open_virtualbox, open_vmware,
-    pending_clone, purge_snapshot_meta,
+    allocate, apply_restored_hardware, copy_disk, deletable_unlisted, delete_unlisted, directory, engine,
+    finish_kept_restore, folder_disk, hold_for_removal, import_disk, kept_restored_hardware, lease, lease_for_restore,
+    open_raw_appliance, open_standalone_disk, open_virtualbox, open_vmware, pending_clone, purge_snapshot_meta,
 };
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]

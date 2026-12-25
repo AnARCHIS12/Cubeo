@@ -3203,20 +3203,27 @@ fn start_tpm(dir: &Path) -> Result<(), String> {
     if !md.is_dir() || md.uid() != dir.metadata().map_err(text)?.uid() || md.mode() & 0o077 != 0 {
         return Err("Unexpected TPM state entry. Check the machine directory.".into());
     }
+    let swtpm_path = tools::find(Tool::Swtpm).ok_or_else(crate::no_swtpm)?.path;
     // Relative paths: swtpm keeps this working directory, and its options split on commas.
     let run = |modern: bool| {
         let mut ctrl = format!("type=unixio,path={TPM_SOCKET},mode=0600");
         if modern {
             ctrl.push_str(",terminate");
         }
-        let mut command = tools::command(Tool::Swtpm);
+        let mut command = Command::new(&swtpm_path);
         command.current_dir(dir).args(["socket", "--tpm2", "--daemon", "--tpmstate"]);
         command.arg(format!("dir={TPM_STATE},mode=0600")).arg("--ctrl").arg(ctrl);
         // swtpm before 0.7, such as Ubuntu 22.04's, has no `terminate` on the control channel.
         if !modern {
             command.arg("--terminate");
         }
-        command.stdin(Stdio::null()).output().map_err(|e| match e.kind() {
+        command.stdin(Stdio::null());
+        #[cfg(target_os = "linux")]
+        let mut command = {
+            let policy = crate::sandbox::FsPolicy::for_swtpm(&swtpm_path, dir);
+            crate::sandbox::wrap_command(command, &policy, Some(dir))?
+        };
+        command.output().map_err(|e| match e.kind() {
             io::ErrorKind::NotFound => crate::no_swtpm(),
             _ => format!("Cannot start swtpm ({e})"),
         })
