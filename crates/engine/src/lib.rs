@@ -95,6 +95,7 @@ pub use boxcraft_host::{
     clipboard_text_too_large, compatibility, devices, emulates, find_qemu, gpu_readiness, hypervisor_qemu,
     live_compatibility, nested_virtualization, open_hypervisor_setup, readiness_3d, renderer, secure_boot_available,
     secure_boot_microsoft, swtpm, tpm_available, tpm_for, tpm_offered, typed_keys,
+    DirtyRect, DisplayMetrics, FramePatch, SurfaceUpdate,
 };
 pub use boxcraft_host::{CAPTURE_LIMIT, TrafficCapture};
 pub use boxcraft_host::{Memory as HostMemory, cpu_count as host_cpu_count, memory as host_memory};
