@@ -101,7 +101,9 @@ impl Manager {
             if request.no_virtio_drivers && !wanted {
                 return Err(Refusal::DriversNotNeeded);
             }
+            // Refused before the driver disc, which may be a large download.
             let drivers = wanted && !request.no_virtio_drivers;
+            windows::validate_answers(&answers, target, drivers)?;
             let bundled = crate::bundled_drivers().is_some();
             report(Report::Notice(&windows::notice(target, drivers.then_some(bundled))));
             if wanted && !drivers {
