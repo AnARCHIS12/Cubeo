@@ -6,6 +6,15 @@ use craft_ui::menu::{MenuBar, MenuItem, MenuTitle};
 use egui::{Rect, Vec2};
 use std::borrow::Cow;
 
+/// A host USB device a running guest may be given. Protected ones are not listed.
+pub(super) struct Usb {
+    pub device: String,
+    pub bus: u16,
+    pub addr: u16,
+    pub label: String,
+    pub attached: bool,
+}
+
 #[derive(Default)]
 pub(super) struct View {
     actual: bool,
@@ -35,6 +44,8 @@ pub(super) enum Choice {
     Monitor(usize),
     /// Turn sending pointer movement instead of positions on or off.
     HoldPointer,
+    /// Plug a host USB device into the guest (true) or unplug it, by its bus and address.
+    Usb(u16, u16, bool),
     /// Copy everything the serial terminal holds to the host clipboard.
     CopyTerminal,
 }
@@ -53,7 +64,7 @@ pub(super) enum Mark {
 pub(super) struct Entry {
     /// The item's id in the system menu bar.
     pub id: Cow<'static, str>,
-    pub label: &'static str,
+    pub label: Cow<'static, str>,
     pub choice: Choice,
     pub enabled: bool,
     pub mark: Mark,
@@ -63,8 +74,13 @@ pub(super) struct Entry {
 pub(super) type Menus = Vec<(&'static str, Vec<Entry>)>;
 
 impl Entry {
-    fn new(id: impl Into<Cow<'static, str>>, label: &'static str, choice: Choice, enabled: bool) -> Self {
-        Self { id: id.into(), label, choice, enabled, mark: Mark::None }
+    fn new(
+        id: impl Into<Cow<'static, str>>,
+        label: impl Into<Cow<'static, str>>,
+        choice: Choice,
+        enabled: bool,
+    ) -> Self {
+        Self { id: id.into(), label: label.into(), choice, enabled, mark: Mark::None }
     }
 
     fn mark(self, mark: Mark) -> Self {
@@ -87,7 +103,7 @@ impl craft_ui::contract::MemoProps for Entry {
 
 impl View {
     /// The items of the Console, Keys, View and Devices menus for this console as it is now.
-    pub fn entries(&self, options: Options) -> Menus {
+    pub fn entries(&self, options: Options, usb: &[Usb]) -> Menus {
         let live = options.active && !options.blocked;
         let console = commands::MENU
             .iter()
@@ -149,7 +165,14 @@ impl View {
             }
         }
         let mut menus = vec![("&Console", console.collect()), ("Keys", keys), ("View", view)];
-        if options.optical || options.floppy || options.network || options.balloon || options.paste || options.copy {
+        if options.optical
+            || options.floppy
+            || options.network
+            || options.balloon
+            || options.paste
+            || options.copy
+            || !usb.is_empty()
+        {
             let mut devices = Vec::new();
             if options.optical {
                 devices.push(Entry::new("boxcraft.devices.eject", "Eject installer ISO", Choice::Eject, live));
@@ -219,21 +242,28 @@ impl View {
                     enabled,
                 ));
             }
+            for device in usb {
+                let id = format!("boxcraft.devices.usb-{}-{}", device.bus, device.addr);
+                let name = if device.label.is_empty() { "device" } else { &device.label };
+                let label = format!("USB: {name} ({}:{})", device.bus, device.addr);
+                let choice = Choice::Usb(device.bus, device.addr, !device.attached);
+                devices.push(Entry::new(id, label, choice, live).mark(Mark::Check(device.attached)));
+            }
             menus.push(("Devices", devices));
         }
         menus
     }
 
-    pub fn menus(&self, ui: &mut Ui, options: Options) -> (bool, Option<Choice>) {
+    pub fn menus(&self, ui: &mut Ui, options: Options, usb: &[Usb]) -> (bool, Option<Choice>) {
         let pick = std::cell::Cell::new(None);
-        let menus = self.entries(options);
+        let menus = self.entries(options, usb);
         let titles = menus
             .iter()
             .map(|(title, items)| {
                 let pick = &pick;
                 MenuTitle::new(*title, move |ui| {
                     for entry in items {
-                        let mut item = MenuItem::new(entry.label).enabled(entry.enabled);
+                        let mut item = MenuItem::new(entry.label.to_string()).enabled(entry.enabled);
                         item = match entry.mark {
                             Mark::None => item,
                             Mark::Check(on) => item.check(on),
@@ -244,7 +274,7 @@ impl View {
                                 item = item.shortcut(commands::host_keys(chord));
                             }
                             if let Some(reason) = cmd.unavailable(options) {
-                                item = item.tooltip(TooltipSpec::new(entry.label).disabled_text(reason));
+                                item = item.tooltip(TooltipSpec::new(entry.label.to_string()).disabled_text(reason));
                             }
                         }
                         if item.show(ui).ran {
@@ -355,7 +385,7 @@ mod tests {
     fn backspace_chord_is_a_named_action_for_a_running_guest_only() {
         let view = View::default();
         for (active, blocked) in [(true, false), (false, false), (true, true)] {
-            let menus = view.entries(Options { active, blocked, ..Default::default() });
+            let menus = view.entries(Options { active, blocked, ..Default::default() }, &[]);
             let keys = &menus.iter().find(|(label, _)| *label == "Keys").unwrap().1;
             let action = keys.iter().find(|entry| entry.label == "Ctrl+Alt+Backspace").unwrap();
             assert_eq!(action.enabled, active && !blocked);

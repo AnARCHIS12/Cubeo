@@ -10,6 +10,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Instant;
 
+/// The USB side of the Devices menu: what there is, what was just chosen and when it was last read.
+#[derive(Default)]
+struct UsbMenu {
+    devices: Vec<viewer::Usb>,
+    change: Option<(u16, u16, bool)>,
+    read: Option<Instant>,
+}
+
 pub(super) struct Running {
     pub id: MachineId,
     pub name: String,
@@ -45,6 +53,8 @@ pub(super) struct Running {
     info: String,
     /// A floppy change (true) or eject chosen in the Devices menu, for the desktop to carry out.
     pub floppy_request: Option<bool>,
+    /// The USB devices the guest may be given, a chosen change, and when the list was last read.
+    usb: UsbMenu,
     /// Console → Suspend was chosen, for the desktop to carry out through the engine.
     pub suspend_request: bool,
     /// A Devices menu request to start or stop a traffic capture, the capture now recording
@@ -229,6 +239,7 @@ impl Running {
             exit_after_stop: false,
             info: String::new(),
             floppy_request: None,
+            usb: Default::default(),
             suspend_request: false,
             resize: None,
             transfer: None,
@@ -255,6 +266,33 @@ impl Running {
             chosen: None,
             serial_socket: None,
             serial: Default::default(),
+        }
+    }
+    /// Apply a USB choice from the Devices menu, then read which devices there are and which the guest has.
+    pub fn sync_usb(&mut self, manager: &Manager) {
+        if !self.session.persistent() || !self.session.has_disk() || self.session.installing() {
+            return;
+        }
+        if let Some((bus, addr, attach)) = self.usb.change.take()
+            && let Some(device) = self.usb.devices.iter().find(|d| (d.bus, d.addr) == (bus, addr))
+        {
+            let result = if attach {
+                manager.attach_usb(self.id, &device.device)
+            } else {
+                manager.detach_usb(self.id, &device.device)
+            };
+            self.info = match result {
+                Ok(()) if attach => "USB device plugged into the guest.".into(),
+                Ok(()) => "USB device unplugged from the guest.".into(),
+                Err(error) => error,
+            };
+            self.usb.read = None;
+        }
+        if self.usb.read.is_none_or(|read| read.elapsed() > Duration::from_secs(3)) {
+            self.usb.read = Some(Instant::now());
+            // A guest that does not answer yet, or one that cannot take a device, is offered none.
+            let attached = manager.attached_usb(self.id);
+            self.usb.devices = attached.map(|attached| usb_choices(&attached)).unwrap_or_default();
         }
     }
     /// Apply a Devices menu request, then refresh what the header says about a traffic capture.
@@ -1159,6 +1197,7 @@ impl Running {
             Choice::Floppy(change) => self.floppy_request = Some(change),
             Choice::Network(on) => self.send(Control::Link(on)),
             Choice::Traffic(start) => self.traffic.0 = Some(start),
+            Choice::Usb(bus, addr, attach) => self.usb.change = Some((bus, addr, attach)),
             Choice::Keys(keys) if self.pressed.is_empty() => {
                 for (sym, down) in viewer::sequence(keys) {
                     if !self.key(sym, down) {
@@ -1346,7 +1385,7 @@ impl Running {
         // An item chosen in the system menu bar runs as the same item of the in-window menus.
         if let Some(id) = self.chosen.take()
             && let Some(choice) = view
-                .entries(options)
+                .entries(options, &self.usb.devices)
                 .into_iter()
                 .flat_map(|(_, items)| items)
                 .find(|item| item.id == id && item.enabled)
@@ -1383,7 +1422,7 @@ impl Running {
                         caption(ui, &format!("{:02}:{:02}:{:02}", elapsed / 3600, (elapsed / 60) % 60, elapsed % 60));
                     }
                     Divider::vertical().show(ui);
-                    let (open, choice) = view.menus(ui, options);
+                    let (open, choice) = view.menus(ui, options, &self.usb.devices);
                     self.menu_open = open && choice.is_none();
                     block_input |= open || choice.is_some();
                     if block_input {
@@ -2905,4 +2944,16 @@ fn boot_keys() {
     assert_eq!(keysym(Key::F12), Some(0xffc9));
     assert_eq!(keysym(Key::A), Some(97));
     assert_eq!(keysym(Key::Enter), Some(0xff0d));
+}
+
+/// The host's eligible USB devices, marked with those the guest has.
+fn usb_choices(attached: &[(u16, u16)]) -> Vec<viewer::Usb> {
+    let devices = boxcraft_engine::devices().into_iter().filter(|d| !d.gpu && d.blocked.is_none());
+    devices
+        .filter_map(|d| {
+            let mut address = d.id.split(':').map(str::parse);
+            let (Some(Ok(bus)), Some(Ok(addr))) = (address.next(), address.next()) else { return None };
+            Some(viewer::Usb { device: d.id, bus, addr, label: d.label, attached: attached.contains(&(bus, addr)) })
+        })
+        .collect()
 }

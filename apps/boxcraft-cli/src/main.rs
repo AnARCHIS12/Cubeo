@@ -481,6 +481,11 @@ enum Command {
         #[arg(long)]
         confirm: bool,
     },
+    /// Plug a host USB device, an id from `devices`, into a running disk guest. Keyboards, storage and
+    /// hubs are refused, and your account needs read and write access to the device.
+    UsbAttach { id: MachineId, device: String },
+    /// Unplug a device that `usb-attach` plugged in.
+    UsbDetach { id: MachineId, device: String },
     /// Type text into a running background guest as key presses on a US keyboard: printable ASCII, Tab and
     /// line breaks, up to 2,000 characters. A line break presses Enter. Nothing is typed when the text holds
     /// any other character.
@@ -1591,6 +1596,14 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
             json!({"id":id,"sent":key.name()})
         }
         Command::TypeText { id, text } => json!({"id":id,"typed":open()?.type_text(id, &text)?}),
+        Command::UsbAttach { id, device } => {
+            open()?.attach_usb(id, &device)?;
+            json!({"id":id,"attached":device})
+        }
+        Command::UsbDetach { id, device } => {
+            open()?.detach_usb(id, &device)?;
+            json!({"id":id,"detached":device})
+        }
         Command::Click { id, x, y, button, count } => {
             open()?.click(id, x, y, button, count)?;
             json!({"id":id,"clicked":[x, y],"button":button.name(),"count":count})
