@@ -471,7 +471,6 @@ mod platform {
         match OS {
             "windows" => ("Windows Hypervisor Platform", Status::Planned),
             "macos" => ("Virtualization.framework", Status::Planned),
-            "freebsd" => ("bhyve", Status::Planned),
             _ => ("None", Status::Unsupported),
         }
     }

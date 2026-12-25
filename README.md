@@ -3,7 +3,7 @@
 <p align="center"><img src="assets/app-icon/cubeo.svg" width="128" alt="Cubeo"></p>
 
 Cubeo is a simple program to create and run virtual machines.
-It is a fork of BoxCraft, for Linux. FreeBSD is in preparation.
+It is a fork of BoxCraft, for Linux.
 
 ![status](docs/assets/badge-status.svg) ![version](docs/assets/badge-version.svg) ![license](docs/assets/badge-license.svg) ![platform](docs/assets/badge-linux.svg)
 

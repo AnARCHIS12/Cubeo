@@ -126,7 +126,7 @@ pub fn archive_export_notes(
 impl Manager {
     /// TPM state is never written to an export. A machine with a TPM is exported only when the
     /// caller has agreed to leave the TPM behind.
-    // Only the QEMU hosts export (Linux aarch64 and FreeBSD build without them).
+    // Only the QEMU hosts export (Linux aarch64 builds without them).
     #[cfg(qemu_host)]
     fn export_tpm(&self, id: MachineId, what: &str, options: ExportOptions) -> Result<bool, String> {
         let tpm = self.get(id).map_err(|e| e.to_string())?.config.tpm;

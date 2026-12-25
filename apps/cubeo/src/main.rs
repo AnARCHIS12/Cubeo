@@ -1,7 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-compile_error!("Cubeo supports Linux and FreeBSD only.");
+#[cfg(not(target_os = "linux"))]
+compile_error!("Cubeo supports Linux only.");
 
 use boxcraft_engine::PreferenceStore;
 use boxcraft_ui_egui::{Desktop, NightlyConfig};

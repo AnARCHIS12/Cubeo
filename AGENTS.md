@@ -1,6 +1,6 @@
 # Rules for coding agents in Cubeo
 
-Cubeo is a fork of BoxCraft for Linux and FreeBSD. Follow [CONTRIBUTING.md](CONTRIBUTING.md), and these rules.
+Cubeo is a fork of BoxCraft for Linux. Follow [CONTRIBUTING.md](CONTRIBUTING.md), and these rules.
 
 - Read [the specification](docs/SPEC.md), [the feature matrix](docs/FEATURES.md) and [the architecture](docs/ARCHITECTURE.md) before changing a workflow.
 - Put operations in the engine so the desktop and the command line agree. Keep interface dependencies out of the model, host, I/O, engine and command line crates.

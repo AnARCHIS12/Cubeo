@@ -3,7 +3,7 @@
 <p align="center"><img src="../../assets/app-icon/cubeo.svg" width="128" alt="Cubeo"></p>
 
 Cubeo estas simpla programo por krei kaj ruli virtualajn maŝinojn.
-Ĝi estas forko de BoxCraft, por Linux. FreeBSD estas preparata.
+Ĝi estas forko de BoxCraft, por Linux.
 
 ![status](../../docs/assets/badge-status.svg) ![version](../../docs/assets/badge-version.svg) ![license](../../docs/assets/badge-license.svg) ![platform](../../docs/assets/badge-linux.svg)
 

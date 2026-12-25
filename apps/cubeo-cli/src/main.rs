@@ -1,6 +1,6 @@
 //! JSON on stdout, diagnostics on stderr.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-compile_error!("Cubeo supports Linux and FreeBSD only.");
+#[cfg(not(target_os = "linux"))]
+compile_error!("Cubeo supports Linux only.");
 
 mod rest;
 mod rpc;

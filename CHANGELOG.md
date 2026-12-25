@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Cubeo is for Linux only. The FreeBSD build and packaging are removed, since no machine could run there. FreeBSD can still be installed in a machine.
+
 ## 0.1.3 (2026-12-25)
 
 Changes taken from the original project:

@@ -30,4 +30,4 @@ The README translations are in [docs/i18n](docs/i18n). Keep the four languages i
 
 ## Ground rules
 
-Cubeo runs on Linux and FreeBSD. Never copy code, pictures or text from another product, and never add proprietary software, guest images or keys. Contributions are under the [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) licence.
+Cubeo runs on Linux. Never copy code, pictures or text from another product, and never add proprietary software, guest images or keys. Contributions are under the [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) licence.

@@ -256,7 +256,7 @@ mod tests {
         }
         fs::write(folder.join("spec.json"), b"{}").unwrap();
         if !cfg!(any(qemu_host, target_os = "windows")) {
-            // Without a disk store (FreeBSD, Linux on Arm) the folder is not read and nothing forwards.
+            // Without a disk store (Linux on Arm) the folder is not read and nothing forwards.
             assert_eq!(manager.disk_engine(id), None);
             assert!(manager.forwarding(id).is_err());
             return;

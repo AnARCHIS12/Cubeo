@@ -102,7 +102,6 @@
         "appimage",
         "deb",
         "flatpak",
-        "freebsd",
         "oci",
         "rpm"
       ]
