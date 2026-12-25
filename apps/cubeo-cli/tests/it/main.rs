@@ -549,3 +549,23 @@ fn asking_for_no_network_unplugs_the_extra_adapters_too() {
     let edited = run(&["edit", &id, "--network", "disconnected"]);
     assert_eq!(edited["config"]["extra_adapters"][0]["enabled"], false);
 }
+
+#[test]
+fn cli_send_dir_fails_cleanly_on_a_stopped_machine() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("lab.json");
+    let created = boxcraft().args(["--library", library.to_str().unwrap(), "create", "TransferTest"]).output().unwrap();
+    assert!(created.status.success(), "{}", String::from_utf8_lossy(&created.stderr));
+    let id = serde_json::from_slice::<Value>(&created.stdout).unwrap()["id"].as_str().unwrap().to_owned();
+
+    let payload = dir.path().join("payload");
+    std::fs::create_dir(&payload).unwrap();
+    std::fs::write(payload.join("a.txt"), b"hello").unwrap();
+
+    let res = boxcraft()
+        .args(["--library", library.to_str().unwrap(), "send-dir", &id, payload.to_str().unwrap(), "/tmp/drop"])
+        .output()
+        .unwrap();
+    assert!(!res.status.success());
+    assert!(!String::from_utf8_lossy(&res.stderr).trim().is_empty());
+}
