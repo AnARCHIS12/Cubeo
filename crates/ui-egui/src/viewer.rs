@@ -42,6 +42,8 @@ pub(super) enum Choice {
     Copy,
     /// Prompt for a POSIX guest path and save dialog destination to copy a file from the guest.
     FetchFile,
+    /// Prompt for a POSIX guest folder path and parent folder dialog to copy a folder from the guest.
+    FetchDir,
     TypeText,
     Monitor(usize),
     /// Move the console to a window of its own, or back into the manager's.
@@ -265,6 +267,12 @@ impl View {
                     Choice::FetchFile,
                     live && !options.transfer_busy,
                 ));
+                devices.push(Entry::new(
+                    "boxcraft.devices.fetch-dir",
+                    "Copy folder from guest…",
+                    Choice::FetchDir,
+                    live && !options.transfer_busy,
+                ));
             }
             menus.push(("Devices", devices));
         }
@@ -429,22 +437,22 @@ mod tests {
     #[test]
     fn fetch_file_menu_item_tracks_availability_and_busy_transfers() {
         let view = View::default();
-        let entry = |options: Options| {
-            view.entries(options, &[])
-                .into_iter()
-                .flat_map(|(_, items)| items)
-                .find(|entry| entry.id == "boxcraft.devices.fetch-file")
-        };
-        assert!(entry(Options { active: true, fetch_file: false, ..Default::default() }).is_none());
-        let active = entry(Options { active: true, fetch_file: true, ..Default::default() }).unwrap();
-        assert!(active.enabled);
-        let paused = entry(Options { active: false, fetch_file: true, ..Default::default() }).unwrap();
-        assert!(!paused.enabled);
-        let blocked = entry(Options { active: true, blocked: true, fetch_file: true, ..Default::default() }).unwrap();
-        assert!(!blocked.enabled);
-        let busy =
-            entry(Options { active: true, fetch_file: true, transfer_busy: true, ..Default::default() }).unwrap();
-        assert!(!busy.enabled);
+        for id in ["boxcraft.devices.fetch-file", "boxcraft.devices.fetch-dir"] {
+            let entry = |options: Options| {
+                view.entries(options, &[]).into_iter().flat_map(|(_, items)| items).find(|entry| entry.id == id)
+            };
+            assert!(entry(Options { active: true, fetch_file: false, ..Default::default() }).is_none());
+            let active = entry(Options { active: true, fetch_file: true, ..Default::default() }).unwrap();
+            assert!(active.enabled);
+            let paused = entry(Options { active: false, fetch_file: true, ..Default::default() }).unwrap();
+            assert!(!paused.enabled);
+            let blocked =
+                entry(Options { active: true, blocked: true, fetch_file: true, ..Default::default() }).unwrap();
+            assert!(!blocked.enabled);
+            let busy =
+                entry(Options { active: true, fetch_file: true, transfer_busy: true, ..Default::default() }).unwrap();
+            assert!(!busy.enabled);
+        }
     }
 
     #[test]
