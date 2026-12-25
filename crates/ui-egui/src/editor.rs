@@ -1,5 +1,5 @@
 use super::Checked as _;
-use super::{action, caption, heading};
+use super::{action, caption};
 use boxcraft_engine::{
     Architecture, BootMenu, Clipboard, Clock, CpuModel, DataDisk, Definition, DiskController, DisplayAdapter, Firmware,
     GuestReset, Machine, MachineId, Network, NetworkCard, Place, Processor, SecureBoot, Serial, Setting, SetupPlan,
@@ -11,13 +11,12 @@ use craft_theme::variant::Tone;
 use craft_ui::buttons::Button;
 use craft_ui::choice::Checkbox;
 use craft_ui::contract::{Bind, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, Sizing, TooltipSpec};
-use craft_ui::display::Text;
+use craft_ui::display::{Icon, Text};
 use craft_ui::list::{List, ListRow};
 use craft_ui::notices::Notice;
 use craft_ui::pickers::ComboBox;
 use craft_ui::runtime::access::Politeness;
 use craft_ui::runtime::focus::FocusRequest;
-use craft_ui::style::TypeRole;
 use craft_ui::text::{SelectableText, TextField};
 use egui::Ui;
 use std::path::PathBuf;
@@ -89,6 +88,22 @@ impl Category {
             Self::Devices => super::i18n::settings_category("devices"),
             Self::Shares => super::i18n::settings_category("shares"),
             Self::Security => super::i18n::settings_category("security"),
+        }
+    }
+
+    /// Its colour icon, in the list and in the band over its page.
+    fn logo(self) -> &'static crate::guest_icons::Logo {
+        match self {
+            Self::General => &crate::art::GENERAL,
+            Self::System => &crate::art::SYSTEM,
+            Self::Display => &crate::art::SHOW,
+            Self::Storage => &crate::art::STORAGE,
+            Self::Sound => &crate::art::SOUND,
+            Self::Network => &crate::art::NETWORK,
+            Self::Ports => &crate::art::SERIAL,
+            Self::Devices => &crate::art::DEVICES,
+            Self::Shares => &crate::art::FOLDER,
+            Self::Security => &crate::art::SECURITY,
         }
     }
 
@@ -1063,7 +1078,6 @@ impl Editor {
     }
 
     fn settings(&mut self, ui: &mut Ui, event: &mut Option<Event>, focus: bool) {
-        heading(ui, "Machine settings");
         caption(ui, &self.suggested.name);
         if self.running {
             ui.add_space(super::gaps(ui).inline);
@@ -1071,15 +1085,20 @@ impl Editor {
         }
         ui.add_space(12.);
         ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width(CATEGORY_LIST_WIDTH);
-                self.category_list(ui, focus);
+            super::boxed(ui).show(ui, |ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(CATEGORY_LIST_WIDTH);
+                    self.category_list(ui, focus);
+                });
             });
             ui.add_space(super::gaps(ui).item);
-            ui.vertical(|ui| {
-                Text::new(self.category.label()).role(TypeRole::Title).show(ui);
-                ui.add_space(super::gaps(ui).inline);
-                self.category_page(ui, event);
+            super::boxed(ui).show(ui, |ui| {
+                ui.vertical(|ui| {
+                    ui.set_min_width(ui.available_width());
+                    super::band(ui, self.category.logo(), self.category.label());
+                    ui.add_space(super::gaps(ui).inline);
+                    self.category_page(ui, event);
+                });
             });
         });
     }
@@ -1097,7 +1116,7 @@ impl Editor {
             .natural_height(true)
             .selection(Bind::bound(&mut selection))
             .show_items(ui, &rows, &mut |category, _| {
-                let row = ListRow::new(category.label());
+                let row = ListRow::new(category.label()).icon(crate::art::spec(category.logo()));
                 // The words say it as well as the tint, and a screen reader reads them with the row.
                 if refused == Some(*category) { row.status_tone(Tone::Bad).detail("Not saved") } else { row }
             });
@@ -1998,9 +2017,11 @@ impl Editor {
         let guest = self.guest.clone();
         ui.horizontal(|ui| {
             field_label(ui, "Guest OS");
+            Icon::new(crate::guest_icons::icon(&self.guest)).show(ui);
             ui.allocate_ui(egui::vec2(ui.available_width(), 30.), |ui| {
                 let picker = ComboBox::new("Guest OS", Bind::bound(&mut self.guest), &self.guest_options)
                     .id_salt("Guest OS")
+                    .decorate(|name, row| row.icon(crate::guest_icons::icon(name)))
                     .placeholder("Choose an operating system")
                     .sizing(Sizing::Fill);
                 let picker = take_focus(picker, &mut self.problem, Field::Guest);

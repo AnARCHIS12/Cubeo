@@ -14,7 +14,8 @@ art!(
     PAUSE => "pause.svg", POWER => "power.svg", RESET => "reset.svg", GENERAL => "general.svg",
     SYSTEM => "system.svg", STORAGE => "storage.svg", NETWORK => "network.svg", FOLDER => "folder.svg",
     MEDIA => "media.svg", LOG => "log.svg", SNAPSHOT => "snapshot.svg", CLONE => "clone.svg",
-    HELP => "help.svg",
+    HELP => "help.svg", SOUND => "sound.svg", SERIAL => "serial.svg", DEVICES => "devices.svg",
+    SECURITY => "security.svg",
 );
 
 pub(crate) fn spec(logo: &'static Logo) -> IconSpec<'static> {

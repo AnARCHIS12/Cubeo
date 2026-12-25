@@ -36,6 +36,10 @@ Windows 11 on Arm reported the network driver it took from the disc as provided 
 
 BoxCraft packages carry the Windows 10 and 11 drivers for x64 and Arm64, the guest tools installers and the licence file from the disc above, unchanged and without its debug symbols, as `packaging/virtio-win/MANIFEST` lists them by SHA-256. They are the Fedora Project's build, under the BSD 3-Clause licence in `virtio-win_license.txt`, which travels with them; the QEMU guest agent inside the guest tools installer is GPL-2.0-or-later, from QEMU's source. [Bundled software](docs/BUNDLED-SOFTWARE.md#the-virtio-drivers-for-windows) says how they are taken from the disc and checked.
 
+## Interface icons
+
+The colour icons in `assets/toolbar` are drawn for Cubeo, under MIT or Apache-2.0 like the source.
+
 ## Guest icons
 
 The catalog identifies Debian with the [Debian Open Use Logo, without lettering](https://www.debian.org/logos/openlogo-nd.svg),

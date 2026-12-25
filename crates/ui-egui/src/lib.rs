@@ -94,6 +94,8 @@ const BRAND_ORANGE: egui::Color32 = egui::Color32::from_rgb(0xfb, 0x92, 0x3c);
 const BRAND_LINE: f32 = 3.0;
 /// The room under the dialog footer's buttons.
 const FOOTER_FOOT: i8 = 6;
+/// The room inside a boxed part.
+const BOX_MARGIN: egui::Margin = egui::Margin::same(6);
 /// The colour icon of a band: a dimension of the band's own drawing.
 const BAND_ICON: f32 = 20.0;
 /// The orange down a band's left edge: a dimension of the band's own drawing.
@@ -1641,6 +1643,11 @@ fn band(ui: &mut Ui, logo: &'static guest_icons::Logo, name: &str) {
     let edge = band.response.rect;
     let stripe = egui::Rect::from_min_size(edge.min, egui::vec2(BAND_STRIPE, edge.height()));
     ui.painter().rect_filled(stripe, 0.0, BRAND_ORANGE);
+}
+
+/// A raised outline around a part of a page, as the desktop managers of old drew their panels.
+fn boxed(ui: &Ui) -> egui::Frame {
+    egui::Frame::NONE.stroke(ui.visuals().widgets.noninteractive.bg_stroke).inner_margin(BOX_MARGIN)
 }
 
 fn section(ui: &mut Ui, value: &'static str) {
