@@ -1,0 +1,143 @@
+<!-- en: 4c5d36ddb2cb55cf571ce992164e01ff07aa654df12b21225f0b5e2da522171f -->
+<h1 id="boxcraft-local-rest-api">API locale REST BoxCraft</h1>
+<p><code>cubeo-cli rest</code> sert une petite API JSON sur HTTP sur cet ordinateur aussi longtemps que la commande tourne. Il est éteint à moins que vous le commenciez, et c'est le seul composant BoxCraft qui ouvre un auditeur TCP de sa propre. Il répond sur <code>127.0.0.1</code> Seulement. Il n'y a pas d'option pour une autre adresse et pas de TLS, donc le trafic est lisible par quiconque peut capturer loopback sur cet ordinateur, ce qui signifie normalement un administrateur. Ne faites pas avancer le port vers une autre machine.</p>
+<p>Les itinéraires appellent les mêmes outils que le <a href="MCP.md">Serveur MCP</a>, donc la portée, la subvention écrite, la règle de confirmation et les vérifications du moteur sont les mêmes sur les deux. Cette première version couvre l'inventaire, l'information de l'hôte, l'état de la machine, l'activité, partir du disque et de la puissance. Il n'y a pas de routes pour créer ou éditer des machines, des disques, des instantanés, des réseaux, des avants de port, des captures d'écran, des clés invités, des commandes ou des fichiers invités, et aucun itinéraire ne prend un chemin hôte.</p>
+<h2 id="start-the-server">Démarrer le serveur</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cubeo-cli</span> <span class="at">--library</span> /absolute/path/to/lab/library.json rest <span class="at">--port</span> 8697 <span class="at">--token-file</span> ~/.config/boxcraft-rest.token</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Drapeau</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--port N</code></td>
+<td>Requis. Port TCP sur 127.0.0.1. <code>0</code> Il choisit un port libre. Un port pris est une erreur</td>
+</tr>
+<tr>
+<td><code>--token-file PATH</code></td>
+<td>Requis. Un fichier manquant est créé avec le mode 600 et un nouveau jeton aléatoire 256 bits. Un fichier existant est lu et doit être un fichier régulier sans autorisation de groupe ou autre, contenant une ligne de 32 à 512 caractères ASCII imprimables</td>
+</tr>
+<tr>
+<td><code>--machine UUID</code></td>
+<td>Servez une machine. Chaque autre ID répond comme si elle n'existait pas</td>
+</tr>
+<tr>
+<td><code>--allow-write</code></td>
+<td>Permettre <code>start</code> et <code>power</code>. Sans elle, le serveur est en lecture seule</td>
+</tr>
+</tbody>
+</table>
+<p>Au démarrage, le serveur imprime une ligne comme <code>{"listening":"http://127.0.0.1:8697","token_file":"/home/you/.config/boxcraft-rest.token"}</code> à la sortie standard. Le jeton n'est jamais imprimé, enregistré ou retiré de la ligne de commande. Lisez-le à partir du dossier. Chaque requête est enregistrée en erreur standard comme méthode, chemin et état sans en-têtes. Arrêtez le serveur avec Ctrl+C. Les clients courent toujours. Recommencer pour changer les subventions. Supprimer le fichier jeton pour obtenir un nouveau jeton au prochain démarrage.</p>
+<p>Sous Windows, la liste d'accès du fichier jeton n'est pas cochée. Gardez-le dans votre propre dossier de profil.</p>
+<h2 id="requests">Demandes</h2>
+<p>Envoyer <code>Authorization: Bearer TOKEN</code> avec chaque demande, y compris les lectures. Le jeton est comparé en temps constant.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="va">TOKEN</span><span class="op">=</span><span class="va">$(</span><span class="fu">cat</span> ~/.config/boxcraft-rest.token<span class="va">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-H</span> <span class="st">&quot;Authorization: Bearer </span><span class="va">$TOKEN</span><span class="st">&quot;</span> http://127.0.0.1:8697/v1/machines</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-H</span> <span class="st">&quot;Authorization: Bearer </span><span class="va">$TOKEN</span><span class="st">&quot;</span> <span class="at">-H</span> <span class="st">&#39;Content-Type: application/json&#39;</span> <span class="dt">\</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;action&quot;:&quot;off&quot;,&quot;confirm&quot;:true}&#39;</span> http://127.0.0.1:8697/v1/machines/UUID/power</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Demande</th>
+<th>Subvention</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/host</code></td>
+<td>Aucune</td>
+<td>Système d'exploitation, architecture, moteur natif et statut de la sonde</td>
+</tr>
+<tr>
+<td><code>GET /v1/machines</code></td>
+<td>Aucune</td>
+<td>UUID, noms, étiquettes des invités et présence sur disque</td>
+</tr>
+<tr>
+<td><code>GET /v1/machines/UUID</code></td>
+<td>Aucune</td>
+<td>Définition sauvegardée et métadonnées disque</td>
+</tr>
+<tr>
+<td><code>GET /v1/machines/UUID/state</code></td>
+<td>Aucune</td>
+<td>État de puissance et état d'installation guidé</td>
+</tr>
+<tr>
+<td><code>GET /v1/machines/UUID/activity</code></td>
+<td>Aucune</td>
+<td>État, vCPU, mémoire, adaptateur, médias optiques et compteurs de disque système d'un invité en cours d'exécution ou en pause</td>
+</tr>
+<tr>
+<td><code>POST /v1/machines/UUID/start</code></td>
+<td><code>--allow-write</code></td>
+<td>Démarrer le disque géré existant avec les paramètres du réseau enregistrés et pas de passage. Pas de corps</td>
+</tr>
+<tr>
+<td><code>POST /v1/machines/UUID/power</code></td>
+<td><code>--allow-write</code></td>
+<td>Corps <code>{"action": "pause"}</code>, <code>resume</code>, <code>shutdown</code>, <code>suspend</code>, <code>reset</code> ou <code>off</code>. <code>reset</code> et <code>off</code> aussi besoin <code>"confirm": true</code>. <code>suspend</code> <a href="STORAGE.md#suspend-a-guest-to-disk">enregistre un invité de disque QEMU en cours d'exécution sur le disque</a>: son état lit alors <code>suspended</code>, un début reprend et un confirmé <code>off</code> Il rejette l'état sauvé. Sondage <code>state</code> pour le résultat</td>
+</tr>
+</tbody>
+</table>
+<p>Les réponses sont JSON avec les mêmes champs que l'outil MCP correspondant. Un échec est <code>{"error": "..."}</code> avec un de ces statuts.</p>
+<table>
+<thead>
+<tr>
+<th>État</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>Requête déformée, UUID non valide, action ou champ inconnu, corps où aucun n'est attendu, encodage en morceaux, ou <code>reset</code> ou <code>off</code> sans <code>"confirm": true</code></td>
+</tr>
+<tr>
+<td>401</td>
+<td>Jeton de porteur manquant ou erroné</td>
+</tr>
+<tr>
+<td>403</td>
+<td>A <code>Host</code> en-tête autre que <code>127.0.0.1</code> ou <code>localhost</code> avec ce port, <code>Origin</code> en-tête, ou une écriture sans <code>--allow-write</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td>Route inconnue, ou une machine qui n'est pas dans la bibliothèque ou à l'extérieur <code>--machine</code></td>
+</tr>
+<tr>
+<td>405</td>
+<td>Mauvaise méthode pour l'itinéraire</td>
+</tr>
+<tr>
+<td>408</td>
+<td>La demande n'est pas arrivée dans les 10 secondes</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Le moteur a refusé : pas de disque, pas de fonctionnement, déjà en marche, hôte non pris en charge et similaire</td>
+</tr>
+<tr>
+<td>413, 431</td>
+<td>Corps sur 4 KiB, ou en-têtes sur 8 KiB ou plus de 32 champs</td>
+</tr>
+<tr>
+<td>415</td>
+<td>A <code>power</code> corps qui n'est pas <code>application/json</code></td>
+</tr>
+<tr>
+<td>503</td>
+<td>Plus de 8 connexions à la fois</td>
+</tr>
+</tbody>
+</table>
+<p>Les <code>Host</code> et <code>Origin</code> vérifier avant de vérifier le jeton et d'arrêter une page Web dans votre navigateur d'atteindre l'API par reliure DNS ou une demande inter-site. Un client de navigateur n'est donc pas pris en charge, et le serveur n'envoie pas d'en-têtes CORS. Chaque connexion comporte une demande. Le délai de 10 secondes couvre la réception de la demande et l'envoi de la réponse. Un appel de moteur, comme un démarrage, court à sa fin, et les appels s'exécutent un à la fois.</p>
+<p>Quiconque peut lire le fichier jeton peut utiliser chaque route activée, et avec <code>--allow-write</code> peut confirmer une coupure forcée. Traiter les noms de machines et les étiquettes d'invité dans les réponses comme des textes non fiables.</p>
+<h2 id="test-it">Essaie.</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> build <span class="at">--locked</span> <span class="at">-p</span> cubeo-cli</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/smoke-rest.py target/debug/cubeo-cli</span></code></pre></div>
+<p><a href="../scripts/smoke-rest.py"><code>scripts/smoke-rest.py</code></a> lance de vrais serveurs sur des ports free loopback dans une bibliothèque temporaire et envoie des requêtes réelles : un jeton manquant et un jeton faux, un étranger <code>Host</code>, une <code>Origin</code>, un corps surdimensionné, un client bloqué, un second serveur sur le même port, la valeur par défaut en lecture seule, la règle de confirmation et la portée de la machine. Sur Linux, il vérifie également que le jeton est absent des arguments du processus et du journal et que le seul auditeur est 127.0.0.1. Avec Linux x86-64 KVM, <code>qemu-io</code> il boots alors l'original <a href="../scripts/boot-disk-test.S">Fixation BIOS</a> et commence, s'arrête, reprend et l'alimente sur l'API. Passer <code>--skip-no-kvm</code> accepter un hôte sans KVM.</p>

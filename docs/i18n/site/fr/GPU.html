@@ -1,0 +1,59 @@
+<!-- en: 780ffd79235642c0967e00344bc22acce7daf50660caf2d56e897c062e941413 -->
+<h1 id="gpus-and-3d-in-guests">GPU et 3D en invités</h1>
+<p>Ce que chaque hôte peut donner à un invité pour les graphiques, ce que BoxCraft fait à ce sujet, et ce qu'il ne fait pas. Chaque chemin est son propre morceau de travail; <a href="HOSTS.md">notes hôtes</a> et les <a href="FEATURES.md">matrice des caractéristiques</a> (lignes DEV10, DEV11, VIEW03 et HOST20) portent les détails et ce qui a été vérifié.</p>
+<table>
+<thead>
+<tr>
+<th>Hébergement</th>
+<th>3D sans GPU dédié</th>
+<th>Un GPU entier pour l'invité</th>
+<th>Statut dans BoxCraft</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux x86-64, QEMU et KVM</td>
+<td>Graphiques VirtIO avec OpenGL (virgl) ou Vulkan (Venus), rendus sur le GPU de l'hôte</td>
+<td>Passage VFIO d'un deuxième GPU</td>
+<td>Les deux proposés et pas encore exécuté sur le matériel GPU. Passage : <code>gpu-readiness --steps</code> et les <strong>USB & GPU</strong> panneau donnent les étapes exactes de l'hôte de cette machine pour vous-même (<a href="HOSTS.md#gpu-passthrough-preparation">préparation</a>). 3D: <strong>Paramètres → Affichage</strong> ou <code>--display virgl</code> / <code>venus</code>, vérifié avec <code>3d-readiness</code> (<a href="HOSTS.md#3d-displays">Affichages 3D</a>)</td>
+</tr>
+<tr>
+<td>Windows, Hyper... V</td>
+<td>partitionnement GPU (GPU-P) pour les invités Windows</td>
+<td>Attribution de périphérique discrète, serveur Windows seulement</td>
+<td>partitionnement GPU: offert, pas encore exécuté sur le matériel (<a href="HOSTS.md#hyper-v-gpu-partitioning">étapes</a>). Attribution de l'appareil : non offert</td>
+</tr>
+<tr>
+<td>Windows, QEMU avec WHPX</td>
+<td>Aucun: QEMU sur Windows n'a pas d'affichage OpenGL</td>
+<td>Aucune</td>
+<td>Non offert</td>
+</tr>
+<tr>
+<td>Mac de silicium Apple, Virtualisation Apple</td>
+<td>Métal paravirtualisé, uniquement pour les clients macOS</td>
+<td>Aucune</td>
+<td>Offre : <strong>macOS de Apple</strong> sur la nouvelle page, ou <code>create --macos</code> et <code>install-macos</code>, installe l'image de restauration d'Apple et donne le GPU paravirtualized d'Apple invité (<a href="HOSTS.md#macos-guests-on-a-mac-with-apple-silicon">invités macOS</a>). Dans un client macOS 27.3.1 sur un M5 Max, l'appareil par défaut de Metal était Apple Paravirtual device (Apple1, Mac2 et Common3, pas Metal 3) et <code>ioreg</code> AppleParavirtGPU listé</td>
+</tr>
+<tr>
+<td>Mac en silicium Apple, QEMU</td>
+<td>Aucun avec QEMU de Homebrew (voir ci-dessous)</td>
+<td>Aucun: macOS n'a pas de passe de périphérique</td>
+<td>Non offert</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules-that-shape-every-path">Règles qui façonnent chaque chemin</h2>
+<ul>
+<li>BoxCraft ne s'élève jamais et ne démarre jamais un host script (une règle du projet). Tout ce qui change l'hôte, comme les paramètres du noyau, la liaison du pilote, les règles udev, les limites de mémoire, les fonctionnalités Hyper-V ou l'adhésion de groupe, est affiché comme des étapes exactes pour vous à exécuter, et BoxCraft lit le résultat à nouveau après.</li>
+<li>Un chemin qui n'a pas été exécuté sur le matériel réel le dit dans l'application et le CLI, comme GPU passthrough le fait aujourd'hui.</li>
+</ul>
+<h2 id="3d-in-linux-guests-on-a-mac-evaluation-2026-12-22">3D dans Linux invités sur un Mac: évaluation (2026-12-22)</h2>
+<p>Il n'y a aucun moyen pratique aujourd'hui de donner un invité Linux ou Windows sur un Mac de silicium Apple accéléré 3D via BoxCraft. Ce qui a été regardé:</p>
+<ul>
+<li><strong>Homebrew's QEMU 11.2</strong> sur le Mac de test n'a pas de dispositif d'affichage compatible avec GL (<code>virtio-gpu-gl</code> ou <code>virtio-vga-gl</code>), aucun moteur d'affichage GL (<code>-display help</code> liste aucune, malédictions, cacao et dbus) et ne lie pas virglenderer ou libepoxy.</li>
+<li><strong>Un QEMU construit avec virglenderer et ANGLE</strong>, l'approche UTM utilise, rend invité OpenGL à travers Metal (<a href="https://docs.getutm.app/updates/v4.1/">Notes UTM 4.1</a>). En amont de QEMU sur macOS n'a pas d'affichage GL sans tête : les chemins GL ont besoin de la propre fenêtre de QEMU ou de tampons DMA uniquement Linux, de sorte que la console de BoxCraft ne pouvait pas montrer l'invité sans un nouveau travail en amont. Les bibliothèques concernées (virglenderer et libepoxy, MIT; ANGLE, BSD-3-Clause; MoltenVK, Apache-2.0) sont toutes sur la liste des licences. Prochaine étape, si poursuivi: configurer QEMU en amont sur macOS avec OpenGL et virglrenderer et enregistrer qui affiche accepter GL.</li>
+<li><strong>libkrun et krunkit</strong> (Apache-2.0) passer Vulkan à travers Metal par le biais de MoltenVK, mais pour calculer seulement, sans dispositif d'affichage pour l'instant (<a href="https://podman-desktop.io/docs/podman/gpu">Notes GPU de Podman</a>, <a href="https://github.com/containers/krunkit/blob/main/docs/usage.md">utilisation de krunkit</a>). Cela pourrait servir plus tard le calcul GPU sans tête, comme les modèles de langue locale, pas un bureau 3D.</li>
+<li><strong>Cadre de virtualisation d'Apple</strong> offre aux clients Linux un affichage 2D seulement. Les clients macOS reçoivent Metal transmis au GPU de l'hôte (<a href="https://developer.apple.com/videos/play/wwdc2022/10002/">WWDC22, Créer des machines virtuelles macOS ou Linux</a>), qui fait d'un invité macOS l'invité 3D accéléré qu'un Mac peut exécuter.</li>
+<li><strong>Fenêtres sur les invités Arm</strong> sur un Mac n'ont pas de chemin 3D: le cadre de virtualisation n'exécute pas Windows, et QEMU avec les pilotes VirtIO pour Windows n'a pas de pilote 3D.</li>
+</ul>

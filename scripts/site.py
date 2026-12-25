@@ -5,6 +5,7 @@ Needs pandoc, and `gh` for the list of releases (or --releases FILE with the sam
 The pages load nothing from another server.
 """
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -94,6 +95,9 @@ WORDS = {
     "build": ("Build it yourself", "Compiler soi-même", "Compilarlo", "Kompili mem"),
     "build2": ("Rust 1.95 or newer, Git and QEMU.", "Rust 1.95 ou plus, Git et QEMU.",
                "Rust 1.95 o superior, Git y QEMU.", "Rust 1.95 aŭ pli nova, Git kaj QEMU."),
+    "machine": ("", "Traduction automatique : en cas de doute, la version anglaise fait foi.",
+                "Traducción automática: en caso de duda, vale la versión inglesa.",
+                "Aŭtomata traduko: en kazo de dubo validas la angla versio."),
     "english": ("The documentation is in English.", "La documentation est en anglais.",
                 "La documentación está en inglés.", "La dokumentado estas en la angla."),
     "license": ("MIT or Apache-2.0 licence. Nothing on this site comes from another server.",
@@ -101,6 +105,23 @@ WORDS = {
                 "Licencia MIT o Apache-2.0. Nada en este sitio viene de otro servidor.",
                 "Permesilo MIT aŭ Apache-2.0. Nenio en ĉi tiu retejo venas de alia servilo."),
 }
+
+DOC_LABELS = {
+    "GUIDED-SETUP": ("Installation guidée", "Instalación guiada", "Gvidata instalado"),
+    "CONSOLE": ("Console et presse-papiers", "Consola y portapapeles", "Konzolo kaj tondujo"),
+    "GUESTS": ("Systèmes invités", "Sistemas invitados", "Gastaj sistemoj"),
+    "CLI": ("Ligne de commande", "Línea de órdenes", "Komandlinio"),
+    "CATALOG": ("Catalogue d'images", "Catálogo de imágenes", "Katalogo de bildoj"),
+    "STORAGE": ("Disques et stockage", "Discos y almacenamiento", "Diskoj kaj konservado"),
+    "GPU": ("Cartes graphiques", "Gráficos", "Grafiko"),
+    "HOSTS": ("Hôtes pris en charge", "Anfitriones compatibles", "Subtenataj gastigantoj"),
+    "REMOTE": ("Hôtes distants", "Anfitriones remotos", "Foraj gastigantoj"),
+    "REST": ("API REST", "API REST", "REST-API"),
+    "MCP": ("Serveur MCP", "Servidor MCP", "MCP-servilo"),
+    "FEATURES": ("État des fonctions", "Estado de las funciones", "Stato de la funkcioj"),
+    "BUNDLED-SOFTWARE": ("Logiciels inclus", "Programas incluidos", "Inkluzivitaj programoj"),
+}
+WORDS.update({f"doc-{doc}": (label, *DOC_LABELS[doc]) for doc, label in DOCS})
 
 
 def t(key, tag="span", extra=""):
@@ -122,7 +143,7 @@ def page(name, title, current, content):
         for key, href, icon in [("home", "index.html", "general"), ("download", "download.html", "download"),
                                 ("docs", "docs.html", "log")])
     buttons = "".join(f'<button type="button" data-lang="{lang}">{lang.upper()}</button>' for lang in LANGS)
-    (OUT / name).write_text(f"""<!doctype html>
+    document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><link rel="icon" href="cubeo.svg"><link rel="stylesheet" href="style.css"></head>
 <body><header><div class="wrap"><a class="brand" href="index.html"><img src="cubeo.svg" alt="">Cubeo</a>
@@ -132,7 +153,14 @@ def page(name, title, current, content):
 <footer><div class="wrap">{t("license")}</div></footer>
 <script type="application/json" id="words">{json.dumps(words, ensure_ascii=False).replace("<", "\\u003c")}</script>
 <script src="site.js"></script></body></html>
-""", encoding="utf-8")
+"""
+    (OUT / name).write_text(clean_links(document), encoding="utf-8")
+
+
+def clean_links(document):
+    """Links without ".html": GitHub Pages serves download.html at /download."""
+    document = document.replace('href="index.html"', 'href="./"')
+    return re.sub(r'href="([a-z0-9-]+)\.html(?=[#"])', r'href="\1', document)
 
 
 def home():
@@ -204,26 +232,51 @@ def doc_link(match):
     return match.group(0)
 
 
+def translation(doc, lang, source):
+    """The stored translation of a page, while it was made from the current English text."""
+    path = ROOT / "docs" / "i18n" / "site" / lang / f"{doc}.html"
+    if not path.is_file():
+        return None
+    first, _, body = path.read_text(encoding="utf-8").partition("\n")
+    return body if first == f"<!-- en: {hashlib.sha256(source.encode()).hexdigest()} -->" else None
+
+
+def prepare(body):
+    """Pictures copied and links rewritten for the website."""
+    body = re.sub(r'<img src="([^"]+)"[^>]*>', lambda m: "" if Path(m[1]).name in STALE else m[0], body)
+    for image in re.findall(r'<img src="([^":]+)"', body):
+        source = (ROOT / "docs" / image).resolve()
+        if source.is_file() and source.is_relative_to(ROOT):
+            shutil.copy(source, OUT / source.name)
+            body = body.replace(f'src="{image}"', f'src="{source.name}"')
+    body = re.sub(r'href="(?![a-z]+:|#)([^"#]+)(#[^"]*)?"', doc_link, body)
+    return body.replace("<table", '<div class="scroll"><table').replace("</table>", "</table></div>")
+
+
 def docs_pages():
     def toc(current):
-        items = "".join(f'<li><a class="{"on" if doc == current else ""}" href="doc-{doc.lower()}.html">{label}</a></li>'
+        items = "".join(f'<li><a class="{"on" if doc == current else ""}" href="doc-{doc.lower()}.html">{t("doc-" + doc)}</a></li>'
                         for doc, label in DOCS)
         return f'<nav class="window">{band("log", t("docs"))}<ul class="toc">{items}</ul></nav>'
 
     for doc, label in DOCS:
-        body = markdown((ROOT / "docs" / f"{doc}.md").read_text(encoding="utf-8"))
-        body = re.sub(r'<img src="([^"]+)"[^>]*>', lambda m: "" if Path(m[1]).name in STALE else m[0], body)
-        for image in re.findall(r'<img src="([^":]+)"', body):
-            source = (ROOT / "docs" / image).resolve()
-            if source.is_file() and source.is_relative_to(ROOT):
-                shutil.copy(source, OUT / source.name)
-                body = body.replace(f'src="{image}"', f'src="{source.name}"')
-        body = re.sub(r'href="(?![a-z]+:|#)([^"#]+)(#[^"]*)?"', doc_link, body)
-        body = body.replace("<table", '<div class="scroll"><table').replace("</table>", "</table></div>")
-        content = f'<div class="docs">{toc(doc)}<article class="window"><div class="body">{body}</div></article></div>'
-        page(f"doc-{doc.lower()}.html", f"Cubeo · {label}", "docs", t("english", "p") + content)
+        source = (ROOT / "docs" / f"{doc}.md").read_text(encoding="utf-8")
+        english = markdown(source)
+        bodies = []
+        for lang in LANGS:
+            text = english if lang == "en" else translation(doc, lang, source)
+            # Which note goes with the text: none for English, "machine translation", or "in English".
+            note = "" if lang == "en" else t("machine" if text else "english", "p")
+            hidden = "" if lang == "en" else " hidden"
+            body = prepare(text or english)
+            if lang != "en":
+                # The four texts share one page: each language needs anchors of its own.
+                body = re.sub(r'(\bid="|href="#)', lambda m: f"{m[1]}{lang}--", body)
+            bodies.append(f'<div class="body" data-body="{lang}"{hidden}>{note}{body}</div>')
+        content = f'<div class="docs">{toc(doc)}<article class="window">{"".join(bodies)}</article></div>'
+        page(f"doc-{doc.lower()}.html", f"Cubeo · {label}", "docs", content)
         if doc == DOCS[0][0]:
-            page("docs.html", "Cubeo · Documentation", "docs", t("english", "p") + content)
+            page("docs.html", "Cubeo · Documentation", "docs", content)
 
 
 def main():
