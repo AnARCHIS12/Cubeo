@@ -17,7 +17,8 @@ header .wrap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; paddin
 .btn.on, .lang button[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:#000 #6b7bb5 #6b7bb5 #000; box-shadow:none; }
 .btn img { width:24px; height:24px; }
 /* Name and language on the first line, the menu on its own line below, at every width. */
-.top { margin:0; flex-basis:100%; }
+.actions.top { margin:0; flex-basis:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.actions.top .btn { justify-content:center; }
 .stars { padding-left:8px; border-left:1px solid var(--line); font-weight:600; }
 .lang { display:flex; gap:4px; }
 .lang button { padding:4px 8px; min-height:34px; font-size:14px; }
@@ -46,4 +47,4 @@ th { background:var(--band); }
 .toc a.on { background:var(--navy); color:#fff; }
 .badge { display:inline-block; padding:1px 8px; border-left:4px solid var(--orange); background:var(--band); font-size:14px; }
 footer { border-top:1px solid var(--line); padding:14px 0 22px; font-size:14px; color:var(--soft); }
-@media (max-width:760px) { .hero, .docs, .grid { grid-template-columns:1fr; } }
+@media (max-width:760px) { .hero, .docs, .grid { grid-template-columns:1fr; } .actions.top { grid-template-columns:repeat(2,minmax(0,1fr)); } .actions.top .btn { white-space:nowrap; padding-left:6px; padding-right:6px; } }
