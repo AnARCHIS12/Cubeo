@@ -848,11 +848,11 @@ impl Manager {
         };
         self.register_import(
             disks,
-            name.or(Some(settings.name)),
-            architecture,
-            settings.firmware,
+            name.or_else(|| Some(source_name(&settings.name))),
+            (architecture, settings.firmware),
             Some((settings.cpus, settings.memory_mib)),
             settings.guest,
+            settings.disk_controller,
         )
     }
 

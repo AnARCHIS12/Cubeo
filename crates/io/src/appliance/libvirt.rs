@@ -4,7 +4,7 @@
 //! external entities, URLs, or block devices.
 use super::Error;
 use crate::storage::VirtualBoxMetadata;
-use boxcraft_model::{Architecture, Firmware};
+use boxcraft_model::{Architecture, DiskController, Firmware};
 use craft_xml::{Doctype, El, Limits, Options};
 use std::collections::HashSet;
 use std::io::Read;
@@ -209,7 +209,7 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
     }
 
     let devices = xml.child("devices").ok_or(INVALID)?;
-    let mut disks: Vec<(Option<u32>, usize, DiskSpec)> = Vec::new();
+    let mut disks: Vec<(Option<u32>, usize, DiskSpec, DiskController)> = Vec::new();
     let mut seen_paths = HashSet::new();
     let mut seen_boot_orders = HashSet::new();
 
@@ -262,15 +262,26 @@ pub(crate) fn read(input: impl Read) -> Result<Machine, Error> {
             return Err(Error::Appliance("Libvirt import supports at most 4 local disks"));
         }
         let index = disks.len();
-        disks.push((boot_order, index, DiskSpec { path, format }));
+        // A system installed on one bus may have no driver for another: keep the source's.
+        let controller = match disk.child("target").and_then(|t| t.attr("bus")) {
+            Some("virtio") => DiskController::Virtio,
+            Some("ide") => DiskController::Ide,
+            Some("nvme") => DiskController::Nvme,
+            _ => DiskController::default(),
+        };
+        disks.push((boot_order, index, DiskSpec { path, format }, controller));
     }
     if disks.is_empty() {
         return Err(Error::Appliance("Choose a libvirt domain XML with at least one local disk"));
     }
-    disks.sort_by_key(|(boot_order, index, _)| (boot_order.is_none(), boot_order.unwrap_or(u32::MAX), *index));
-    let disks = disks.into_iter().map(|(_, _, spec)| spec).collect();
+    disks.sort_by_key(|(boot_order, index, ..)| (boot_order.is_none(), boot_order.unwrap_or(u32::MAX), *index));
+    let disk_controller = disks.first().map(|(.., controller)| *controller).unwrap_or_default();
+    let disks = disks.into_iter().map(|(_, _, spec, _)| spec).collect();
 
-    Ok(Machine { disks, settings: VirtualBoxMetadata { name, architecture, guest: None, cpus, memory_mib, firmware } })
+    Ok(Machine {
+        disks,
+        settings: VirtualBoxMetadata { name, architecture, guest: None, cpus, memory_mib, firmware, disk_controller },
+    })
 }
 
 #[cfg(test)]
@@ -311,6 +322,7 @@ mod tests {
         assert_eq!(vm.settings.memory_mib, 4096);
         assert_eq!(vm.settings.architecture, Some(Architecture::X86_64));
         assert_eq!(vm.settings.firmware, Firmware::Uefi);
+        assert_eq!(vm.settings.disk_controller, DiskController::Virtio);
         assert_eq!(
             vm.disks,
             vec![DiskSpec {
