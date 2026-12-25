@@ -130,8 +130,8 @@ def page(name, title, current, content):
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><link rel="icon" href="cubeo.svg"><link rel="stylesheet" href="style.css"></head>
 <body><header><div class="wrap"><a class="brand" href="index.html"><img src="cubeo.svg" alt="">Cubeo</a>
-<nav class="actions top">{nav}<a class="btn" href="https://github.com/{REPO}">{GITHUB_MARK}{t("source")}<span class="stars">&#9733; {STARS}</span></a></nav>
-<div class="lang">{buttons}</div></div></header>
+<div class="lang">{buttons}</div>
+<nav class="actions top">{nav}<a class="btn" href="https://github.com/{REPO}">{GITHUB_MARK}{t("source")}<span class="stars">&#9733; {STARS}</span></a></nav></div></header>
 <main class="wrap">{content}</main>
 <footer><div class="wrap">{t("license")}</div></footer>
 <script type="application/json" id="words">{json.dumps(words, ensure_ascii=False).replace("<", "\\u003c")}</script>
