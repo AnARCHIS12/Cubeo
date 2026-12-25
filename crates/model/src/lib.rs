@@ -418,9 +418,12 @@ pub struct Definition {
     pub auto_snapshots: u8,
     #[serde(default, skip_serializing_if = "Processor::is_default")]
     pub processor: Processor,
-    /// A playback-only sound card on a Linux disk boot. The guest never gets a microphone.
+    /// A sound card on a Linux disk boot. Playback-only unless `microphone` is also true.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sound: bool,
+    /// Opt-in host microphone input on a Linux disk boot. Requires `sound`. Off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub microphone: bool,
     /// A virtio memory balloon on a Linux disk boot, so the guest's memory can be lowered while it runs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub balloon: bool,
@@ -548,6 +551,7 @@ impl Default for Definition {
             processor: Processor::default(),
             serial: Serial::default(),
             sound: false,
+            microphone: false,
             balloon: false,
             overcommit: false,
             network_delay_ms: 0,
@@ -613,6 +617,8 @@ pub enum Invalid {
         "Secure Boot needs UEFI firmware and a 64-bit machine on a disk controller other than IDE. Choose UEFI, or turn Secure Boot off."
     )]
     SecureBoot,
+    #[error("Microphone input requires Sound to be turned on. Turn Sound on, or turn Microphone off.")]
+    Microphone,
     #[error("{0}")]
     Monitors(&'static str),
     #[error("{0}")]
@@ -719,6 +725,9 @@ impl Definition {
         {
             return Err(Invalid::RenderNode);
         }
+        if self.microphone && !self.sound {
+            return Err(Invalid::Microphone);
+        }
         match self.monitors {
             1 => {}
             2 if self.architecture.resolved() == Architecture::X86 => {
@@ -821,6 +830,10 @@ impl SnapshotHardware {
         config.serial = self.serial;
         config.processor = self.processor;
         config.sound = self.sound;
+        // A snapshot never turns the microphone on again, and without sound there is none.
+        if !self.sound {
+            config.microphone = false;
+        }
         config.balloon = self.balloon;
         config.network_delay_ms = self.network_delay_ms;
         config.clock = self.clock;
@@ -1275,6 +1288,22 @@ mod tests {
         for monitors in [0, 3] {
             assert!(refused(Definition { monitors, ..config.clone() }).contains("1 or 2 monitors"));
         }
+    }
+
+    #[test]
+    fn microphone_is_opt_in_requires_sound_and_is_never_re_enabled_by_a_snapshot() {
+        let mut config = Definition { name: "Lab".into(), ..Default::default() };
+        assert!(!serde_json::to_string(&config).unwrap().contains("microphone"));
+        let bad = Definition { microphone: true, ..config.clone() };
+        assert!(matches!(bad.validate(), Err(Invalid::Microphone)));
+        (config.sound, config.microphone) = (true, true);
+        config.validate().unwrap();
+        let with_sound = SnapshotHardware::from_definition(&config);
+        let mut revoked = Definition { name: "Lab".into(), sound: true, ..Default::default() };
+        with_sound.apply_to(&mut revoked);
+        assert!(revoked.sound && !revoked.microphone);
+        SnapshotHardware::from_definition(&Definition::default()).apply_to(&mut config);
+        assert!(!config.sound && !config.microphone);
     }
 
     #[test]

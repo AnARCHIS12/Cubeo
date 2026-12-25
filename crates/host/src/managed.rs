@@ -2495,25 +2495,29 @@ fn a_guest_larger_than_available_host_memory_is_refused_unless_allowed() {
 // Playback only: the codec has no input and `in.voices=0` keeps QEMU from opening a capture stream.
 // PipeWire hosts serve the same PulseAudio socket through pipewire-pulse.
 const SOUND: [&str; 4] = ["-device", "intel-hda", "-device", "hda-output,audiodev=sound"];
+// The same card with an input, only for a machine whose owner turned the microphone on.
+const SOUND_DUPLEX: [&str; 4] = ["-device", "intel-hda", "-device", "hda-micro,audiodev=sound"];
 
 /// QEMU's PulseAudio output. Unless it is told the server, QEMU refuses to start when
 /// `$XDG_RUNTIME_DIR/pulse/pid` is missing, as it is in a Flatpak sandbox, so `PULSE_SERVER` is passed on.
-fn audiodev(server: Option<&str>) -> String {
+fn audiodev(server: Option<&str>, microphone: bool) -> String {
+    let voices = u8::from(microphone);
     match server.filter(|server| !server.is_empty()) {
-        Some(server) => format!("pa,id=sound,in.voices=0,server={}", server.replace(',', ",,")),
-        None => "pa,id=sound,in.voices=0".into(),
+        Some(server) => format!("pa,id=sound,in.voices={voices},server={}", server.replace(',', ",,")),
+        None => format!("pa,id=sound,in.voices={voices}"),
     }
 }
 
 #[test]
 fn the_sound_server_of_the_environment_is_named_to_qemu() {
-    assert_eq!(audiodev(None), "pa,id=sound,in.voices=0");
-    assert_eq!(audiodev(Some("")), "pa,id=sound,in.voices=0");
+    assert_eq!(audiodev(None, false), "pa,id=sound,in.voices=0");
+    assert_eq!(audiodev(None, true), "pa,id=sound,in.voices=1");
+    assert_eq!(audiodev(Some(""), false), "pa,id=sound,in.voices=0");
     assert_eq!(
-        audiodev(Some("unix:/run/flatpak/pulse/native")),
+        audiodev(Some("unix:/run/flatpak/pulse/native"), false),
         "pa,id=sound,in.voices=0,server=unix:/run/flatpak/pulse/native"
     );
-    assert_eq!(audiodev(Some("a,b")), "pa,id=sound,in.voices=0,server=a,,b");
+    assert_eq!(audiodev(Some("a,b"), false), "pa,id=sound,in.voices=0,server=a,,b");
 }
 
 /// Why a guest with sound cannot start. `drivers` is the output of `qemu-system-x86_64 -audiodev help`.
@@ -2718,6 +2722,13 @@ pub fn unsupported(cfg: &Definition) -> Vec<(&'static str, String)> {
             "Sound for a QEMU disk guest needs a Linux host so far. Turn Sound off in Settings → Sound.".into(),
         ));
     }
+    if cfg.microphone {
+        refused.push((
+            "microphone",
+            "Microphone input for a QEMU disk guest needs a Linux host so far. Turn Microphone off in Settings → Sound."
+                .into(),
+        ));
+    }
     let linux_only = [
         (cfg.monitors == 2 && super::live::display_device(cfg) == "virtio-vga", "monitors", "A second monitor"),
         // A Mac's QEMU relays it over the display connection as on Linux. QEMU for Windows is untried.
@@ -2917,11 +2928,12 @@ pub enum LinuxOnly {
     InternalNetwork,
     NetworkDelay,
     Sound,
+    Microphone,
     SecureBoot,
 }
 
 impl LinuxOnly {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::SecondMonitor,
         Self::Tpm,
         Self::Clipboard,
@@ -2931,6 +2943,7 @@ impl LinuxOnly {
         Self::InternalNetwork,
         Self::NetworkDelay,
         Self::Sound,
+        Self::Microphone,
         Self::SecureBoot,
     ];
 
@@ -2946,6 +2959,7 @@ impl LinuxOnly {
             Self::InternalNetwork => "The Internal network",
             Self::NetworkDelay => "A network delay",
             Self::Sound => "Sound",
+            Self::Microphone => "Microphone input",
             Self::SecureBoot => "Secure Boot",
         }
     }
@@ -2962,6 +2976,7 @@ impl LinuxOnly {
             Self::InternalNetwork => "config.network",
             Self::NetworkDelay => "config.network_delay_ms",
             Self::Sound => "config.sound",
+            Self::Microphone => "config.microphone",
             Self::SecureBoot => "config.secure_boot",
         }
     }
@@ -3003,6 +3018,7 @@ impl LinuxOnly {
             Self::InternalNetwork => asking.network = Network::Internal,
             Self::NetworkDelay if asking.network_delay_ms == 0 => asking.network_delay_ms = 20,
             Self::Sound => asking.sound = true,
+            Self::Microphone => (asking.sound, asking.microphone) = (true, true),
             _ => {}
         }
         asking
@@ -3020,6 +3036,7 @@ impl LinuxOnly {
             Self::InternalNetwork => cfg.network == Network::Internal,
             Self::NetworkDelay => cfg.network_delay_ms > 0,
             Self::Sound => cfg.sound,
+            Self::Microphone => cfg.microphone,
             Self::SecureBoot => !cfg.secure_boot.is_off(),
         }
     }
@@ -3198,7 +3215,9 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
         cmd.args(tpm_args(arm));
     }
     if cfg.sound && plan.setup.is_none() {
-        cmd.arg("-audiodev").arg(audiodev(std::env::var("PULSE_SERVER").ok().as_deref())).args(SOUND);
+        let card = if cfg.microphone { SOUND_DUPLEX } else { SOUND };
+        let server = std::env::var("PULSE_SERVER").ok();
+        cmd.arg("-audiodev").arg(audiodev(server.as_deref(), cfg.microphone)).args(card);
     }
     if run.balloon {
         cmd.args(BALLOON);

@@ -889,9 +889,13 @@ struct Options {
     /// a machine with a disk, use edit with --replace-variables.
     #[arg(long)]
     secure_boot: Option<boxcraft_engine::SecureBoot>,
-    /// true or false. Give a Linux disk guest a playback-only sound card through PulseAudio or PipeWire. No microphone.
+    /// true or false. Give a Linux disk guest a sound card through PulseAudio or PipeWire. Playback-only unless `--microphone true` is also set.
     #[arg(long)]
     sound: Option<bool>,
+    /// true or false. Share this computer's microphone with a Linux disk guest (needs `--sound true`). Off by default;
+    /// turn it off and restart the guest to take it back.
+    #[arg(long)]
+    microphone: Option<bool>,
     /// true or false. Give a Linux disk guest a virtio memory balloon, so `memory` can lower its memory while it runs.
     /// A guest without the virtio balloon driver ignores it.
     #[arg(long)]
@@ -1012,6 +1016,8 @@ impl Options {
             },
             serial: self.serial.unwrap_or(current.serial),
             sound: self.sound.unwrap_or(current.sound),
+            // Turning sound off also takes the microphone back.
+            microphone: self.microphone.unwrap_or(current.microphone && self.sound.unwrap_or(current.sound)),
             balloon: self.balloon.unwrap_or(current.balloon),
             overcommit: self.overcommit.unwrap_or(current.overcommit),
             network_delay_ms: self.network_delay_ms.unwrap_or(current.network_delay_ms),

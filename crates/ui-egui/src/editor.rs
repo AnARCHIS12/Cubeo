@@ -347,6 +347,7 @@ pub struct Editor {
     processor: Processor,
     serial: Serial,
     sound: bool,
+    microphone: bool,
     balloon: bool,
     overcommit: bool,
     network_delay: String,
@@ -480,6 +481,7 @@ impl Editor {
             processor: config.processor,
             serial: config.serial,
             sound: config.sound,
+            microphone: config.microphone,
             balloon: config.balloon,
             overcommit: config.overcommit,
             network_delay: config.network_delay_ms.to_string(),
@@ -560,6 +562,7 @@ impl Editor {
         self.processor = config.processor;
         self.serial = config.serial;
         self.sound = config.sound;
+        self.microphone = config.microphone;
         self.balloon = config.balloon;
         self.network_delay = config.network_delay_ms.to_string();
         self.clock = config.clock;
@@ -709,6 +712,7 @@ impl Editor {
             },
             serial: self.serial,
             sound: self.sound,
+            microphone: self.microphone,
             balloon: self.balloon,
             overcommit: self.overcommit,
             network_delay_ms: self
@@ -1151,7 +1155,28 @@ impl Editor {
                         .show(ui);
                     caption(
                         ui,
-                        "Off by default. Adds an Intel HD Audio card for playback through PulseAudio or PipeWire at the next disk boot. The guest gets no microphone. Adjust or mute it in the host's volume mixer. Guided installs and live ISO sessions have no sound.",
+                        "Off by default. Adds an Intel HD Audio card for playback through PulseAudio or PipeWire at the next disk boot. The microphone stays off unless you turn it on below. Adjust or mute it in the host's volume mixer. Guided installs and live ISO sessions have no sound.",
+                    );
+                    if !self.sound {
+                        self.microphone = false;
+                    }
+                    Checkbox::new(Bind::bound(&mut self.microphone))
+                        .label(super::i18n::tr(
+                            "Share this computer's microphone with the guest",
+                            "Partager le micro de cet ordinateur avec l'invité",
+                            "Compartir el micrófono de este equipo con el invitado",
+                            "Kunhavigi la mikrofonon de ĉi tiu komputilo kun la gasto",
+                        ))
+                        .enabled(self.sound)
+                        .show(ui);
+                    caption(
+                        ui,
+                        super::i18n::tr(
+                            "Off by default, and needs sound. Takes effect at the next disk boot. Turn it off and restart the guest to take it back.",
+                            "Désactivé par défaut, et demande le son. Prend effet au prochain démarrage sur disque. Décochez puis redémarrez l'invité pour le reprendre.",
+                            "Desactivado por defecto y requiere sonido. Se aplica en el próximo arranque desde disco. Desmárquelo y reinicie el invitado para retirarlo.",
+                            "Defaŭlte malŝaltita, kaj bezonas sonon. Efikas ĉe la sekva startigo de la disko. Malmarku kaj restartigu la gaston por repreni ĝin.",
+                        ),
                     );
                 } else {
                     elsewhere(ui, "Sound", if self.sound { "On" } else { "Off" }, "Sound is");

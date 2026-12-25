@@ -1445,6 +1445,13 @@ impl Desktop {
                 let socket = self.manager.get(running.id).is_ok_and(|m| m.config.serial == Serial::Socket);
                 running.serial_socket = Some(socket && self.manager.serial_port(running.id).is_ok());
             }
+            if running.microphone_shared.is_none() {
+                let shared = PERSISTENT_HOST
+                    && running.session.persistent()
+                    && !running.session.installing()
+                    && self.manager.get(running.id).is_ok_and(|m| m.config.sound && m.config.microphone);
+                running.microphone_shared = Some(shared);
+            }
             if !running.detached {
                 running.show(ui, self.manager.path(), view);
                 self.dialogs.show_pending::<eframe::Frame>(None);
