@@ -3398,7 +3398,28 @@ fn command(plan: &Boot<'_>, run: &Instance) -> Result<Command, String> {
 /// The arguments `start` would pass for the saved definition, without installer media or
 /// passthrough devices. The session token in `-name` is new on every start, so it is a placeholder.
 pub fn preview(plan: &Boot<'_>) -> Result<Vec<String>, String> {
-    let run = Instance {
+    let run = unstarted(plan);
+    let cmd = command(plan, &run)?;
+    let token = run.name();
+    Ok(std::iter::once(cmd.get_program())
+        .chain(cmd.get_args())
+        .map(|arg| arg.to_string_lossy().replace(&token, "Cubeo-SESSION"))
+        .collect())
+}
+
+/// Whether `start` would refuse this plan of a saved machine before it runs QEMU. Nothing is created or started.
+pub fn check(plan: &Boot<'_>) -> Result<(), String> {
+    preflight(plan.config, false)?;
+    let run = unstarted(plan);
+    if !cfg!(target_os = "linux") {
+        unavailable_here(plan, &run)?;
+    }
+    command(plan, &run).map(drop)
+}
+
+/// The session `plan` would start, without a token of its own.
+fn unstarted(plan: &Boot<'_>) -> Instance {
+    Instance {
         dir: plan.dir.into(),
         token: MachineId::nil(),
         id: plan.id,
@@ -3410,13 +3431,7 @@ pub fn preview(plan: &Boot<'_>) -> Result<Vec<String>, String> {
         live: false,
         emulated: false,
         balloon: plan.config.balloon,
-    };
-    let cmd = command(plan, &run)?;
-    let token = run.name();
-    Ok(std::iter::once(cmd.get_program())
-        .chain(cmd.get_args())
-        .map(|arg| arg.to_string_lossy().replace(&token, "Cubeo-SESSION"))
-        .collect())
+    }
 }
 
 #[cfg(target_os = "linux")]
