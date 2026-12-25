@@ -2,8 +2,8 @@
 
 ## 0.1.2 (2026-12-25)
 
-- The programs are now called `cubeo`, `cubeo-cli` and `cubeo-server`. The old command names still work.
-- Plug a USB device into a running machine, from the console or the command line.
+- The programs are now called `cubeo`, `cubeo-cli` and `cubeo-server`. With the deb and rpm packages, `boxcraft-cli` and `boxcraft-server` still work.
+- Experimental: plug a USB device into a running machine, except keyboards, storage and hubs. Not tried yet with a physical device.
 - Add up to three more network adapters to a machine.
 - Open the console in a window of its own, beside a live preview.
 - A new look for the settings, preferences and the new machine wizard, with guest logos.
