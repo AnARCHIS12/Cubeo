@@ -421,7 +421,7 @@ pub use platform::free_space;
 #[cfg(qcow_store)]
 pub use platform::{add_data_disk, allocate_encrypted, grow, is_encrypted, recrypt, set_secure_boot};
 pub use platform::{
-    allocate, apply_restored_hardware, copy_disk, deletable_unlisted, delete_unlisted, directory, engine, folder_disk,
+    allocate, apply_restored_hardware, copy_disk, deletable_unlisted, delete_unlisted, directory, engine, folder_disk, finish_kept_restore, kept_restored_hardware, lease_for_restore,
     hold_for_removal, import_disk, lease, open_raw_appliance, open_standalone_disk, open_virtualbox, open_vmware,
     pending_clone, purge_snapshot_meta,
 };
@@ -507,6 +507,18 @@ mod platform {
     }
     pub fn lease(_: &Path, _: &Machine) -> Result<DiskLease, Error> {
         unsupported()
+    }
+    pub fn kept_restored_hardware(
+        _: &Path,
+        _: MachineId,
+    ) -> Result<Option<(String, boxcraft_model::SnapshotHardware)>, Error> {
+        Ok(None)
+    }
+    pub fn lease_for_restore(_: &Path, _: &Machine) -> Result<DiskLease, Error> {
+        unsupported()
+    }
+    pub fn finish_kept_restore(_: &Path, _: &Machine) -> Result<(), Error> {
+        Ok(())
     }
     pub fn pending_clone(_: &Path, _: MachineId) -> Result<(Machine, DiskLease), Error> {
         unsupported()
@@ -1926,9 +1938,51 @@ mod platform {
         lease_or_grow(path, machine, None)
     }
 
+    /// Pending hardware settings recorded by an interrupted snapshot restore in a kept folder, if any.
+    pub fn kept_restored_hardware(
+        path: &Path,
+        id: MachineId,
+    ) -> Result<Option<(String, boxcraft_model::SnapshotHardware)>, Error> {
+        let dir = directory(path, id)?;
+        #[cfg(not(target_os = "linux"))]
+        if super::native::owns(&dir) {
+            return Ok(None);
+        }
+        Ok(tx::read_restored_meta(&dir)?.map(|meta| (meta.snapshot, meta.hardware)))
+    }
+
+    /// Validate and lease a kept disk folder during `kept-disks --restore`, before the machine is
+    /// registered in the library again. Leaves `restored-meta.json` intact until [`finish_kept_restore`].
+    pub fn lease_for_restore(path: &Path, machine: &Machine) -> Result<DiskLease, Error> {
+        #[cfg(not(target_os = "linux"))]
+        if super::native::owns(&directory(path, machine.id)?) {
+            return super::native::lease(path, machine);
+        }
+        lease_inner(path, machine, None, true)
+    }
+
+    /// Clear `restored-meta.json` after `kept-disks --restore` has committed the machine to the library.
+    pub fn finish_kept_restore(path: &Path, machine: &Machine) -> Result<(), Error> {
+        let dir = directory(path, machine.id)?;
+        #[cfg(not(target_os = "linux"))]
+        if super::native::owns(&dir) {
+            return Ok(());
+        }
+        tx::finish_restored_hardware_for_restore(path, &dir, machine.id, &machine.config)
+    }
+
     /// With `grow_from`, the machine carries the target capacity. Accept a disk
     /// still at the old capacity, or one an interrupted run left partly grown.
     fn lease_or_grow(path: &Path, machine: &Machine, grow_from: Option<u32>) -> Result<DiskLease, Error> {
+        lease_inner(path, machine, grow_from, false)
+    }
+
+    fn lease_inner(
+        path: &Path,
+        machine: &Machine,
+        grow_from: Option<u32>,
+        restoring_kept: bool,
+    ) -> Result<DiskLease, Error> {
         let dir = directory(path, machine.id)?;
         #[cfg(not(target_os = "linux"))]
         if super::native::owns(&dir) {
@@ -1951,7 +2005,11 @@ mod platform {
         }
         tx::recover(&dir)?;
         if grow_from.is_none() && machine.disk.is_some() {
-            tx::check_restored_hardware(path, &dir, machine.id, &machine.config)?;
+            if restoring_kept {
+                tx::check_restored_hardware_for_restore(&dir, &machine.config)?;
+            } else {
+                tx::check_restored_hardware(path, &dir, machine.id, &machine.config)?;
+            }
         }
         let spec_stamp = stamp(&lock.0)?;
         let spec: Spec = serde_json::from_reader(&lock.0)?;
