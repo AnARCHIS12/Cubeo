@@ -149,7 +149,7 @@ impl Page {
         }
         ui.add_space(gaps(ui).inline);
         ui.horizontal_wrapped(|ui| {
-            if Button::new("Edit").variant(Variant::SECONDARY).show(ui).clicked() {
+            if Button::new(crate::i18n::t("Edit")).variant(Variant::SECONDARY).show(ui).clicked() {
                 self.load_for_edit(net);
             }
             let toggle_label = if net.active { "Stop" } else { "Start" };
@@ -167,8 +167,10 @@ impl Page {
                 }
             }
             let can_delete = attached.is_empty();
-            let mut delete_btn =
-                Button::new("Delete…").icon(IconId::new("trash")).variant(Variant::DANGER).enabled(can_delete);
+            let mut delete_btn = Button::new(crate::i18n::t("Delete…"))
+                .icon(IconId::new("trash"))
+                .variant(Variant::DANGER)
+                .enabled(can_delete);
             if !can_delete {
                 delete_btn =
                     delete_btn.tooltip(TooltipSpec::new("Detach every machine from this network before deleting it."));
@@ -188,7 +190,10 @@ impl Page {
             let mut cancel_delete = false;
             ui.horizontal_wrapped(|ui| {
                 delete_now = action(ui, "Delete network", "trash", Variant::DANGER);
-                let stay = Button::new("Cancel").icon(IconId::new("x_circle")).variant(Variant::SECONDARY).show(ui);
+                let stay = Button::new(crate::i18n::t("Cancel"))
+                    .icon(IconId::new("x_circle"))
+                    .variant(Variant::SECONDARY)
+                    .show(ui);
                 if focus {
                     stay.response.request_focus();
                 }
@@ -222,7 +227,7 @@ impl Page {
             caption(ui, &format!("Editing {original}. Renaming updates every attached machine atomically."));
         }
         ui.horizontal_wrapped(|ui| {
-            Text::new("Mode").show(ui);
+            Text::new(crate::i18n::t("Mode")).show(ui);
             for mode in VirtualNetworkMode::ALL {
                 let selected = self.mode == mode;
                 if Button::new(mode.label())
@@ -317,7 +322,9 @@ impl Page {
                     Err(error) => self.error = error.to_string(),
                 }
             }
-            if self.editing.is_some() && Button::new("Cancel edit").variant(Variant::SECONDARY).show(ui).clicked() {
+            if self.editing.is_some()
+                && Button::new(crate::i18n::t("Cancel edit")).variant(Variant::SECONDARY).show(ui).clicked()
+            {
                 self.reset_form();
             }
             if crate::cancel(ui) {

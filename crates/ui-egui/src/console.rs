@@ -1600,8 +1600,9 @@ impl Running {
                     } else {
                         // One row as tall as its buttons, so the question sits on their centre line, with
                         // room between the question and Cancel.
-                        let mut cancel =
-                            Button::new("Cancel").icon(IconId::new("x_circle")).variant(Variant::SECONDARY);
+                        let mut cancel = Button::new(crate::i18n::t("Cancel"))
+                            .icon(IconId::new("x_circle"))
+                            .variant(Variant::SECONDARY);
                         let height = cancel.measure_in(ui, craft_behavior::Proposal::Ideal).y;
                         let row = egui::vec2(ui.available_width(), height);
                         ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -1637,7 +1638,7 @@ impl Running {
                     }
                     if self.microphone_shared == Some(true) {
                         Icon::new(IconId::new("warning").into()).show(ui);
-                        Text::new("Microphone shared").show(ui);
+                        Text::new(crate::i18n::t("Microphone shared")).show(ui);
                         Divider::vertical().show(ui);
                     }
                     Icon::new(IconId::new("keyboard").into()).show(ui);
@@ -1743,7 +1744,7 @@ impl Running {
                 let height = ui.available_height();
                 ui.vertical_centered(|ui| {
                     ui.add_space(height * 0.5);
-                    Text::new("Connecting to the display…").show(ui);
+                    Text::new(crate::i18n::t("Connecting to the display…")).show(ui);
                 });
                 return;
             };
@@ -3159,7 +3160,7 @@ fn draw_active_transfer_bar_ui(ui: &mut Ui, active: &mut ActiveTransfer) {
     );
     ui.horizontal(|ui| {
         Text::new(line).elide(Elide::End).show(ui);
-        if Button::new("Cancel")
+        if Button::new(crate::i18n::t("Cancel"))
             .icon(IconId::new("x_circle"))
             .variant(Variant::SECONDARY)
             .enabled(!active.cancelling)

@@ -925,7 +925,7 @@ impl Desktop {
                     Divider::horizontal().show(ui);
                 }
                 last = Some(command.group());
-                let mut item = MenuItem::new(label);
+                let mut item = MenuItem::new(super::i18n::t(label));
                 if let Some(logo) = command.art() {
                     item = item.icon(crate::art::spec(logo));
                 }
@@ -1012,7 +1012,7 @@ impl Desktop {
         };
         if show_window_menu {
             let item = |ui: &mut Ui, label: &'static str, cmd: Command, enabled: bool| {
-                let mut item = MenuItem::new(label).enabled(enabled);
+                let mut item = MenuItem::new(super::i18n::t(label)).enabled(enabled);
                 if let Some(logo) = cmd.art() {
                     item = item.icon(crate::art::spec(logo));
                 }
@@ -1031,7 +1031,7 @@ impl Desktop {
                 MenuBar::new(
                     "Main menu",
                     vec![
-                        MenuTitle::new("&File", |ui| {
+                        MenuTitle::new(super::i18n::tr("&File", "&Fichier", "&Archivo", "&Dosiero"), |ui| {
                             item(ui, "Get started", Home, available);
                             Divider::horizontal().show(ui);
                             item(ui, "Download ISO…", Download, available);
@@ -1044,7 +1044,7 @@ impl Desktop {
                             Divider::horizontal().show(ui);
                             item(ui, "Preferences…", Preferences, available);
                         }),
-                        MenuTitle::new("&Machine", |ui| {
+                        MenuTitle::new(super::i18n::tr("&Machine", "&Machine", "&Máquina", "&Maŝino"), |ui| {
                             // Short, as in a classic machine manager: the rest folds into three submenus.
                             let items = state.machine_items();
                             let one = |ui: &mut Ui, wanted: Command| {
@@ -1076,7 +1076,7 @@ impl Desktop {
                                 many(ui, &[Encryption, Reveal, Captures, Log]);
                             });
                         }),
-                        MenuTitle::new("&Help", |ui| {
+                        MenuTitle::new(super::i18n::tr("&Help", "&Aide", "&Ayuda", "&Helpo"), |ui| {
                             let about_label = if state.nightly { "About Cubeo Nightly" } else { "About Cubeo" };
                             item(ui, about_label, About, available);
                             item(ui, "Keyboard shortcuts", Shortcuts, available);
@@ -1126,7 +1126,7 @@ impl Desktop {
             }
             let logo = primary_action.art().unwrap_or(&crate::art::START);
             let why = state.unavailable(primary_action).filter(|_| !primary_enabled);
-            if tool_button(ui, primary_label, logo, primary_enabled, why) {
+            if tool_button(ui, super::i18n::t(primary_label), logo, primary_enabled, why) {
                 pick.set(Some(primary_action));
             }
             // The menus' keys, for the commands with no toolbar button. On a Mac the system menu runs them.
@@ -1245,7 +1245,7 @@ impl Desktop {
         let agent = agent.or_else(|| running.and_then(|s| s.guest.clone()).map(Ok));
         ui.horizontal_wrapped(|ui| {
             heading(ui, &cfg.name);
-            Badge::new(self.status(id)).show(ui);
+            Badge::new(super::i18n::t(self.status(id))).show(ui);
             if cfg.favorite {
                 Badge::new("Favorite").show(ui);
             }
@@ -1307,8 +1307,10 @@ impl Desktop {
                             result = Some(self.manager.remove_deleting_files(id).map(removed_note));
                         }
                     }
-                    let back =
-                        Button::new("Back").icon(IconId::new("arrow_left_fixed")).variant(Variant::SECONDARY).show(ui);
+                    let back = Button::new(crate::i18n::t("Back"))
+                        .icon(IconId::new("arrow_left_fixed"))
+                        .variant(Variant::SECONDARY)
+                        .show(ui);
                     // The keyboard lands on the button that deletes nothing.
                     if focus {
                         back.response.request_focus();
@@ -1356,7 +1358,10 @@ impl Desktop {
                         let label = if live { "Power off and remove" } else { "Remove machine" };
                         keep = action(ui, label, "trash", Variant::DANGER);
                     }
-                    let stay = Button::new("Cancel").icon(IconId::new("x_circle")).variant(Variant::SECONDARY).show(ui);
+                    let stay = Button::new(crate::i18n::t("Cancel"))
+                        .icon(IconId::new("x_circle"))
+                        .variant(Variant::SECONDARY)
+                        .show(ui);
                     if focus {
                         stay.response.request_focus();
                     }
@@ -1490,7 +1495,7 @@ impl Desktop {
                      variant: Variant,
                      on: bool,
                      off: Option<&'static str>| {
-            let mut button = Button::new(label).icon(IconId::new(icon)).variant(variant).enabled(on);
+            let mut button = Button::new(super::i18n::t(label)).icon(IconId::new(icon)).variant(variant).enabled(on);
             if let Some(reason) = off.filter(|_| !on) {
                 button = button.tooltip(TooltipSpec::new(label).disabled_text(reason));
             }
@@ -1543,7 +1548,7 @@ impl Desktop {
                         if let Some(reason) = quiet_off {
                             tip = tip.disabled_text(reason);
                         }
-                        if Button::new(label)
+                        if Button::new(super::i18n::t(label))
                             .icon(IconId::new("play"))
                             .variant(Variant::SECONDARY)
                             .enabled(quiet_on)
@@ -1766,9 +1771,23 @@ impl Desktop {
                 let (memory, mut cpus) = (format!("{} MiB", cfg.memory_mib), cfg.cpus.to_string());
                 let sockets = cfg.processor.sockets;
                 let cpu = format!(
-                    "{}, virtualization {}",
-                    cfg.processor.model.label(),
-                    if cfg.processor.exposes_virtualization(super::NESTED.is_ok()) { "exposed" } else { "hidden" }
+                    "{}, {}",
+                    super::i18n::t(cfg.processor.model.label()),
+                    if cfg.processor.exposes_virtualization(super::NESTED.is_ok()) {
+                        super::i18n::tr(
+                            "virtualization exposed",
+                            "virtualisation exposée",
+                            "virtualización expuesta",
+                            "virtualigo videbla",
+                        )
+                    } else {
+                        super::i18n::tr(
+                            "virtualization hidden",
+                            "virtualisation masquée",
+                            "virtualización oculta",
+                            "virtualigo kaŝita",
+                        )
+                    }
                 );
                 if super::PERSISTENT_HOST && sockets > 1 {
                     cpus = format!("{cpus} ({sockets} sockets × {} cores)", cfg.cpus / sockets);
@@ -1848,7 +1867,13 @@ impl Desktop {
                     }
                 } else {
                     let disk = if MANAGED_DISK_HOST {
-                        ("Virtual disk", format!("Not created yet   ·   {} GiB planned", cfg.disk_gib))
+                        ("Virtual disk", super::i18n::tr(
+                            "Not created yet   ·   {} GiB planned",
+                            "Pas encore créé   ·   {} Gio prévus",
+                            "Aún no creado   ·   {} GiB previstos",
+                            "Ankoraŭ ne kreita   ·   {} GiB planitaj",
+                        )
+                        .replace("{}", &cfg.disk_gib.to_string()))
                     } else {
                         ("Virtual disk", "Not attached in live preview".to_owned())
                     };
@@ -1899,7 +1924,7 @@ impl Desktop {
                                     let at = ui.cursor().center_top();
                                     let font = egui::TextStyle::Body.resolve(ui.style());
                                     let ink = UNLIT_INK;
-                                    ui.painter().text(at, egui::Align2::CENTER_TOP, self.status(id), font, ink);
+                                    ui.painter().text(at, egui::Align2::CENTER_TOP, super::i18n::t(self.status(id)), font, ink);
                                 });
                             })
                             .response
@@ -2310,7 +2335,8 @@ fn shares_section(ui: &mut Ui, shares: &[boxcraft_engine::Share], (on, reason): 
     let none = [("Folders", "None shared with the guest")];
     group(ui, "Shared folders", "folder", if rows.is_empty() { &none } else { &rows });
     let label = if shares.is_empty() { "Add a folder…" } else { "Change shared folders…" };
-    let mut button = Button::new(label).icon(IconId::new("folder")).variant(Variant::SECONDARY).enabled(on);
+    let mut button =
+        Button::new(super::i18n::t(label)).icon(IconId::new("folder")).variant(Variant::SECONDARY).enabled(on);
     if let Some(reason) = reason.filter(|_| !on) {
         button = button.tooltip(TooltipSpec::new(label).disabled_text(reason));
     }
@@ -2403,7 +2429,7 @@ fn group(ui: &mut Ui, name: &'static str, icon: &'static str, items: &[(&str, &s
         _ => &crate::art::FOLDER,
     };
     ui.add_space(BAND_ABOVE);
-    super::band(ui, logo, name);
+    super::band(ui, logo, super::i18n::t(name));
     for &(key, value) in items {
         ui.horizontal_top(|ui| {
             ui.add_space(BAND_INDENT);
@@ -2411,6 +2437,8 @@ fn group(ui: &mut Ui, name: &'static str, icon: &'static str, items: &[(&str, &s
                 ui.set_width(118.);
                 caption(ui, key);
             });
+            // A group is the person's own words; everything else is ours.
+            let value = if key == "Group" { value } else { super::i18n::t(value) };
             Text::new(value.to_string()).show(ui);
         });
     }

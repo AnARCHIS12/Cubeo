@@ -108,6 +108,35 @@ fn detect_system() -> Lang {
     Lang::En
 }
 
+/// The text in the active language, or the English given when the table has no entry for it.
+pub(crate) fn t(en: &str) -> &str {
+    t_for(current(), en)
+}
+
+fn t_for(lang: Lang, en: &str) -> &str {
+    static TABLE: std::sync::OnceLock<std::collections::HashMap<&str, [&str; 3]>> = std::sync::OnceLock::new();
+    let column = match lang {
+        Lang::En => return en,
+        Lang::Fr => 0,
+        Lang::Es => 1,
+        Lang::Eo => 2,
+    };
+    let table = TABLE.get_or_init(|| super::i18n_table::TABLE.iter().copied().collect());
+    table.get(en).map_or(en, |texts| texts[column])
+}
+
+#[test]
+fn every_table_entry_is_unique_and_complete_in_the_three_languages() {
+    let mut seen = std::collections::HashSet::new();
+    for (en, texts) in super::i18n_table::TABLE {
+        assert!(seen.insert(*en), "twice: {en}");
+        assert!(texts.iter().all(|text| !text.trim().is_empty()), "{en}");
+        assert_eq!(t_for(Lang::En, en), *en);
+        assert_eq!(t_for(Lang::Fr, en), texts[0]);
+    }
+    assert_eq!(t_for(Lang::Eo, "not in the table"), "not in the table");
+}
+
 /// Pick the localized string for the active language.
 pub(crate) fn tr(en: &'static str, fr: &'static str, es: &'static str, eo: &'static str) -> &'static str {
     tr_for(current(), en, fr, es, eo)

@@ -163,7 +163,7 @@ impl Review {
         heading(ui, if machine { "Add existing machine" } else { "Add existing disk" });
         caption(ui, &self.path.display().to_string());
         if self.importing() {
-            Text::new("Copying the virtual disk…").role(TypeRole::Title).show(ui);
+            Text::new(crate::i18n::t("Copying the virtual disk…")).role(TypeRole::Title).show(ui);
             caption(ui, "Large disks can take a few minutes. The source files will not be changed.");
             return false;
         }
@@ -247,7 +247,7 @@ impl Review {
         TextField::new("Machine name", Bind::bound(&mut self.form.name)).placeholder("Machine name").show(ui);
         ui.horizontal_wrapped(|ui| {
             // The VirtualBox Arm platform specifies Arm64; older x86 settings still need bitness.
-            Text::new("Architecture").show(ui);
+            Text::new(crate::i18n::t("Architecture")).show(ui);
             for &architecture in offered_architectures(&self.found) {
                 if choice(ui, architecture.label(), self.form.architecture == Some(architecture)) {
                     self.form.architecture = Some(architecture);
@@ -260,7 +260,7 @@ impl Review {
         });
         if !machine {
             ui.horizontal_wrapped(|ui| {
-                Text::new("Firmware").show(ui);
+                Text::new(crate::i18n::t("Firmware")).show(ui);
                 for firmware in [Firmware::Bios, Firmware::Uefi] {
                     if choice(ui, firmware.label(), self.form.firmware == Some(firmware)) {
                         self.form.firmware = Some(firmware);
@@ -290,9 +290,9 @@ impl Review {
             ui.add_space(6.);
         }
         if self.form.needs_fresh_snapshot_firmware {
-            Text::new("UEFI boot entries, enrolled firmware keys and TPM state are not imported. Every imported snapshot will start with fresh QEMU firmware variables. You may need to repair the boot loader or provide a recovery key.").show(ui);
+            Text::new(crate::i18n::t("UEFI boot entries, enrolled firmware keys and TPM state are not imported. Every imported snapshot will start with fresh QEMU firmware variables. You may need to repair the boot loader or provide a recovery key.")).show(ui);
             Checkbox::new(Bind::bound(&mut self.form.fresh_snapshot_firmware))
-                .label("Import disk checkpoints with fresh firmware variables")
+                .label(crate::i18n::t("Import disk checkpoints with fresh firmware variables"))
                 .show(ui);
         }
         Checkbox::new(Bind::bound(&mut self.form.trusted))
@@ -318,7 +318,7 @@ impl Review {
         let request = self.form.request(idle && refusal.is_none());
         let mut close = false;
         ui.horizontal_wrapped(|ui| {
-            if Button::new("Import")
+            if Button::new(crate::i18n::t("Import"))
                 .icon(IconId::new("drive"))
                 .enabled(request.is_some())
                 .variant(Variant::PRIMARY)

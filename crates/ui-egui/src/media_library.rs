@@ -449,7 +449,7 @@ impl Page {
                 }
             }
             if is_disc(&item) && item.exists && !manager.machines().is_empty() {
-                let button = Button::new("Choose for a machine")
+                let button = Button::new(crate::i18n::t("Choose for a machine"))
                     .icon(IconId::new("folder_open"))
                     .popup(PopupKind::Menu)
                     .variant(Variant::SECONDARY)
@@ -589,7 +589,10 @@ impl Page {
         let focus = std::mem::take(&mut self.focus_question);
         ui.horizontal_wrapped(|ui| {
             go = action(ui, button, "trash", Variant::DANGER);
-            let stay = Button::new("Cancel").icon(IconId::new("x_circle")).variant(Variant::SECONDARY).show(ui);
+            let stay = Button::new(crate::i18n::t("Cancel"))
+                .icon(IconId::new("x_circle"))
+                .variant(Variant::SECONDARY)
+                .show(ui);
             // The keyboard lands on the button that deletes nothing.
             if focus {
                 stay.response.request_focus();
@@ -650,7 +653,7 @@ impl Page {
         session: &[(MachineId, PathBuf)],
         id: MachineId,
     ) -> Option<Event> {
-        Text::new("Make this disk a machine again?").show(ui);
+        Text::new(crate::i18n::t("Make this disk a machine again?")).show(ui);
         caption(
             ui,
             "The machine is registered in place, powered off and disconnected from the network. Nothing is \

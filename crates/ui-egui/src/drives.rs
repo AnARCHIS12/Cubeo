@@ -951,7 +951,11 @@ impl Snapshots {
                 if super::cancel(ui) {
                     self.rename = None;
                 }
-                if Button::new("Rename snapshot").variant(Variant::PRIMARY).enabled(ready).show(ui).clicked()
+                if Button::new(crate::i18n::t("Rename snapshot"))
+                    .variant(Variant::PRIMARY)
+                    .enabled(ready)
+                    .show(ui)
+                    .clicked()
                     && let Some((from, to)) = self.rename.take()
                 {
                     result = Response::Run(Request::Rename(from, to.trim().to_owned()));
@@ -977,7 +981,7 @@ impl Snapshots {
                     .sizing(Sizing::Fill)
                     .show(ui);
             });
-            if Button::new("Create")
+            if Button::new(crate::i18n::t("Create"))
                 .icon(IconId::new("plus"))
                 .variant(Variant::PRIMARY)
                 .enabled(!self.proposal.trim().is_empty())
@@ -1088,17 +1092,17 @@ impl Snapshots {
         let chosen = self.selection.items.first().filter(|name| tree.node(name).is_some()).cloned();
         ui.horizontal_wrapped(|ui| {
             let ready = chosen.is_some();
-            if Button::new("Restore").icon(IconId::new("refresh")).enabled(ready).show(ui).clicked()
+            if Button::new(crate::i18n::t("Restore")).icon(IconId::new("refresh")).enabled(ready).show(ui).clicked()
                 && let Some(name) = &chosen
             {
                 self.confirm = Some((SnapshotAction::Restore, name.clone()));
             }
-            if Button::new("Rename").variant(Variant::GHOST).enabled(ready).show(ui).clicked()
+            if Button::new(crate::i18n::t("Rename")).variant(Variant::GHOST).enabled(ready).show(ui).clicked()
                 && let Some(name) = &chosen
             {
                 self.rename = Some((name.clone(), name.clone()));
             }
-            if Button::new("Delete")
+            if Button::new(crate::i18n::t("Delete"))
                 .icon(IconId::new("trash"))
                 .variant(Variant::GHOST)
                 .enabled(ready)
@@ -1438,7 +1442,7 @@ fn clone_view(ui: &mut Ui, name: &mut String, source: &Machine, manager: &Manage
     let mut result = Response::None;
     ui.add_space(12.);
     ui.horizontal_wrapped(|ui| {
-        if Button::new("Create full clone")
+        if Button::new(crate::i18n::t("Create full clone"))
             .icon(IconId::new("drive"))
             .variant(Variant::PRIMARY)
             .enabled(!duplicate && !suggestion.is_empty())

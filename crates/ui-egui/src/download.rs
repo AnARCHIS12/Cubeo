@@ -175,7 +175,7 @@ impl Filters {
     }
 
     fn show(&mut self, ui: &mut Ui) {
-        let button = Button::new("Filters")
+        let button = Button::new(crate::i18n::t("Filters"))
             .icon(IconId::new("funnel"))
             .popup(PopupKind::Menu)
             .variant(Variant::SECONDARY)
@@ -520,11 +520,16 @@ impl Catalog {
 
                 if pages > 1 {
                     ui.horizontal(|ui| {
-                        if Button::new("Previous page").enabled(self.osinfo_page > 0).show(ui).clicked() {
+                        if Button::new(crate::i18n::t("Previous page")).enabled(self.osinfo_page > 0).show(ui).clicked()
+                        {
                             self.osinfo_page -= 1;
                         }
                         caption(ui, &format!("Page {} of {pages}", self.osinfo_page + 1));
-                        if Button::new("Next page").enabled(self.osinfo_page + 1 < pages).show(ui).clicked() {
+                        if Button::new(crate::i18n::t("Next page"))
+                            .enabled(self.osinfo_page + 1 < pages)
+                            .show(ui)
+                            .clicked()
+                        {
                             self.osinfo_page += 1;
                         }
                     });

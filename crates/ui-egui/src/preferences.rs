@@ -387,12 +387,12 @@ impl Desktop {
             }
             back = action(ui, "Back", "arrow_left_fixed", Variant::SECONDARY);
             if self.preferences.confirm_restore {
-                Text::new("Put every preference back to its default?").show(ui);
+                Text::new(crate::i18n::t("Put every preference back to its default?")).show(ui);
                 restore = action(ui, "Restore defaults", "refresh", Variant::DANGER);
-                if Button::new("Cancel").show(ui).clicked() {
+                if Button::new(crate::i18n::t("Cancel")).show(ui).clicked() {
                     self.preferences.confirm_restore = false;
                 }
-            } else if Button::new("Restore defaults…")
+            } else if Button::new(crate::i18n::t("Restore defaults…"))
                 .variant(Variant::SECONDARY)
                 .enabled(current != Preferences::default())
                 .show(ui)
@@ -426,7 +426,7 @@ impl Desktop {
                                 );
                             } else {
                                 Checkbox::new(Bind::bound(&mut draft.updates.check_at_start))
-                                    .label("Check for updates when Cubeo starts")
+                                    .label(crate::i18n::t("Check for updates when Cubeo starts"))
                                     .show(ui);
                                 caption(
                                     ui,
@@ -452,13 +452,13 @@ impl Desktop {
                             ui.horizontal_wrapped(|ui| {
                                 reveal = action(ui, "Reveal", "folder", Variant::SECONDARY);
                                 let idle = !self.dialogs.is_open() && self.dialogs.queued() == 0;
-                                if Button::new("Open another library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked()
+                                if Button::new(crate::i18n::t("Open another library…")).variant(Variant::SECONDARY).enabled(idle).show(ui).clicked()
                                 {
                                     pick = Some(
                                         FileDialog::open().title("Choose a Cubeo library file").filter("Cubeo library", &["json"]),
                                     );
                                 }
-                                if Button::new("New library…").variant(Variant::SECONDARY).enabled(idle).show(ui).clicked() {
+                                if Button::new(crate::i18n::t("New library…")).variant(Variant::SECONDARY).enabled(idle).show(ui).clicked() {
                                     pick = Some(
                                         FileDialog::save()
                                             .title("Choose where the new library file goes")
@@ -466,7 +466,7 @@ impl Desktop {
                                             .filter("Cubeo library", &["json"]),
                                     );
                                 }
-                                if Button::new("Use the default library")
+                                if Button::new(crate::i18n::t("Use the default library"))
                                     .variant(Variant::SECONDARY)
                                     .enabled(!current.library.path.is_empty())
                                     .show(ui)
@@ -589,7 +589,7 @@ impl Desktop {
                             ui.add_space(gaps(ui).section);
                             section(ui, super::i18n::tr("Console", "Console", "Consola", "Konzolo"));
                             Checkbox::new(Bind::bound(&mut draft.console.capture_on_click))
-                                .label("Click the guest display to send it input")
+                                .label(crate::i18n::t("Click the guest display to send it input"))
                                 .show(ui);
                             caption(
                                 ui,
@@ -600,10 +600,10 @@ impl Desktop {
                             ui.add_space(gaps(ui).section);
                             section(ui, super::i18n::tr("Questions", "Confirmations", "Confirmaciones", "Konfirmoj"));
                             Checkbox::new(Bind::bound(&mut draft.confirmations.reset))
-                                .label("Ask before resetting a guest")
+                                .label(crate::i18n::t("Ask before resetting a guest"))
                                 .show(ui);
                             Checkbox::new(Bind::bound(&mut draft.confirmations.power_off))
-                                .label("Ask before cutting a guest's power")
+                                .label(crate::i18n::t("Ask before cutting a guest's power"))
                                 .show(ui);
                             caption(
                                 ui,

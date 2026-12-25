@@ -13,6 +13,7 @@ Changes taken from the original project:
 - Import a QCOW2 disk or a libvirt machine. Export a machine to a `.boxcraft` file and import it, from the command line and the window. A disk image over 8 GiB cannot be exported yet.
 - Drag folders into a running machine, and copy files or folders back from it.
 - Share the microphone with a machine. It is off by default and needs sound.
+- More of the window in French, Spanish and Esperanto, including the machine details and most settings. Some texts are still in English.
 - Named virtual networks with their own subnet, address range and domain.
 
 These additions are checked by automated tests. They have not all been tried with a real guest.

@@ -98,7 +98,7 @@ impl Rules {
                 ));
         if !forwards_active {
             Text::new(
-                "Rules are inactive. Choose NAT, Host-only or a Named NAT/Isolated network in Settings to enable them on the next disk boot.",
+                crate::i18n::t("Rules are inactive. Choose NAT, Host-only or a Named NAT/Isolated network in Settings to enable them on the next disk boot."),
             )
             .show(ui);
         }
@@ -131,7 +131,7 @@ impl Rules {
             caption(ui, "No ports forwarded.");
         }
         ui.horizontal_wrapped(|ui| {
-            if Button::new("Add rule")
+            if Button::new(crate::i18n::t("Add rule"))
                 .icon(IconId::new("plus"))
                 .variant(Variant::SECONDARY)
                 .enabled(self.rows.len() < Forward::MAX_RULES)

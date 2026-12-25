@@ -1021,7 +1021,7 @@ impl Editor {
                         *event = Some(Event::Catalog);
                     }
                     if super::APPLE_MANAGED_HOST
-                        && Button::new("macOS from Apple")
+                        && Button::new(crate::i18n::t("macOS from Apple"))
                             .icon(IconId::new("monitor"))
                             .variant(Variant::GHOST)
                             .enabled(self.macos_job.is_none())
@@ -1301,7 +1301,7 @@ impl Editor {
             ui.allocate_ui(egui::vec2(ui.available_width(), 96.), |ui| {
                 let field = TextField::new("Notes", Bind::bound(&mut self.notes))
                     .id_salt("Notes")
-                    .placeholder("What this machine is for")
+                    .placeholder(super::i18n::t("What this machine is for"))
                     .lines(4)
                     .wraps()
                     .limit(2000)
@@ -1371,7 +1371,7 @@ impl Editor {
         }
         if keeps {
             Checkbox::new(Bind::bound(&mut self.keep_running_on_close))
-                .label("Keep running when the Cubeo window closes")
+                .label(crate::i18n::t("Keep running when the Cubeo window closes"))
                 .show(ui);
             caption(
                 ui,
@@ -1392,13 +1392,13 @@ impl Editor {
         // QEMU's console asks for each direction itself, on Linux and on a Mac alike.
         if super::PERSISTENT_HOST || (super::APPLE_MANAGED_HOST && self.qemu_disk) {
             Checkbox::new(Bind::bound(&mut self.clipboard.to_guest))
-                .label("Allow sending host clipboard text to the guest")
+                .label(crate::i18n::t("Allow sending host clipboard text to the guest"))
                 .show(ui);
             Checkbox::new(Bind::bound(&mut self.clipboard.to_host))
-                .label("Allow copying guest clipboard text to the host")
+                .label(crate::i18n::t("Allow copying guest clipboard text to the host"))
                 .show(ui);
             Checkbox::new(Bind::bound(&mut self.clipboard.automatic))
-                .label("Keep the clipboards in step automatically")
+                .label(crate::i18n::t("Keep the clipboards in step automatically"))
                 .show(ui);
             caption(
                 ui,
@@ -1408,7 +1408,7 @@ impl Editor {
             // A one-way choice saved on another host stays as it is until this box changes.
             let was = self.clipboard.both();
             let mut both = was;
-            Checkbox::new(Bind::bound(&mut both)).label("Share the clipboard with the guest").show(ui);
+            Checkbox::new(Bind::bound(&mut both)).label(crate::i18n::t("Share the clipboard with the guest")).show(ui);
             if both != was {
                 // Only the directions change here. An automatic choice saved for a QEMU
                 // disk elsewhere stays while a direction is allowed; with both off it
@@ -1476,7 +1476,7 @@ impl Editor {
 
     fn overcommit(&mut self, ui: &mut Ui) {
         Checkbox::new(Bind::bound(&mut self.overcommit))
-            .label("Allow starting without enough free host memory")
+            .label(crate::i18n::t("Allow starting without enough free host memory"))
             .show(ui);
         caption(
             ui,
@@ -1549,7 +1549,7 @@ impl Editor {
             ui.horizontal_wrapped(|ui| {
                 field_label(ui, "Render node");
                 let automatic = self.render_node.is_none();
-                if Button::new("Automatic")
+                if Button::new(crate::i18n::t("Automatic"))
                     .variant(if automatic { Variant::PRIMARY } else { Variant::SECONDARY })
                     .checked(automatic)
                     .show(ui)
@@ -1646,8 +1646,9 @@ impl Editor {
                         let label =
                             format!("{} {}", super::i18n::tr("Adapter", "Carte", "Adaptador", "Adaptilo"), i + 2);
                         Checkbox::new(Bind::bound(&mut adapter.enabled)).label(label).show(ui);
-                        for mode in Network::ALL {
-                            if Button::new(mode.label())
+                        // Only the first adapter can name a virtual network.
+                        for mode in Network::ALL.into_iter().filter(|mode| *mode != Network::Named) {
+                            if Button::new(super::i18n::t(mode.label()))
                                 .variant(if adapter.mode == mode { Variant::PRIMARY } else { Variant::SECONDARY })
                                 .checked(adapter.mode == mode)
                                 .enabled(adapter.enabled && network_offered(mode))
@@ -1704,7 +1705,7 @@ impl Editor {
             "Create or edit library-defined named networks with custom subnets, DHCP ranges, IPv6, DNS domains or \
              isolated segments.",
         );
-        if Button::new("Virtual networks…").variant(Variant::SECONDARY).show(ui).clicked() {
+        if Button::new(crate::i18n::t("Virtual networks…")).variant(Variant::SECONDARY).show(ui).clicked() {
             *event = Some(Event::Open(Linked::VirtualNetworks));
         }
         ui.add_space(14.);
@@ -1730,7 +1731,7 @@ impl Editor {
         if super::PERSISTENT_HOST {
             let before = self.guest_agent.unwrap_or_else(|| agent_by_default(self.guest.trim()));
             let mut on = before;
-            Checkbox::new(Bind::bound(&mut on)).label("Add the guest agent channel").show(ui);
+            Checkbox::new(Bind::bound(&mut on)).label(crate::i18n::t("Add the guest agent channel")).show(ui);
             if on != before {
                 self.guest_agent = Some(on);
             }
@@ -1756,7 +1757,7 @@ impl Editor {
         );
         // Only a QEMU disk guest has the device, on Linux and on a Mac alike.
         if super::PERSISTENT_HOST || self.runs_on_qemu {
-            Checkbox::new(Bind::bound(&mut self.rng)).label("Add a random number generator").show(ui);
+            Checkbox::new(Bind::bound(&mut self.rng)).label(crate::i18n::t("Add a random number generator")).show(ui);
             caption(
                 ui,
                 "On for new machines. A VirtIO device on PCI slot 4 gives the guest random numbers from this computer, so it need not wait for its own when it starts. A guest without its driver ignores it. It applies at the next start from disk, and turning it on in a machine saved without it can move devices that have no fixed slot by one, which an installed system notices.",
@@ -1802,7 +1803,7 @@ impl Editor {
             return;
         };
         Checkbox::new(Bind::bound(&mut self.gpu_partition))
-            .label("Give the guest a partition of this computer's GPU")
+            .label(crate::i18n::t("Give the guest a partition of this computer's GPU"))
             .show(ui);
         // Auto is UEFI for a 64-bit guest on Windows. A 32-bit guest always has BIOS.
         let firmware = match (self.architecture.resolved(), self.firmware) {
@@ -1919,12 +1920,12 @@ impl Editor {
                 field_label(ui, "Data disk");
                 Text::new(format!("{}   ·   {} GiB", index + 1, disk.gib)).show(ui);
                 if self.confirm_data_disk == Some(disk.id) {
-                    Text::new("Delete this disk and everything on it?").show(ui);
+                    Text::new(crate::i18n::t("Delete this disk and everything on it?")).show(ui);
                     if action(ui, "Delete disk", "trash", Variant::PRIMARY) {
                         *event = Some(Event::RemoveDataDisk(disk.id));
                         self.confirm_data_disk = None;
                     }
-                    if Button::new("Keep").show(ui).clicked() {
+                    if Button::new(crate::i18n::t("Keep")).show(ui).clicked() {
                         self.confirm_data_disk = None;
                     }
                 } else if action(ui, "Remove…", "trash", Variant::GHOST) {
@@ -1935,7 +1936,10 @@ impl Editor {
         if self.data_disks.len() < self.data_disk_limit {
             field(ui, "New disk (GiB)", &mut self.new_data_disk, "GiB");
             let size = self.new_data_disk.trim().parse().ok().filter(|gib| *gib > 0);
-            let add = Button::new("Add data disk").variant(Variant::SECONDARY).enabled(size.is_some()).show(ui);
+            let add = Button::new(crate::i18n::t("Add data disk"))
+                .variant(Variant::SECONDARY)
+                .enabled(size.is_some())
+                .show(ui);
             if let (true, Some(gib)) = (add.clicked(), size) {
                 *event = Some(Event::AddDataDisk(gib));
                 self.new_data_disk.clear();
@@ -2067,7 +2071,7 @@ impl Editor {
             }
         });
         if let Some((_, writable)) = &mut self.floppy {
-            Checkbox::new(Bind::bound(writable)).label("Let the guest write to this image").show(ui);
+            Checkbox::new(Bind::bound(writable)).label(crate::i18n::t("Let the guest write to this image")).show(ui);
         }
         caption(
             ui,
@@ -2141,7 +2145,7 @@ impl Editor {
             caption(ui, boxcraft_engine::SECURE_BOOT_CHANGE);
             let before = self.replace_variables;
             let replace = Checkbox::new(Bind::bound(&mut self.replace_variables))
-                .label("Replace this machine's UEFI variables file");
+                .label(crate::i18n::t("Replace this machine's UEFI variables file"));
             take_focus(replace, &mut self.problem, Field::SecureBoot).show(ui);
             self.problem.edited(Field::SecureBoot, self.replace_variables != before);
         }
@@ -2232,7 +2236,7 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             field_label(ui, "Network");
             for mode in Network::ALL {
-                if Button::new(mode.label())
+                if Button::new(super::i18n::t(mode.label()))
                     .variant(if self.network == mode { Variant::PRIMARY } else { Variant::SECONDARY })
                     .checked(self.network == mode)
                     .enabled(network_offered(mode))
@@ -2450,7 +2454,7 @@ const FIELD_LABEL_WIDTH: f32 = 118.;
 fn field_label(ui: &mut Ui, label: &'static str) {
     ui.vertical(|ui| {
         ui.set_width(FIELD_LABEL_WIDTH);
-        Text::new(label).show(ui);
+        Text::new(super::i18n::t(label)).show(ui);
     });
 }
 

@@ -16,6 +16,7 @@ mod guest_icons;
 mod guest_tools;
 mod guests;
 mod i18n;
+mod i18n_table;
 mod install;
 mod macos;
 mod manager;
@@ -568,7 +569,7 @@ impl Desktop {
                     let status = self.status(machine.id);
                     let row = ListRow::new(cfg.name.clone()).depth(usize::from(!cfg.group.is_empty()));
                     let row = if cfg.favorite { row.trailing_icon(IconId::new("star"), "Favorite") } else { row };
-                    row.detail(format!("{}   ·   {status}", cfg.guest))
+                    row.detail(format!("{}   ·   {}", i18n::t(&cfg.guest), i18n::t(status)))
                         .icon({
                             let icon = guest_icons::icon(&cfg.guest);
                             match status {
@@ -739,7 +740,7 @@ impl Desktop {
     }
 
     fn remote_button(&mut self, ui: &mut Ui) {
-        if Button::new("Remote host…")
+        if Button::new(i18n::t("Remote host…"))
             .variant(Variant::SECONDARY)
             .enabled(!self.busy() && !self.confirm_remove && !self.dialogs.is_open() && self.dialogs.queued() == 0)
             .show(ui)
@@ -949,7 +950,7 @@ impl Desktop {
                 SelectableText::new("QEMU path", &qemu.path.display().to_string()).mono().multiline().show(ui);
             }
             None => {
-                Text::new("In use: no QEMU was found.").show(ui);
+                Text::new(i18n::t("In use: no QEMU was found.")).show(ui);
             }
         }
         let Some(bundle) = &notices.bundle else { return };
@@ -1137,7 +1138,7 @@ impl Desktop {
                 }
                 None => {
                     Text::new(format!("Version {}   ·   Experimental build", env!("CARGO_PKG_VERSION"))).show(ui);
-                    Text::new("Based on BoxCraft, under the MIT or Apache 2.0 licence.").show(ui);
+                    Text::new(i18n::t("Based on BoxCraft, under the MIT or Apache 2.0 licence.")).show(ui);
                 }
             }
             let engines = match &self.host.qemu {
@@ -1662,7 +1663,7 @@ fn gaps(ui: &Ui) -> craft_theme::Gaps {
 }
 
 fn caption(ui: &mut Ui, value: &str) {
-    Text::new(value.to_owned()).shade(Shade::Muted).show(ui);
+    Text::new(i18n::t(value).to_owned()).shade(Shade::Muted).show(ui);
 }
 
 /// Something that went wrong, said on the page: the theme's failure mark beside the words, read out as an alert.
@@ -1718,21 +1719,21 @@ fn boxed(ui: &Ui) -> egui::Frame {
 fn section(ui: &mut Ui, value: &'static str) {
     let row = ui.horizontal(|ui| {
         ui.add_space(BAND_STRIPE * 2.0);
-        Text::new(value).role(TypeRole::SectionCaption).show(ui);
+        Text::new(i18n::t(value)).role(TypeRole::SectionCaption).show(ui);
     });
     stripe(ui, row.response.rect);
     ui.add_space(6.);
 }
 
 fn heading(ui: &mut Ui, value: &str) {
-    banner(ui, None, value, TypeRole::PageTitle);
+    banner(ui, None, i18n::t(value), TypeRole::PageTitle);
     ui.add_space(4.);
 }
 
 /// A page's Cancel button. Escape presses it too, unless a field, a list or a menu on the page took that Escape.
 fn cancel(ui: &mut Ui) -> bool {
     craft_ui::layout_components::Stack::new()
-        .show(ui, |ui, body| Button::new("Cancel").show(ui).clicked() | body.take_cancel())
+        .show(ui, |ui, body| Button::new(i18n::t("Cancel")).show(ui).clicked() | body.take_cancel())
         .inner
         .unwrap_or_default()
 }
@@ -1775,5 +1776,5 @@ impl Checked for Button<'_> {
 }
 
 fn action(ui: &mut Ui, text: &'static str, icon: &'static str, variant: Variant) -> bool {
-    Button::new(text).icon(IconId::new(icon)).variant(variant).show(ui).clicked()
+    Button::new(i18n::t(text)).icon(IconId::new(icon)).variant(variant).show(ui).clicked()
 }
