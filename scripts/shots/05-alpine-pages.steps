@@ -2,15 +2,11 @@ click Alpine, Alpine Linux   ·   Powered off
 rclick Alpine, Alpine Linux   ·   Powered off
 shot machine-menu
 click Settings…
-scroll 700 400 -180
 move 990 690
 shot settings-general
-scroll 700 400 180
 click System
-scroll 600 400 -220
 move 990 690
-shot settings-system
-scroll 600 400 3000
+shot settings-hardware
 click Display
 move 990 690
 shot settings-display
@@ -44,7 +40,7 @@ move 990 690
 shot disk-encryption
 click Back
 click Help
-click About and keyboard shortcuts
+click About Cubeo
 click Third-party software
 move 990 690
 shot third-party
