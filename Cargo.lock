@@ -637,7 +637,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-engine"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-host",
  "boxcraft-io",
@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-host"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-model",
  "chrono",
@@ -672,7 +672,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-io"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-model",
  "craft-atomic",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-mcp"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "craft-mcp",
@@ -712,7 +712,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-model"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "craft-testkit",
@@ -726,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-provider"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "boxcraft-remote",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-remote"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.23.1",
  "boxcraft-model",
@@ -753,7 +753,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-ui-egui"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "boxcraft-provider",
@@ -778,7 +778,7 @@ dependencies = [
 
 [[package]]
 name = "boxcraft-web"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-model",
  "boxcraft-remote",
@@ -2061,7 +2061,7 @@ dependencies = [
 
 [[package]]
 name = "cubeo"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "boxcraft-provider",
@@ -2077,7 +2077,7 @@ dependencies = [
 
 [[package]]
 name = "cubeo-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "boxcraft-mcp",
@@ -2095,7 +2095,7 @@ dependencies = [
 
 [[package]]
 name = "cubeo-server"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "boxcraft-engine",
  "boxcraft-provider",
@@ -7767,7 +7767,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "craft-design-lint",
  "craft-xtask",
