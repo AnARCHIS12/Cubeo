@@ -84,7 +84,13 @@ jobs:
           {
             echo "## Changes"
             echo ""
-            git log --no-merges --pretty='- %s (%h)' "$RANGE" | head -n 100
+            # The written notes of this version, or the commit subjects when there are none.
+            NOTES="$(awk -v v="${TAG#v}" '/^## / {on = ($2 == v); next} on && NF' CHANGELOG.md)"
+            if [ -n "$NOTES" ]; then
+              printf '%s\n' "$NOTES"
+            else
+              git log --no-merges --pretty='- %s (%h)' "$RANGE" | head -n 100
+            fi
             if [ -n "$PREV_TAG" ]; then
               echo ""
               echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
