@@ -159,6 +159,37 @@ fn a_pointer_on_either_monitor_lands_on_the_same_spot_of_a_side_by_side_desktop(
     assert_eq!(spanned((500, 300), 1, [(1083, 561), (1280, 800)]), (729, 210));
 }
 
+/// What the console says about one line from QMP.
+fn notice(v: &Value) -> Option<Notice> {
+    if let Some(err) = v["error"]["desc"].as_str() {
+        // A machine has only some of the adapter numbers a cable change is sent to.
+        let absent = err.contains("not found") && v["id"].as_str().is_some_and(|id| id.starts_with("link-"));
+        return (!absent).then(|| Notice::Error(err.to_owned()));
+    }
+    Some(if v.get("return").is_some() {
+        match v["id"].as_str() {
+            Some("eject") => Notice::message("Ejected installer media".into()),
+            Some("link-up") => Notice::message("Network connected".into()),
+            Some("link-down") => Notice::message("Network disconnected".into()),
+            _ => return None,
+        }
+    } else {
+        match v["event"].as_str() {
+            Some("STOP") => Notice::Paused,
+            Some("RESUME") => Notice::Running { at: std::time::Instant::now() },
+            Some("RESET") => Notice::message("Guest reset".into()),
+            Some("POWERDOWN") => Notice::message("Power button sent. Waiting for guest shutdown…".into()),
+            Some("SHUTDOWN") => Notice::message("Guest shutting down…".into()),
+            _ => return None,
+        }
+    })
+}
+
+/// A cable change for every adapter a machine can have.
+pub(crate) fn links(up: bool) -> impl Iterator<Item = Value> {
+    (0..=boxcraft_model::EXTRA_ADAPTERS).map(move |adapter| link(adapter, up))
+}
+
 /// Both ephemeral stdio and reconnectable QMP use the same display and control loop.
 /// Keep the private directory or the exclusive console lease until the writer exits.
 pub(crate) fn attach(
@@ -178,25 +209,7 @@ pub(crate) fn attach(
     thread::spawn(move || {
         for line in BufReader::new(output).lines().map_while(Result::ok) {
             let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
-            let event = if let Some(err) = v["error"]["desc"].as_str() {
-                Notice::Error(err.to_owned())
-            } else if v.get("return").is_some() {
-                match v["id"].as_str() {
-                    Some("eject") => Notice::message("Ejected installer media".into()),
-                    Some("link-up") => Notice::message("Network connected".into()),
-                    Some("link-down") => Notice::message("Network disconnected".into()),
-                    _ => continue,
-                }
-            } else {
-                match v["event"].as_str() {
-                    Some("STOP") => Notice::Paused,
-                    Some("RESUME") => Notice::Running { at: std::time::Instant::now() },
-                    Some("RESET") => Notice::message("Guest reset".into()),
-                    Some("POWERDOWN") => Notice::message("Power button sent. Waiting for guest shutdown…".into()),
-                    Some("SHUTDOWN") => Notice::message("Guest shutting down…".into()),
-                    _ => continue,
-                }
-            };
+            let Some(event) = notice(&v) else { continue };
             if notify.send(event).is_err() {
                 break;
             }
@@ -382,7 +395,12 @@ pub(crate) fn attach(
                         continue;
                     }
                     Eject => eject(),
-                    Link(up) => link(0, up),
+                    Link(up) => {
+                        for request in links(up) {
+                            writeln!(input, "{request}")?;
+                        }
+                        continue;
+                    }
                 };
                 writeln!(input, "{request}")?;
             }
@@ -1022,4 +1040,14 @@ fn embedded_console_roundtrip() {
         thread::sleep(Duration::from_millis(25));
     }
     panic!("QEMU did not exit");
+}
+
+#[test]
+fn a_cable_change_reaches_every_adapter_and_passes_over_the_absent_ones() {
+    let names: Vec<_> = links(false).map(|request| request["arguments"]["name"].clone()).collect();
+    assert_eq!(names, ["nic0", "nic1", "nic2", "nic3"]);
+    let absent = json!({"error":{"desc":"Device 'nic2' not found"},"id":"link-down"});
+    assert!(notice(&absent).is_none());
+    let other = json!({"error":{"desc":"Device 'optical2' not found"},"id":"eject"});
+    assert!(matches!(notice(&other), Some(Notice::Error(_))));
 }

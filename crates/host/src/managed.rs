@@ -2924,8 +2924,8 @@ fn delay(ms: u16) -> Value {
 /// Sets every adapter's cable. A machine has the ones it started with, so a missing one is passed over.
 fn set_links(stream: &mut Monitor, up: bool) -> Result<(), String> {
     let mut reached = false;
-    for adapter in 0..=boxcraft_model::EXTRA_ADAPTERS {
-        match execute(stream, qemu::link(adapter, up)) {
+    for request in qemu::links(up) {
+        match execute(stream, request) {
             Ok(_) => reached = true,
             Err(e) if e.to_string().contains("not found") => {}
             Err(e) => return Err(channel(e)),
