@@ -866,9 +866,12 @@ impl SnapshotHardware {
         config.guest = self.guest.clone();
         config.cpus = self.cpus;
         config.memory_mib = self.memory_mib;
-        // Never keep the machine's current network name: it may be less isolated than the snapshot's.
-        config.virtual_network = self.virtual_network.clone();
-        config.network = if self.network == Network::Named && self.virtual_network.is_empty() {
+        // A restore never attaches a named network the machine is not on now: the saved name may since
+        // have been given to another network, and the current one may be less isolated.
+        if !self.virtual_network.eq_ignore_ascii_case(&config.virtual_network) {
+            config.virtual_network.clear();
+        }
+        config.network = if self.network == Network::Named && config.virtual_network.is_empty() {
             Network::Disconnected
         } else {
             self.network
@@ -1401,13 +1404,19 @@ mod tests {
     }
 
     #[test]
-    fn a_snapshot_brings_back_its_own_named_network_not_the_current_one() {
+    fn a_restore_never_attaches_a_named_network_the_machine_is_not_on() {
         let named =
             |name: &str| Definition { network: Network::Named, virtual_network: name.into(), ..Default::default() };
         let saved = SnapshotHardware::from_definition(&named("sandbox"));
-        let mut config = named("office");
+        let mut config = named("sandbox");
         saved.apply_to(&mut config);
         assert_eq!((config.network, config.virtual_network.as_str()), (Network::Named, "sandbox"));
+        // Moved elsewhere, or the network was deleted, which forgets the name, and created again.
+        for now in ["office", ""] {
+            let mut config = named(now);
+            saved.apply_to(&mut config);
+            assert_eq!((config.network, config.virtual_network.as_str()), (Network::Disconnected, ""), "{now}");
+        }
         let mut unknown = saved;
         unknown.virtual_network.clear();
         let mut config = named("office");
