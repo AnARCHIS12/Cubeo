@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Changes taken from the original project:
+
+- On Linux, the QEMU and TPM processes of a machine are limited to the files they need, where the kernel supports it. Machines with a passed-through device, sound, 3D display, floppy or the bridge helper are not limited this way.
+- Type the host clipboard's text into a machine from the Keys menu, on Linux too.
+- The console only redraws the parts of the screen that change.
+- Safer file transfers with a machine, and a whole folder can be sent from the command line.
+- Disks with ordinary file names can be imported.
+- Fixes for snapshots, clones, suspend and settings saved only in part.
+
 ## 0.1.2 (2026-12-25)
 
 - The programs are now called `cubeo`, `cubeo-cli` and `cubeo-server`. With the deb and rpm packages, `boxcraft-cli` and `boxcraft-server` still work.

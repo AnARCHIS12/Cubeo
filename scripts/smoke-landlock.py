@@ -2,7 +2,7 @@
 """Live KVM verification of Linux QEMU seccomp + Landlock confinement.
 
 Requires Linux x86-64 with /dev/kvm, qemu-system-x86_64, qemu-img and a Landlock-enabled kernel.
-Usage: python3 scripts/smoke-landlock.py path/to/boxcraft-cli [--skip-no-kvm]
+Usage: python3 scripts/smoke-landlock.py path/to/cubeo-cli [--skip-no-kvm]
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def main() -> int:
     args = parser.parse_args()
     cli = args.cli.resolve(strict=True)
     if not cli.is_file():
-        raise RuntimeError(f"Expected a boxcraft-cli executable file: {cli}")
+        raise RuntimeError(f"Expected a cubeo-cli executable file: {cli}")
     if platform.system() != "Linux":
         raise RuntimeError("smoke-landlock.py runs on Linux hosts only.")
     if not Path("/dev/kvm").is_char_device():
@@ -65,7 +65,7 @@ def main() -> int:
     def run(*command: str, check: bool = True) -> subprocess.CompletedProcess:
         proc = subprocess.run([cli, *command], env=env, capture_output=True, text=True, timeout=60)
         if check and proc.returncode != 0:
-            raise RuntimeError(f"boxcraft-cli {' '.join(command)} failed: {proc.stderr.strip()}")
+            raise RuntimeError(f"cubeo-cli {' '.join(command)} failed: {proc.stderr.strip()}")
         return proc
 
     def call(*command: str) -> dict:

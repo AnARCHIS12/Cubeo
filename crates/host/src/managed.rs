@@ -1109,6 +1109,8 @@ fn guest_dir_path(guest_dir: &str) -> Result<String, String> {
 
 #[derive(Debug)]
 struct DirectoryTree {
+    /// The canonical source folder: nothing outside it is read.
+    root: PathBuf,
     dirs: Vec<String>,
     files: Vec<(String, PathBuf, u64)>,
     total_bytes: u64,
@@ -1170,7 +1172,7 @@ fn collect_directory_tree(root: &Path) -> Result<DirectoryTree, String> {
     }
     dirs.sort();
     files.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(DirectoryTree { dirs, files, total_bytes })
+    Ok(DirectoryTree { root: fs::canonicalize(root).map_err(text)?, dirs, files, total_bytes })
 }
 
 fn unbase64(text: &str) -> Option<Vec<u8>> {
@@ -1399,6 +1401,36 @@ fn transfer_with_progress(
     Ok(total)
 }
 
+/// Open a file of a folder being sent. The check is made on the opened file, so a folder or file
+/// swapped for a symbolic link after the listing cannot lead outside the folder.
+fn open_inside(root: &Path, path: &Path) -> Result<File, String> {
+    let file = File::open(path).map_err(text)?;
+    #[cfg(target_os = "linux")]
+    let real = fs::read_link(format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(&file)));
+    #[cfg(not(target_os = "linux"))]
+    let real = fs::canonicalize(path);
+    if !real.map_err(text)?.starts_with(root) {
+        return Err(format!("Refusing to transfer {}: it now leads outside the folder.", path.display()));
+    }
+    Ok(file)
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_swapped_for_a_link_does_not_send_a_file_from_outside() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = fs::canonicalize(dir.path()).unwrap();
+    let (root, outside) = (base.join("send"), base.join("private"));
+    fs::create_dir_all(root.join("sub")).unwrap();
+    fs::create_dir(&outside).unwrap();
+    fs::write(root.join("sub/a.txt"), "public").unwrap();
+    fs::write(outside.join("a.txt"), "secret").unwrap();
+    open_inside(&root, &root.join("sub/a.txt")).unwrap();
+    fs::remove_dir_all(root.join("sub")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("sub")).unwrap();
+    assert!(open_inside(&root, &root.join("sub/a.txt")).unwrap_err().contains("outside the folder"));
+}
+
 fn transfer_directory_with_progress(
     stream: &mut Monitor,
     tree: &DirectoryTree,
@@ -1436,7 +1468,7 @@ fn transfer_directory_with_progress(
         }
         let remaining = SEND_FILE_LIMIT.saturating_sub(transferred_bytes);
         let mut data = Vec::new();
-        File::open(host_path).map_err(text)?.take(remaining + 1).read_to_end(&mut data).map_err(text)?;
+        open_inside(&tree.root, host_path)?.take(remaining + 1).read_to_end(&mut data).map_err(text)?;
         if data.len() as u64 > remaining {
             return Err(format!("Directory contents exceed the {} MiB transfer limit.", SEND_FILE_LIMIT >> 20));
         }
@@ -2770,7 +2802,8 @@ pub fn preview(plan: &Boot<'_>) -> Result<Vec<String>, String> {
 fn managed_fs_policy(plan: &Boot<'_>, run: &Instance, cmd: &Command) -> Option<crate::sandbox::FsPolicy> {
     let cfg = plan.config;
     let uses_bridge_helper = cmd.get_args().any(|arg| arg.to_str().is_some_and(|text| text.starts_with("bridge,")));
-    let tap_bridged = run.network && plan.setup.is_none() && cfg.network == Network::Bridged && !uses_bridge_helper;
+    // Any adapter may be a tap, the extra ones too, so ask the command rather than the first adapter.
+    let tap_bridged = cmd.get_args().any(|arg| arg.to_str().is_some_and(|text| text.starts_with("tap,")));
     if !crate::sandbox::managed_fs_eligible(
         uses_bridge_helper,
         run.floppy,
@@ -4845,6 +4878,15 @@ fn managed_fs_policy_covers_setup_shares_tap_and_opts_out_incompatible_modes() {
         restarts: false,
         tpm: false,
     };
+    // A tap on an extra adapter needs the tun device although the first adapter is NAT.
+    let nat = Definition { network: Network::Nat, ..Default::default() };
+    let bridged_config = plan.config;
+    let mut plan = plan;
+    plan.config = &nat;
+    let extra_tap = managed_fs_policy(&plan, &run, &tap_cmd).unwrap();
+    assert!(extra_tap.devices.contains(&PathBuf::from("/dev/net/tun")));
+    plan.config = bridged_config;
+
     let mut setup_plan = plan;
     setup_plan.setup = Some(setup);
     let setup_policy = managed_fs_policy(&setup_plan, &run, &tap_cmd).unwrap();

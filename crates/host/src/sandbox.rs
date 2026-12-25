@@ -180,6 +180,10 @@ impl FsPolicy {
                 push_unique(&mut policy.read_write, target);
             }
         }
+        // A USB device may be plugged in after the start, when the policy can no longer change. The
+        // account's own permissions on each node still apply.
+        push_unique(&mut policy.devices, PathBuf::from("/dev/bus/usb"));
+        push_unique(&mut policy.system_read_only, PathBuf::from("/run/udev"));
         if tap_bridged {
             push_unique(&mut policy.devices, PathBuf::from("/dev/net/tun"));
         }
@@ -642,6 +646,8 @@ mod tests {
         assert!(managed.read_only.contains(&PathBuf::from("/shared/ro")));
         assert!(managed.read_write.contains(&PathBuf::from("/shared/rw")));
         assert!(managed.devices.contains(&PathBuf::from("/dev/net/tun")));
+        // Hot-plug after the start needs the USB nodes.
+        assert!(managed.devices.contains(&PathBuf::from("/dev/bus/usb")));
 
         let outside = FsPolicy::for_managed(
             Path::new("/opt/qemu/bin/qemu-system-x86_64"),

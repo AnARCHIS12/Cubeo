@@ -71,6 +71,7 @@ Commands:
   wait-display       Wait until a running guest's display changes, or until it has stopped changing, and say which happened. `reached` is false when the timeout passed first
   capture-traffic    Record a running disk guest's network traffic as a pcap file for tcpdump or Wireshark (Linux x86-64). Files go to the captures folder inside the machine's private folder and stop at 256 MiB. They hold everything the guest sent and received, including passwords and personal data sent without encryption. Keep them private. Delete takes the file name that list prints. Each finished capture is listed with its frame count, first and last frame time, bytes and most common protocols, or the reason it has none
   send-file          Copy one host file of up to 64 MiB to a new path in a running disk guest. The guest must run qemu-guest-agent
+  send-dir           Copy one host directory (up to 64 MiB, 256 files, depth 16, rejecting all symbolic links) into a POSIX directory inside a running disk guest through qemu-guest-agent
   fetch-file         Copy one guest file of up to 64 MiB from a running disk guest to a new host path. The guest must run qemu-guest-agent
   guest-info         Ask qemu-guest-agent in a running disk guest for its OS, hostname and IP addresses. Fails within a few seconds when no agent answers
   guest-exec         Run one command in a running disk guest through qemu-guest-agent and print its exit code and up to 1 MiB of each output stream. Waits up to 60 seconds. Put the command after `--`
@@ -1019,6 +1020,23 @@ Usage: cubeo-cli send-file [OPTIONS] <ID> <FILE> <GUEST_PATH>
 Arguments:
   <ID>          
   <FILE>        
+  <GUEST_PATH>  
+
+Options:
+      --library <LIBRARY>  Inventory file. Defaults to the per-user Cubeo data directory
+  -h, --help               Print help
+```
+
+## send-dir
+
+```text
+Copy one host directory (up to 64 MiB, 256 files, depth 16, rejecting all symbolic links) into a POSIX directory inside a running disk guest through qemu-guest-agent
+
+Usage: cubeo-cli send-dir [OPTIONS] <ID> <DIRECTORY> <GUEST_PATH>
+
+Arguments:
+  <ID>          
+  <DIRECTORY>   
   <GUEST_PATH>  
 
 Options:
