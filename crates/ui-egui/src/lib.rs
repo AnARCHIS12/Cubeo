@@ -87,6 +87,11 @@ const MANAGED_DISK_HOST: bool = PERSISTENT_HOST || APPLE_MANAGED_HOST || HYPERV_
 /// content like them and stays dark in every theme.
 #[expect(clippy::disallowed_methods, reason = "guest display content, not chrome: no theme token names it")]
 const UNLIT_SCREEN: egui::Color32 = egui::Color32::from_gray(13);
+/// The orange of the logo's cube, drawn as a thin line under the toolbar.
+#[expect(clippy::disallowed_methods, reason = "brand colour of the logo: no theme token names it")]
+const BRAND_ORANGE: egui::Color32 = egui::Color32::from_rgb(0xfb, 0x92, 0x3c);
+/// How thick that line is: a dimension of the brand's own drawing.
+const BRAND_LINE: f32 = 3.0;
 /// What this host's managed disk is, as shown beside its capacity.
 const DISK_FORMAT: &str = if HYPERV_MANAGED_HOST {
     "VHDX"
@@ -1419,7 +1424,9 @@ impl Desktop {
         let mut toolbar_frame = egui::Frame::side_top_panel(ui.style());
         toolbar_frame.inner_margin.top = 5;
         toolbar_frame.inner_margin.bottom = 5;
-        Panel::top("toolbar").resizable(false).frame(toolbar_frame).show(ui, |ui| self.toolbar(ui));
+        let bar = Panel::top("toolbar").resizable(false).frame(toolbar_frame).show(ui, |ui| self.toolbar(ui));
+        let edge = bar.response.rect;
+        ui.painter().hline(edge.x_range(), edge.bottom() - BRAND_LINE / 2.0, (BRAND_LINE, BRAND_ORANGE));
         // A new status line is read out: it appears away from the keyboard focus.
         if self.message != self.announced {
             self.announced.clone_from(&self.message);
