@@ -801,11 +801,17 @@ impl Manager {
         name: Option<String>,
         architecture: super::Architecture,
     ) -> Result<MachineId, String> {
+        let resolved = architecture.resolved();
+        if !matches!(resolved, super::Architecture::X86 | super::Architecture::X86_64) {
+            return Err(
+                "VMware import supports x86 or x86_64 machines only; choose --architecture x86 or x86_64.".into()
+            );
+        }
         let (raw, settings) = storage::open_vmware(path).map_err(|err| err.to_string())?;
         self.register_import(
             vec![raw],
             name.or_else(|| Some(source_name(&settings.name))),
-            (architecture, settings.firmware),
+            (resolved, settings.firmware),
             Some((settings.cpus, settings.memory_mib)),
             None,
             settings.disk_controller,
