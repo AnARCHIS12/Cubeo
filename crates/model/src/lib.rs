@@ -796,6 +796,12 @@ pub struct SnapshotHardware {
 }
 
 impl SnapshotHardware {
+    /// Unplug every adapter, as `Definition::disconnect_network` does for a machine.
+    pub fn disconnect_network(&mut self) {
+        self.network = Network::Disconnected;
+        self.extra_adapters.iter_mut().for_each(|adapter| adapter.enabled = false);
+    }
+
     pub fn from_definition(config: &Definition) -> Self {
         Self {
             guest: config.guest.clone(),

@@ -155,7 +155,7 @@ pub fn sanitize_definition(config: &Definition, architecture: Architecture, firm
     let mut portable = config.clone();
     portable.architecture = architecture;
     portable.firmware = firmware;
-    portable.network = Network::Disconnected;
+    portable.disconnect_network();
     portable.bridge.clear();
     portable.render_node = None;
     portable.clipboard = Clipboard::default();
@@ -706,7 +706,8 @@ pub(super) fn import_archive(
     if let Some((_, template)) = &pair
         && let ArchiveUefiVars::Included { current, snapshots } = &manifest.uefi_variables
     {
-        let expected = fs::metadata(template)?.len();
+        // A qcow2 template is smaller than the variable store made from it.
+        let expected = boxcraft_model::firmware::image(template)?.1;
         verify_uefi_vars_size(current.bytes, expected)?;
         for entry in snapshots {
             verify_uefi_vars_size(entry.file.bytes, expected)?;
@@ -889,6 +890,8 @@ pub(super) fn import_archive(
                 meta.disk = new_system_disk.clone();
                 meta.data_disks = new_data_disks[..count].to_vec();
                 meta.secure_boot = secure_boot;
+                // Restoring a snapshot must not plug an imported machine into this computer's networks.
+                meta.hardware.disconnect_network();
                 let mut file = os::create_new(&tx::saved_meta_path(stage.path(), &name))?;
                 file.write_all(&serde_json::to_vec_pretty(&meta)?)?;
                 file.sync_all()?;
@@ -898,7 +901,7 @@ pub(super) fn import_archive(
 
         // Set up UEFI variables (archived or freshly initialized from host firmware template).
         if let Some((_, template)) = &pair {
-            let expected_vars_len = fs::metadata(template)?.len();
+            let expected_vars_len = boxcraft_model::firmware::image(template)?.1;
             let vars = stage.path().join(platform::VARS);
             match &manifest.uefi_variables {
                 ArchiveUefiVars::Included { current, snapshots } => {
@@ -1322,6 +1325,20 @@ mod tests {
     }
 
     #[test]
+    fn an_imported_machine_and_its_snapshots_have_every_network_adapter_unplugged() {
+        let adapter =
+            boxcraft_model::NetworkAdapter { enabled: true, mode: Network::Nat, card: Default::default(), delay_ms: 0 };
+        let config = Definition { extra_adapters: vec![adapter], ..Definition::default() };
+        let clean = sanitize_definition(&config, Architecture::X86_64, Firmware::Bios);
+        assert!(clean.network == Network::Disconnected && clean.extra_adapters.iter().all(|a| !a.enabled));
+        let mut hardware = boxcraft_model::SnapshotHardware::from_definition(&config);
+        hardware.disconnect_network();
+        let mut restored = Definition::default();
+        hardware.apply_to(&mut restored);
+        assert!(restored.network == Network::Disconnected && restored.extra_adapters.iter().all(|a| !a.enabled));
+    }
+
+    #[test]
     fn verify_uefi_vars_size_accepts_matching_and_names_mismatched_sizes() {
         verify_uefi_vars_size(540_672, 540_672).unwrap();
         let err = verify_uefi_vars_size(131_072, 540_672).unwrap_err().to_string();
@@ -1336,7 +1353,8 @@ mod tests {
         }
         let Ok(pairs) = boxcraft_model::firmware::pairs_for(Architecture::X86_64) else { return };
         let Some(pair) = pairs.into_iter().find(|p| p.secure == SecureBoot::Off) else { return };
-        let matching_vars = fs::read(&pair.vars).unwrap();
+        // The size of the store, which a qcow2 template records in its header.
+        let matching_vars = vec![0u8; boxcraft_model::firmware::image(&pair.vars).unwrap().1 as usize];
         let mismatched_len = if matching_vars.len() == 131_072 { 540_672 } else { 131_072 };
         let mismatched_vars = vec![0u8; mismatched_len];
 
