@@ -2,7 +2,7 @@ name: Release
 
 # Builds the Linux packages (AppImage, deb, rpm, tar.gz) with QEMU inside, on demand, on a push
 # to the `release` branch, or on a `v*` tag. When run on a `v*` tag it publishes the GitHub release
-# with the packages and the matching QEMU source archive. FreeBSD is built by freebsd.yml.
+# with the packages and the matching QEMU source archive.
 on:
   push:
     branches: [release]
