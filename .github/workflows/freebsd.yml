@@ -29,7 +29,7 @@ permissions:
 jobs:
   freebsd:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/freebsd.yml@main
+    uses: storytold/craft-common-actions/.github/workflows/freebsd.yml@ba64bd016780c46d7f17fdc0538b19d5e443f6ab # main on 2026-12-25
     with:
       run-package-check: true
       # Keep in step with packaging/freebsd/runtime-deps, which the release packages depend on.
