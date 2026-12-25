@@ -3,9 +3,9 @@
 <p align="center"><img src="assets/app-icon/cubeo.svg" width="128" alt="Cubeo"></p>
 
 Cubeo is a simple program to create and run virtual machines.
-It is a fork of BoxCraft, for Linux and FreeBSD.
+It is a fork of BoxCraft, for Linux. FreeBSD is in preparation.
 
-![status](docs/assets/badge-status.svg) ![version](docs/assets/badge-version.svg) ![license](docs/assets/badge-license.svg) ![platform](docs/assets/badge-platform.svg)
+![status](docs/assets/badge-status.svg) ![version](docs/assets/badge-version.svg) ![license](docs/assets/badge-license.svg) ![platform](docs/assets/badge-linux.svg)
 
 English · [Français](docs/i18n/README.fr.md) · [Español](docs/i18n/README.es.md) · [Esperanto](docs/i18n/README.eo.md) · **[Website](https://anarchis12.github.io/Cubeo/)**
 
@@ -33,7 +33,7 @@ git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --rel
 
 ## Status
 
-Pre-release: not stable yet. Tried on Linux x86-64; FreeBSD has not been tried.
+Pre-release: not stable yet. Tried on Linux x86-64.
 
 ## Contributing
 

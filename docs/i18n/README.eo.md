@@ -3,9 +3,9 @@
 <p align="center"><img src="../../assets/app-icon/cubeo.svg" width="128" alt="Cubeo"></p>
 
 Cubeo estas simpla programo por krei kaj ruli virtualajn maŝinojn.
-Ĝi estas forko de BoxCraft, por Linux kaj FreeBSD.
+Ĝi estas forko de BoxCraft, por Linux. FreeBSD estas preparata.
 
-![status](../../docs/assets/badge-status.svg) ![version](../../docs/assets/badge-version.svg) ![license](../../docs/assets/badge-license.svg) ![platform](../../docs/assets/badge-platform.svg)
+![status](../../docs/assets/badge-status.svg) ![version](../../docs/assets/badge-version.svg) ![license](../../docs/assets/badge-license.svg) ![platform](../../docs/assets/badge-linux.svg)
 
 [English](../../README.md) · [Français](README.fr.md) · [Español](README.es.md) · Esperanto · **[Retejo](https://anarchis12.github.io/Cubeo/)**
 
@@ -33,7 +33,7 @@ git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --rel
 
 ## Stato
 
-Antaŭeldono: ankoraŭ ne stabila. Testita sur Linux x86-64; FreeBSD ne estas testita.
+Antaŭeldono: ankoraŭ ne stabila. Testita sur Linux x86-64.
 
 ## Kontribui
 
