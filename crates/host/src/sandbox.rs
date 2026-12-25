@@ -636,7 +636,7 @@ mod tests {
         assert!(managed.read_write.contains(&extra.to_path_buf()));
         assert!(!managed.read_write.contains(&sys));
         assert!(!managed.read_write.contains(&vars));
-        assert!(managed.read_only.contains(&code.to_path_buf()));
+        assert!(managed.read_only.contains(&resolve_policy_path(code)));
         assert!(managed.read_only.contains(&iso.to_path_buf()));
         assert!(managed.read_only.contains(&seed.to_path_buf()));
         assert!(managed.read_only.contains(&PathBuf::from("/shared/ro")));
@@ -679,7 +679,7 @@ mod tests {
         live.allow_read_write(PathBuf::from("/tmp/boxcraft-live-1"));
         assert!(live.read_write.contains(&PathBuf::from("/tmp/boxcraft-live-1")));
         assert!(live.read_only.contains(&iso.to_path_buf()));
-        assert!(live.read_only.contains(&PathBuf::from("/usr/share/OVMF/OVMF_VARS.fd")));
+        assert!(live.read_only.contains(&resolve_policy_path(Path::new("/usr/share/OVMF/OVMF_VARS.fd"))));
         assert_eq!(package_prefix(Path::new("/home/dylan/bin/qemu")), None);
         assert_eq!(package_prefix(Path::new("/nix/store/abc-qemu/bin/qemu")), Some(PathBuf::from("/nix/store")));
         assert_eq!(bundled_runtime_dirs(Path::new("/usr/bin/qemu-system-x86_64")), None);
