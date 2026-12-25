@@ -687,3 +687,188 @@ fn landlock_trampoline_confines_filesystem_access_and_fails_closed() {
     assert!(!write_secret.status.success());
     assert!(!secret_dir.join("pwn.txt").exists());
 }
+
+#[test]
+fn guest_tools_reports_rollback_guidance_and_creates_explicit_non_automatic_checkpoints() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("lab.json");
+    let run = |args: &[&str]| boxcraft().arg("--library").arg(&library).args(args).output().unwrap();
+    let json = |args: &[&str]| -> Value {
+        let out = run(args);
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+
+    let created = json(&[
+        "create",
+        "DriverLab",
+        "--guest",
+        "Windows 11",
+        "--architecture",
+        "x86_64",
+        "--firmware",
+        "bios",
+        "--disk-gib",
+        "1",
+    ]);
+    let id = created["id"].as_str().unwrap();
+
+    // Without a disk, guest-tools is read-only and reports rollback guidance honestly.
+    let advice = json(&["guest-tools", id]);
+    assert_eq!(advice["rollback"]["checkpoint_supported"], false);
+    assert!(advice["rollback"]["checkpoint_unavailable_reason"].as_str().unwrap().contains("Attach a disk"));
+    assert!(
+        advice["rollback"]["recovery_steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s.as_str().unwrap().contains("pnputil"))
+    );
+    assert!(advice.get("checkpoint").is_none());
+
+    // Passing --note without --checkpoint or --checkpoint-name fails cleanly.
+    let bad_note = run(&["guest-tools", id, "--note", "orphan note"]);
+    assert!(!bad_note.status.success());
+    assert!(String::from_utf8_lossy(&bad_note.stderr).contains("--checkpoint"));
+
+    // Passing --checkpoint without a disk fails cleanly.
+    assert!(!run(&["guest-tools", id, "--checkpoint"]).status.success());
+
+    #[cfg(any(all(target_os = "linux", target_arch = "x86_64"), all(target_os = "macos", target_arch = "aarch64")))]
+    {
+        let required = cfg!(target_os = "linux") && std::env::var_os("CI").is_some();
+        if !std::process::Command::new("qemu-img").arg("--version").output().is_ok_and(|o| o.status.success()) {
+            assert!(!required, "Linux CI must install qemu-utils");
+            return;
+        }
+        let _ = json(&["disk", id, "--engine", "qemu"]);
+        let _ = json(&["data-disk", id, "--add", "1"]);
+
+        // Read-only query reports checkpoint_supported=true and creates no snapshots.
+        let ready = json(&["guest-tools", id]);
+        assert_eq!(ready["rollback"]["checkpoint_supported"], true);
+        assert!(ready["rollback"]["pre_change_command"].as_str().unwrap().contains("--checkpoint"));
+        assert!(ready["rollback"]["restore_command"].as_str().unwrap().contains("--confirm"));
+        assert_eq!(json(&["snapshot", id, "list"])["snapshots"].as_array().unwrap().len(), 0);
+
+        // Explicit --checkpoint creates a non-automatic UTC checkpoint with the default description.
+        let first = json(&["guest-tools", id, "--checkpoint"]);
+        let first_name = first["checkpoint"]["name"].as_str().unwrap().to_owned();
+        assert!(first_name.starts_with("Before guest tools "));
+        assert!(first["checkpoint"]["description"].as_str().unwrap().contains("Pre-change rollback checkpoint"));
+        assert!(first["checkpoint"]["restore_command"].as_str().unwrap().contains(&first_name));
+
+        // Custom --checkpoint-name and --note preserve manual naming and description.
+        let second =
+            json(&["guest-tools", id, "--checkpoint-name", "Before virtio 0.1.302", "--note", "Upgrade driver disc"]);
+        assert_eq!(second["checkpoint"]["name"], "Before virtio 0.1.302");
+        assert_eq!(second["checkpoint"]["description"], "Upgrade driver disc");
+
+        // Reserved automatic snapshot names are refused.
+        assert!(!run(&["guest-tools", id, "--checkpoint-name", "Auto 2026-12-20 08.31.55"]).status.success());
+
+        // Both checkpoints appear in the snapshot tree as non-automatic with descriptions preserved.
+        let listed = json(&["snapshot", id, "list"]);
+        let tree = listed["tree"].as_array().unwrap();
+        assert_eq!(tree.len(), 2);
+        assert!(tree.iter().all(|node| node["automatic"] == false));
+        let custom_node = tree.iter().find(|n| n["name"] == "Before virtio 0.1.302").unwrap();
+        assert_eq!(custom_node["description"], "Upgrade driver disc");
+
+        // The suggested restore command succeeds end-to-end across system + data disks.
+        let restored = json(&["snapshot", id, "restore", "Before virtio 0.1.302", "--confirm"]);
+        assert_eq!(restored["current"]["parent"], "Before virtio 0.1.302");
+    }
+}
+
+#[cfg(any(
+    all(target_os = "linux", target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64"),
+    target_os = "windows"
+))]
+#[test]
+fn cli_inspects_and_imports_standalone_qcow2_disk_and_refuses_backed_images() {
+    let required = cfg!(target_os = "linux") && std::env::var_os("CI").is_some();
+    if !Command::new("qemu-img").arg("--version").output().is_ok_and(|o| o.status.success()) {
+        assert!(!required, "Linux CI must install qemu-utils");
+        return;
+    }
+    let qemu_img = "qemu-img";
+    let dir = tempfile::tempdir().unwrap();
+    let raw = dir.path().join("disk.raw");
+    let mut bytes = vec![0u8; 256 * 1024];
+    bytes[0..512].fill(0x55);
+    bytes[131072..131584].fill(0xA5);
+    std::fs::write(&raw, &bytes).unwrap();
+
+    let source = dir.path().join("guest.qcow2");
+    let conv = Command::new(qemu_img)
+        .args(["convert", "-c", "-f", "raw", "-O", "qcow2"])
+        .arg(&raw)
+        .arg(&source)
+        .status()
+        .unwrap();
+    assert!(conv.success());
+    let before = std::fs::read(&source).unwrap();
+
+    // Read-only inspection reports the virtual size without creating any files.
+    let inspected = boxcraft().args(["inspect", source.to_str().unwrap()]).output().unwrap();
+    assert!(inspected.status.success(), "{}", String::from_utf8_lossy(&inspected.stderr));
+    let info: Value = serde_json::from_slice(&inspected.stdout).unwrap();
+    assert_eq!(info["kind"], "disk");
+    assert_eq!(info["disk_bytes"], 256 * 1024);
+
+    // Import copies sectors into a new standalone managed QCOW2 while leaving the source unchanged.
+    let library = dir.path().join("lab.json");
+    let imported = boxcraft()
+        .args([
+            "--library",
+            library.to_str().unwrap(),
+            "import-disk",
+            source.to_str().unwrap(),
+            "--name",
+            "ImportedQcow2",
+            "--architecture",
+            "x86_64",
+            "--firmware",
+            "bios",
+        ])
+        .output()
+        .unwrap();
+    assert!(imported.status.success(), "{}", String::from_utf8_lossy(&imported.stderr));
+    let created: Value = serde_json::from_slice(&imported.stdout).unwrap();
+    let id = created["id"].as_str().unwrap();
+    assert_eq!(created["machine"]["config"]["name"], "ImportedQcow2");
+    assert_eq!(std::fs::read(&source).unwrap(), before, "source qcow2 must remain unchanged");
+
+    // Verify guest-visible sectors match in the first 256 KiB (managed disk rounds up to 1 GiB).
+    let mut machines_root = library.into_os_string();
+    machines_root.push(".machines");
+    let managed = std::path::PathBuf::from(machines_root).join(id).join("disk.qcow2");
+    assert!(managed.is_file(), "managed disk missing at {}", managed.display());
+    let dumped = dir.path().join("dumped.raw");
+    let dump = Command::new(qemu_img)
+        .args(["dd", "-f", "qcow2", "-O", "raw", "bs=65536", "count=4"])
+        .arg(format!("if={}", managed.display()))
+        .arg(format!("of={}", dumped.display()))
+        .status()
+        .unwrap();
+    assert!(dump.success());
+    assert_eq!(std::fs::read(&dumped).unwrap(), bytes);
+
+    // A backed QCOW2 image is refused cleanly by inspect.
+    let backed = dir.path().join("backed.qcow2");
+    assert!(
+        Command::new(qemu_img)
+            .args(["create", "-f", "qcow2", "-b"])
+            .arg(&source)
+            .args(["-F", "qcow2"])
+            .arg(&backed)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let refused = boxcraft().args(["inspect", backed.to_str().unwrap()]).output().unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("backing file"));
+}
