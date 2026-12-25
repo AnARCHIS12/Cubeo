@@ -511,3 +511,21 @@ fn host_reports_the_selected_qemu_vnc_support_without_starting_a_guest() {
         assert!(!launch.exists(), "host started the fake guest");
     }
 }
+
+#[test]
+fn asking_for_no_network_unplugs_the_extra_adapters_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("lab.json");
+    let run = |args: &[&str]| {
+        let output = boxcraft().arg("--library").arg(&library).args(args).output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let id = run(&["create", "Sample", "--network", "nat"])["id"].as_str().unwrap().to_owned();
+    // The command line cannot add an adapter, so the saved library gets the one the desktop would write.
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&library).unwrap()).unwrap();
+    saved["library"]["machines"][0]["config"]["extra_adapters"] = serde_json::json!([{"enabled":true,"mode":"nat"}]);
+    std::fs::write(&library, saved.to_string()).unwrap();
+    let edited = run(&["edit", &id, "--network", "disconnected"]);
+    assert_eq!(edited["config"]["extra_adapters"][0]["enabled"], false);
+}

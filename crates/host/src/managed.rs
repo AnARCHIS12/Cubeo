@@ -600,6 +600,9 @@ impl Instance {
     /// Plug an eligible host USB device into the running guest. `device` is an id from [`crate::devices`]:
     /// the same protections apply as for a device chosen before the start.
     pub fn attach_usb(&self, device: &str) -> Result<(), String> {
+        if self.guided {
+            return Err("Wait for guided setup to finish before plugging in a USB device.".into());
+        }
         let usb = HostUsb::eligible(device, &crate::devices())?;
         // QEMU accepts a device it cannot open and then shows the guest nothing, so say it here.
         let node = usb.node();
@@ -832,6 +835,9 @@ impl Instance {
     pub fn snapshot_job(&self, command: &str, tag: &str) -> Result<(), String> {
         let _lock = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(|e| self.unanswered(e))?;
+        if command != "snapshot-delete" {
+            refuse_plugged_usb(&mut stream)?;
+        }
         // QEMU answers nothing while it writes memory, which can outlast the usual timeout.
         stream.get_ref().set_read_timeout(None).map_err(text)?;
         // A fresh ID each time: a job left by an interrupted client must not block the next one.
@@ -4165,6 +4171,22 @@ fn usb_names(list: &Value) -> Vec<(u16, u16)> {
         .collect()
 }
 
+/// A saved state holds every device, and a resume cannot plug a host device back in by itself.
+fn refuse_plugged_usb(stream: &mut Monitor) -> Result<(), String> {
+    let list = execute(stream, json!({"execute":"qom-list","arguments":{"path":"/machine/peripheral"}}));
+    match usb_names(&list.map_err(channel)?).is_empty() {
+        true => Ok(()),
+        false => Err("Unplug the USB devices first: a saved state cannot bring them back.".into()),
+    }
+}
+
+/// Whether a list of devices holds an adapter besides the first one.
+fn has_extra_adapter(list: &Value) -> bool {
+    let names = list.as_array().or_else(|| list["return"].as_array());
+    let mut names = names.into_iter().flatten().filter_map(|item| item["name"].as_str());
+    names.any(|name| name.strip_prefix("nic").is_some_and(|n| n.parse().is_ok_and(|n: usize| n > 0)))
+}
+
 fn usb_device_del(id: &str) -> Value {
     json!({"execute": "device_del", "arguments": {"id": id}})
 }
@@ -4189,4 +4211,11 @@ fn only_an_eligible_usb_device_is_plugged_in_on_the_tablet_controller() {
     assert!(HostUsb::eligible("1:7:1234:abcd", &inventory).is_err());
     let list = json!([{"name":"hotusb-1-5","type":"child<usb-host>"},{"name":"nic0","type":"x"}]);
     assert_eq!(usb_names(&list), [(1, 5)]);
+}
+
+#[test]
+fn an_adapter_besides_the_first_is_noticed() {
+    let list = |names: &[&str]| json!(names.iter().map(|name| json!({"name":name})).collect::<Vec<_>>());
+    assert!(!has_extra_adapter(&list(&["nic0", "tablet", "nicety"])));
+    assert!(has_extra_adapter(&list(&["nic0", "nic2"])));
 }

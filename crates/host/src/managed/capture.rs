@@ -95,6 +95,12 @@ impl Instance {
         }
         let _lock = lock(&self.dir, "command.lock")?;
         let mut stream = self.monitor("commands").map_err(text)?;
+        let devices = json!({"execute":"qom-list","arguments":{"path":"/machine/peripheral"}});
+        if super::has_extra_adapter(&execute(&mut stream, devices).map_err(text)?) {
+            return Err(
+                "A capture records the first adapter only. Unplug the extra network adapters to capture.".into()
+            );
+        }
         let folder = self.dir.join(DIR);
         match DirBuilder::new().mode(0o700).create(&folder) {
             Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(text(e)),

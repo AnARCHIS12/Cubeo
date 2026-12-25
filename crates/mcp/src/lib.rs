@@ -456,7 +456,12 @@ impl LibraryTools {
                         _ => return Err(format!("{key} cannot be changed with edit_machine").into()),
                     }
                 }
-                manager.update(id, serde_json::from_value(config)?)?;
+                let mut config: boxcraft_engine::Definition = serde_json::from_value(config)?;
+                // Asking for no network means none at all, the extra adapters included.
+                if args.get("network").is_some() && config.network == boxcraft_engine::Network::Disconnected {
+                    config.disconnect_network();
+                }
+                manager.update(id, config)?;
                 json!(manager.get(id)?)
             }
             "clone_machine" => {

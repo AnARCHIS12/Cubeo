@@ -282,6 +282,7 @@ impl Instance {
             Some("paused") => true,
             other => return Err(format!("A guest in state {} cannot be suspended.", other.unwrap_or("unknown"))),
         };
+        super::refuse_plugged_usb(&mut stream)?;
         let qemu = version(&mut stream)?;
         // An earlier state is gone before a new one is written, so a half-written file never counts.
         discard(&self.dir)?;

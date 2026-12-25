@@ -942,7 +942,9 @@ fn preferences(
 
 impl Options {
     fn apply(self, current: Definition, name: Option<String>) -> Definition {
-        Definition {
+        // Asking for no network means none at all, the extra adapters included.
+        let offline = self.network == Some(boxcraft_engine::Network::Disconnected);
+        let mut config = Definition {
             name: name.unwrap_or(current.name),
             guest: self.guest.unwrap_or(current.guest),
             cpus: self.cpus.unwrap_or(current.cpus),
@@ -992,7 +994,11 @@ impl Options {
             rng: self.rng.unwrap_or(current.rng),
             gpu_partition: self.gpu_partition.unwrap_or(current.gpu_partition),
             extra_adapters: current.extra_adapters.clone(),
+        };
+        if offline {
+            config.disconnect_network();
         }
+        config
     }
 }
 

@@ -583,6 +583,9 @@ impl Review {
                     Network::Disconnected if recipe.is_some_and(|recipe| recipe.online.is_some()) => {
                         "The installer powers off when finished. The next boot will be offline."
                     }
+                    Network::Disconnected if cfg.extra_adapters.iter().any(|adapter| adapter.enabled) => {
+                        "The installer powers off when finished. The next boot will use the extra network adapters."
+                    }
                     Network::Disconnected => {
                         "The installer powers off when finished. The next boot will also be offline."
                     }

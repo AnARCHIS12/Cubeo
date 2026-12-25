@@ -567,7 +567,10 @@ pub fn describe_for(machine: &Machine, runner: Runner) -> Vec<Setting> {
         row(
             "config.network",
             "Network",
-            c.network.label().into(),
+            match c.extra_adapters.iter().filter(|adapter| adapter.enabled).count() {
+                0 => c.network.label().into(),
+                extra => format!("{} and {extra} extra adapter(s) plugged in", c.network.label()),
+            },
             match c.network {
                 Mode::Disconnected => "The guest has no network adapter.",
                 Mode::Nat => "The guest reaches the internet and the local network through this computer.",
