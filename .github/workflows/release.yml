@@ -102,3 +102,16 @@ jobs:
           else
             gh release create "$TAG" dist/release/* --title "Cubeo $TAG" --notes-file release-notes.md
           fi
+      # The READMEs show the version from a picture in the repository, so publishing rewrites it.
+      - name: Update the version badge on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --quiet origin main
+          git checkout --quiet -B main origin/main
+          scripts/version-badge.sh "$GITHUB_REF_NAME"
+          if ! git diff --quiet -- docs/assets/badge-version.svg; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet -m "docs: show $GITHUB_REF_NAME in the version badge" docs/assets/badge-version.svg
+            git push --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" main
+          fi
