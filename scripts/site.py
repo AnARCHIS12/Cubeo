@@ -62,10 +62,6 @@ WORDS = {
     "cli": ("Command line", "Ligne de commande", "Línea de órdenes", "Komandlinio"),
     "cli2": ("cubeo-cli does the same without a window.", "cubeo-cli fait la même chose sans fenêtre.",
              "cubeo-cli hace lo mismo sin ventana.", "cubeo-cli faras la samon sen fenestro."),
-    "status": ("Pre-release: not stable yet. Tried on Linux x86-64; FreeBSD has not been tried.",
-               "Préversion : pas encore stable. Essayé sous Linux x86-64 ; FreeBSD n'a pas été essayé.",
-               "Versión preliminar: aún no es estable. Probado en Linux x86-64; FreeBSD no se ha probado.",
-               "Antaŭversio: ankoraŭ ne stabila. Provita sur Linukso x86-64; FreeBSD ne estis provita."),
     "latest": ("Latest version", "Dernière version", "Última versión", "Plej nova versio"),
     "older": ("All versions", "Toutes les versions", "Todas las versiones", "Ĉiuj versioj"),
     "file": ("File", "Fichier", "Archivo", "Dosiero"),
@@ -140,7 +136,7 @@ def page(name, title, current, content):
 
 
 def home():
-    hero = (f'<div class="hero"><div>{t("title", "h1")}{t("intro", "p")}<p class="badge">{t("status")}</p>'
+    hero = (f'<div class="hero"><div>{t("title", "h1")}{t("intro", "p")}'
             f'<div class="actions"><a class="btn" href="download.html"><img src="icons/download.svg" alt="">{t("get")}</a>'
             f'</div></div><img src="manager.png" width="1000" height="700" alt="Cubeo"></div>')
     cards = "".join(
