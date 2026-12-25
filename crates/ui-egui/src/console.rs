@@ -23,6 +23,10 @@ pub(super) struct Running {
     pub name: String,
     pub session: LiveSession,
     pub visible: bool,
+    /// The console is in a window of its own, beside the manager.
+    pub detached: bool,
+    /// Whether that window had the keyboard when it was last drawn.
+    window_focused: bool,
     pub texture: Option<TextureHandle>,
     pub meter: activity::Meter,
     /// Where other VNC clients can reach this guest, while its remote display listens.
@@ -239,6 +243,8 @@ impl Running {
             exit_after_stop: false,
             info: String::new(),
             floppy_request: None,
+            detached: false,
+            window_focused: false,
             usb: Default::default(),
             suspend_request: false,
             resize: None,
@@ -386,7 +392,11 @@ impl Running {
         self.fullscreen = !self.fullscreen;
         ctx.send_viewport_cmd(ViewportCommand::Fullscreen(self.fullscreen));
     }
-    fn hide(&mut self, ctx: &Context) {
+    /// Whether the window the console is in has the keyboard. `ctx` is the manager's.
+    fn focused(&self, ctx: &Context) -> bool {
+        if self.detached && self.visible { self.window_focused } else { ctx.input(|i| i.focused) }
+    }
+    pub fn hide(&mut self, ctx: &Context) {
         self.release();
         // Let go of the serial socket while the console is away, so another program can have it.
         self.serial.close();
@@ -513,7 +523,7 @@ impl Running {
         // Returning focus re-offers the host text, and a guest copy the
         // runner received before the return stays for the Devices command:
         // it was made while this window was not the one being used.
-        let focused = ctx.input(|i| i.focused);
+        let focused = self.focused(ctx);
         if focused && !self.was_focused {
             self.clipboard_returned = true;
             self.clipboard_automatic_since = automatic_since(self.clipboard_automatic_since, Instant::now());
@@ -973,6 +983,8 @@ impl Running {
         }
         if !self.exit_after_stop && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            // The question is asked in the window being closed.
+            self.detached = false;
             self.visible = true;
             self.closing = true;
             self.confirm = None;
@@ -981,7 +993,9 @@ impl Running {
         // If the bounded queue fills, retry releases before processing fresh input.
         if (!self.captured && (!self.pressed.is_empty() || self.pointer.2 != 0))
             || (self.captured
-                && (self.status != "Running" || ctx.input(|i| !i.focused || i.modifiers.ctrl && i.modifiers.alt)))
+                && (self.status != "Running"
+                    || !self.focused(ctx)
+                    || !self.detached && ctx.input(|i| i.modifiers.ctrl && i.modifiers.alt)))
         {
             self.release();
         }
@@ -1187,6 +1201,14 @@ impl Running {
             Choice::Fit => view.set_size(false),
             Choice::Actual | Choice::Center => view.set_size(true),
             Choice::Follow => view.set_follow(),
+            Choice::Detach => {
+                self.release();
+                if self.fullscreen {
+                    self.toggle_fullscreen(ctx);
+                }
+                self.detached = !self.detached;
+                self.window_focused = self.detached;
+            }
             Choice::Monitor(head) => self.show_monitor(head),
             Choice::HoldPointer => {
                 // Held buttons are let go the way they were pressed.
@@ -1279,6 +1301,13 @@ impl Running {
         (self.frame.is_none() && !self.info.is_empty()).then_some(&self.info)
     }
     pub fn show(&mut self, ui: &mut Ui, library: &Path, view: &mut View) {
+        if self.detached {
+            self.window_focused = ui.ctx().input(|i| i.focused);
+            // Ctrl+Alt gives the keyboard back, and only this window sees it.
+            if self.captured && ui.ctx().input(|i| i.modifiers.ctrl && i.modifiers.alt) {
+                self.release();
+            }
+        }
         let dir = library.with_file_name("Screenshots");
         let paused = self.status == "Paused";
         let ready = self.status == "Running";
@@ -1340,6 +1369,7 @@ impl Running {
             captured: self.captured,
             frame: self.frame.is_some(),
             fullscreen: self.fullscreen,
+            detached: self.detached,
             suspend: persistent && self.session.has_disk() && !self.session.installing(),
             blocked: self.confirm.is_some()
                 || self.closing

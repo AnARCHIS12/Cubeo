@@ -2025,8 +2025,8 @@ impl Desktop {
         };
         let options = running.options();
         let menus = match self.views.get(&running.id) {
-            Some(view) => view.entries(options),
-            None => crate::viewer::View::default().entries(options),
+            Some(view) => view.entries(options, &[]),
+            None => crate::viewer::View::default().entries(options, &[]),
         };
         let leave = !blocked && crate::commands::Command::Manager.enabled(options);
         (ToolbarState { nightly: self.nightly.is_some(), available: leave, ..Default::default() }, Some(menus))

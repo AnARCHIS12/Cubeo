@@ -42,6 +42,8 @@ pub(super) enum Choice {
     Copy,
     TypeText,
     Monitor(usize),
+    /// Move the console to a window of its own, or back into the manager's.
+    Detach,
     /// Turn sending pointer movement instead of positions on or off.
     HoldPointer,
     /// Plug a host USB device into the guest (true) or unplug it, by its bus and address.
@@ -132,6 +134,10 @@ impl View {
             );
         }
         view.push(Entry::new("boxcraft.view.center", "Center display", Choice::Center, self.actual));
+        view.push(
+            Entry::new("boxcraft.view.separate-window", "Separate window", Choice::Detach, !options.blocked)
+                .mark(Mark::Check(options.detached)),
+        );
         if options.terminal == Some(true) {
             view.push(Entry::new(
                 "boxcraft.view.copy-terminal",
@@ -379,6 +385,18 @@ mod tests {
                 [(CTRL, true), (ALT, true), (f, true), (f, false), (ALT, false), (CTRL, false)]
             );
         }
+    }
+
+    #[test]
+    fn the_view_menu_offers_a_separate_window_and_the_devices_menu_the_host_usb_devices() {
+        let usb = [Usb { device: "1:4".into(), bus: 1, addr: 4, label: "Serial adapter".into(), attached: true }];
+        let options = Options { active: true, detached: true, ..Default::default() };
+        let menus = View::default().entries(options, &usb);
+        let menu = |name| &menus.iter().find(|(label, _)| *label == name).unwrap().1;
+        let window = menu("View").iter().find(|entry| entry.label == "Separate window").unwrap();
+        assert!(window.enabled && matches!(window.choice, Choice::Detach) && matches!(window.mark, Mark::Check(true)));
+        let device = menu("Devices").iter().find(|entry| entry.label == "USB: Serial adapter (1:4)").unwrap();
+        assert!(device.enabled && matches!(device.choice, Choice::Usb(1, 4, false)));
     }
 
     #[test]

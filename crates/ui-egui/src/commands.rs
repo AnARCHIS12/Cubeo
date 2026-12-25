@@ -34,6 +34,8 @@ pub(super) struct Options {
     pub hold_pointer: Option<(bool, bool)>,
     /// The guest monitor being shown, counted from 0, when the session has more than one.
     pub monitor: Option<usize>,
+    /// Whether the console is in a window of its own.
+    pub detached: bool,
     /// Whether the serial terminal shows instead of the display, for a guest whose serial port is a socket.
     pub terminal: Option<bool>,
 }

@@ -1399,8 +1399,22 @@ impl Desktop {
                 let socket = self.manager.get(running.id).is_ok_and(|m| m.config.serial == Serial::Socket);
                 running.serial_socket = Some(socket && self.manager.serial_port(running.id).is_ok());
             }
-            running.show(ui, self.manager.path(), view);
-            return;
+            if !running.detached {
+                running.show(ui, self.manager.path(), view);
+                return;
+            }
+            let builder = egui::ViewportBuilder::default()
+                .with_title(format!("{} - Cubeo console", running.name))
+                .with_inner_size([1024., 768.]);
+            let library = self.manager.path().to_owned();
+            ui.ctx().show_viewport_immediate(egui::ViewportId::from_hash_of("console window"), builder, |ui, _| {
+                // Closing this window leaves the guest running and the manager open.
+                if ui.ctx().input(|i| i.viewport().close_requested()) {
+                    running.hide(ui.ctx());
+                } else {
+                    running.show(ui, &library, view);
+                }
+            });
         }
         let mut toolbar_frame = egui::Frame::side_top_panel(ui.style());
         toolbar_frame.inner_margin.top = 5;
