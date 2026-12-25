@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The CI gate. .github/workflows/ci.yml runs it on Linux, Windows and macOS through the suite's
-# shared gate workflow, beside a lint leg (cargo fmt and cargo clippy). Run it locally the same
-# way: scripts/ci.sh
+# The tests .github/workflows/ci.yml runs on Linux, after cargo fmt and cargo clippy. Run them
+# the same way here: scripts/ci.sh
 #
 # Linux needs qemu-img and OVMF, and for the provider smoke test a usable /dev/kvm with
 # qemu-system-x86_64 and SeaBIOS (it skips without KVM).

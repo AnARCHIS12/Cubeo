@@ -181,7 +181,7 @@ def main(cli):
         refused("start", "101", text="--allow-power")
         refused("--allow-power", "power", "100", "off", text="--confirm")
         refused("--allow-power", "power", "100", "reset", text="--confirm")
-        refused("--allow-power", "status", "00000000-0000-0000-0000-000000000001", text="BoxCraft provider")
+        refused("--allow-power", "status", "00000000-0000-0000-0000-000000000001", text="Cubeo provider")
         assert creates() == [], creates()
 
         def power(*args, state):

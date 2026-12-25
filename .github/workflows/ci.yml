@@ -1,8 +1,7 @@
 name: CI
 
-# Quality gates for every push to main and every pull request, through the suite's shared gate
-# workflow in craft-common-actions. scripts/ci.sh holds the checks, so they run the same way here
-# and on a contributor's machine.
+# One Linux check for every push to main and every pull request: format, lints and tests.
+# scripts/ci.sh holds the tests, so they run the same way on a contributor's machine.
 on:
   push:
     branches: [main]
@@ -12,40 +11,31 @@ on:
 permissions:
   contents: read
 
-# A newer push to a PR branch cancels its older run; every push to main runs to the end.
+# A newer push replaces the run of an older one.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  gate:
-    # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
-    with:
-      # Linux runs the provider, import and export smoke tests. Windows and macOS lint and test,
-      # for the breaks the Linux leg cannot see (a Unix-only call in a test, a Linux-only test
-      # dependency, a CLI stack overflow on Windows).
-      # Ubuntu 26.04, not the suite's usual 24.04: the smoke tests use qemu-img options that
-      # QEMU 8.2 on 24.04 does not have. All legs run on GitHub's public runners.
-      os: '["ubuntu-26.04"]'
-      timeout-minutes: 90
-      # No queue on main: one maintainer pushes here, so each push runs as soon as a runner is free.
-      main-ci-interval-minutes: 0
-      # QEMU disk tools, the system emulator and its firmware for the smoke tests, and the Wayland
-      # headers the desktop clipboard links.
-      packages: >-
-        qemu-utils qemu-system-x86 seabios ovmf libwayland-dev pkg-config
-      # No test runner beyond `cargo test`, and no wasm build.
-      tools: ""
-      targets: ""
-      # Keep the repository's own dev profile (debug = 0).
-      dev-debug: ""
-      # The property tests (proptest under craft_testkit::prop::config) run 64 cases on a pull
-      # request. Pushes to main, and the nightly run in property-tests.yml, use each suite's own
-      # count.
-      env: ${{ github.event_name == 'pull_request' && 'PROPTEST_CASES=64' || '' }}
-      # The lint leg runs beside the test leg on every runner.
-      lint-command: |
-        cargo fmt --all --check
-        cargo clippy --locked --workspace --all-targets -- -D warnings
-      command: scripts/ci.sh
+  check:
+    name: Format, lints and tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # QEMU disk tools, the system emulator and its firmware for the smoke tests, and the
+      # Wayland headers the desktop clipboard links.
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-utils qemu-system-x86 seabios ovmf libwayland-dev pkg-config
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lints
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: scripts/ci.sh
