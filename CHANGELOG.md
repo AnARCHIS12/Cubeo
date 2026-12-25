@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.2 (2026-12-25)
+
+- The programs are now called `cubeo`, `cubeo-cli` and `cubeo-server`. The old command names still work.
+- Plug a USB device into a running machine, from the console or the command line.
+- Add up to three more network adapters to a machine.
+- Open the console in a window of its own, beside a live preview.
+- A new look for the settings, preferences and the new machine wizard, with guest logos.
+- Parts of the interface are translated into French, Spanish and Esperanto.
+- Fixes for disconnected and isolated networks.
+- The deb and rpm packages no longer add the original project's software repository. If version 0.1.1 added it and you do not use other software from that project, remove `artcraft.sources` from `/etc/apt/sources.list.d` or `artcraft.repo` from `/etc/yum.repos.d`.
+
+## 0.1.1 (2026-12-24)
+
+- Secondary screens open as framed dialogs.
+- Cubeo replaces the old name in more places.
+- Updates and release files use the Cubeo name.
