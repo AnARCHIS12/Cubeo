@@ -27,7 +27,7 @@ git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --rel
 | Importar | VirtualBox, VMware, OVA e imágenes de disco |
 | Instantáneas | guardar y restaurar un estado |
 | Portapapeles | con un invitado que tenga `spice-vdagent` |
-| Línea de órdenes | `boxcraft-cli` hace lo mismo sin ventana |
+| Línea de órdenes | `cubeo-cli` hace lo mismo sin ventana |
 
 ## Estado
 

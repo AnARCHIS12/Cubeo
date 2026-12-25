@@ -82,7 +82,7 @@ fn the_helper_is_found_beside_an_executable_and_from_a_test_binary_in_either_car
     assert_eq!(helper_for(&nested.join("it-0123abcd")), None);
     std::fs::write(profile.join("boxcraft-vz"), b"").unwrap();
     let helper = Some(profile.join("boxcraft-vz"));
-    assert_eq!(helper_for(&profile.join("boxcraft-cli")), helper);
+    assert_eq!(helper_for(&profile.join("cubeo-cli")), helper);
     assert_eq!(helper_for(&profile.join("deps/it-0123abcd")), helper);
     assert_eq!(helper_for(&nested.join("it-0123abcd")), helper);
     // An installed copy takes only the helper beside it, and that one wins over any other.

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build and package BoxCraft for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
 #
-#   $DIST/boxcraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
-#   $DIST/boxcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/boxcraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/boxcraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
-#   $DIST/boxcraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, lib/, share/)
+#   $DIST/cubeo-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
+#   $DIST/cubeo-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/cubeo-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/cubeo-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
+#   $DIST/cubeo-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, lib/, share/)
 #
-# Every format carries boxcraft, boxcraft-cli and boxcraft-server. With BOXCRAFT_QEMU_BUNDLE set to a
-# bundle from packaging/qemu/build.sh, each also carries QEMU and its firmware in lib/boxcraft/qemu,
+# Every format carries cubeo, cubeo-cli and cubeo-server. With BOXCRAFT_QEMU_BUNDLE set to a
+# bundle from packaging/qemu/build.sh, each also carries QEMU and its firmware in lib/cubeo/qemu,
 # and the bundle's source archive is copied to $DIST for the release. Without it none carries QEMU:
 # guests need the host's qemu-system-x86_64, qemu-img, SeaBIOS and OVMF, which the deb and rpm recommend.
 #
@@ -30,7 +30,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.boxcraft
+APP_ID=io.github.anarchis12.Cubeo
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -75,9 +75,9 @@ echo "==> BoxCraft $VERSION$LABEL_SUFFIX for Linux $ARCH ($FORMATS, channel=${BO
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p boxcraft -p boxcraft-cli -p boxcraft-server --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p cubeo -p cubeo-cli -p cubeo-server --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p boxcraft -p boxcraft-cli -p boxcraft-server)
+    (cd "$ROOT" && cargo build --release --locked -p cubeo -p cubeo-cli -p cubeo-server)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
@@ -86,22 +86,22 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-# The three programs sit together under lib/boxcraft with the pinned osinfo-db snapshot beside
+# The three programs sit together under lib/cubeo with the pinned osinfo-db snapshot beside
 # them, where crates/io looks for it; bin/ holds links, which the programs resolve on start.
 OSINFO="$ROOT/crates/io/assets/osinfo-db"
-mkdir -p "$STAGE/usr/bin" "$STAGE/usr/lib/boxcraft/osinfo-db"
-for exe in boxcraft boxcraft-cli boxcraft-server; do
-  install -m755 "$BIN/$exe" "$STAGE/usr/lib/boxcraft/$exe"
-  "${CROSS_COMPILE:-}strip" "$STAGE/usr/lib/boxcraft/$exe" 2>/dev/null || true
-  ln -s "../lib/boxcraft/$exe" "$STAGE/usr/bin/$exe"
+mkdir -p "$STAGE/usr/bin" "$STAGE/usr/lib/cubeo/osinfo-db"
+for exe in cubeo cubeo-cli cubeo-server; do
+  install -m755 "$BIN/$exe" "$STAGE/usr/lib/cubeo/$exe"
+  "${CROSS_COMPILE:-}strip" "$STAGE/usr/lib/cubeo/$exe" 2>/dev/null || true
+  ln -s "../lib/cubeo/$exe" "$STAGE/usr/bin/$exe"
 done
-install -m644 "$OSINFO"/*.tar.xz "$STAGE/usr/lib/boxcraft/osinfo-db/"
-# QEMU, when a bundle is given, in lib/boxcraft/qemu where crates/model's tools lookup finds it.
-add_qemu_bundle "$STAGE/usr/lib/boxcraft"
-add_virtio_win "$STAGE/usr/lib/boxcraft"
+install -m644 "$OSINFO"/*.tar.xz "$STAGE/usr/lib/cubeo/osinfo-db/"
+# QEMU, when a bundle is given, in lib/cubeo/qemu where crates/model's tools lookup finds it.
+add_qemu_bundle "$STAGE/usr/lib/cubeo"
+add_virtio_win "$STAGE/usr/lib/cubeo"
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.boxcraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=io.github.anarchis12.Cubeo.nightly-v1|' \
     "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
@@ -110,8 +110,8 @@ sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$BOXCRAFT_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/boxcraft"
-copy_docs "$STAGE/usr/share/doc/boxcraft"
+mkdir -p "$STAGE/usr/share/doc/cubeo"
+copy_docs "$STAGE/usr/share/doc/cubeo"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -136,13 +136,13 @@ if has tar; then
   mkdir -p "$WORK/tar"
   cp -R "$STAGE/usr" "$WORK/tar/$BASENAME"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
-    # nightly_smoke.py requires the tarball entrypoint (bin/boxcraft) to be a regular file, not a symlink.
-    rm -f "$WORK/tar/$BASENAME/bin/boxcraft"
-    cat >"$WORK/tar/$BASENAME/bin/boxcraft" <<'TAR_WRAPPER'
+    # nightly_smoke.py requires the tarball entrypoint (bin/cubeo) to be a regular file, not a symlink.
+    rm -f "$WORK/tar/$BASENAME/bin/cubeo"
+    cat >"$WORK/tar/$BASENAME/bin/cubeo" <<'TAR_WRAPPER'
 #!/bin/sh
 set -eu
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
-real_bin="$dir/../lib/boxcraft/boxcraft"
+real_bin="$dir/../lib/cubeo/cubeo"
 if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ] || [ "${1:-}" = "--version" ] || [ "${1:-}" = "-V" ]; then
   exec "$real_bin" "$@"
 fi
@@ -152,7 +152,7 @@ if [ "${1:-}" = "--" ]; then
 fi
 exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_root" -- "$@"
 TAR_WRAPPER
-    chmod 755 "$WORK/tar/$BASENAME/bin/boxcraft"
+    chmod 755 "$WORK/tar/$BASENAME/bin/cubeo"
   fi
   tar -C "$WORK/tar" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
   echo "wrote $DIST/$BASENAME.tar.gz"
@@ -176,10 +176,10 @@ if has deb || has rpm; then
   export RELEASE="1${BOXCRAFT_BUILD_LABEL:+.$BOXCRAFT_BUILD_LABEL}"
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="boxcraft"
-  export NFPM_BIN="boxcraft"
-  export NFPM_CLI="boxcraft-cli"
-  export NFPM_SERVER="boxcraft-server"
+  export NFPM_NAME="cubeo"
+  export NFPM_BIN="cubeo"
+  export NFPM_CLI="cubeo-cli"
+  export NFPM_SERVER="cubeo-server"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
     export NFPM_NAME="boxcraft-nightly"
@@ -189,13 +189,13 @@ if has deb || has rpm; then
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    mv "$NFPM_STAGE/usr/lib/boxcraft" "$NFPM_STAGE/usr/lib/$NFPM_NAME"
+    mv "$NFPM_STAGE/usr/lib/cubeo" "$NFPM_STAGE/usr/lib/$NFPM_NAME"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
 # Start the compiled nightly-v1 flavor. Its profile is the Launcher's protocol (the app refuses a
 # BOXCRAFT_CONFIG_DIR override), so this wrapper passes the same pair the Launcher will.
 set -eu
-real_bin=/usr/lib/boxcraft-nightly/boxcraft
+real_bin=/usr/lib/boxcraft-nightly/cubeo
 if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ]; then
   # The Launcher already supplied the protocol: pass its command line through untouched.
   exec "$real_bin" "$@"
@@ -211,12 +211,12 @@ fi
 exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_root" -- "$@"
 WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/boxcraft" "$NFPM_STAGE/usr/bin/boxcraft-cli" "$NFPM_STAGE/usr/bin/boxcraft-server"
-    ln -s "../lib/$NFPM_NAME/boxcraft-cli" "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    ln -s "../lib/$NFPM_NAME/boxcraft-server" "$NFPM_STAGE/usr/bin/$NFPM_SERVER"
-    mv "$NFPM_STAGE/usr/share/doc/boxcraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=boxcraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-      -e "s|^TryExec=boxcraft$|TryExec=$NFPM_BIN|" \
+    rm -f "$NFPM_STAGE/usr/bin/cubeo" "$NFPM_STAGE/usr/bin/cubeo-cli" "$NFPM_STAGE/usr/bin/cubeo-server"
+    ln -s "../lib/$NFPM_NAME/cubeo-cli" "$NFPM_STAGE/usr/bin/$NFPM_CLI"
+    ln -s "../lib/$NFPM_NAME/cubeo-server" "$NFPM_STAGE/usr/bin/$NFPM_SERVER"
+    mv "$NFPM_STAGE/usr/share/doc/cubeo" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=cubeo\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+      -e "s|^TryExec=cubeo$|TryExec=$NFPM_BIN|" \
       -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
       -e "s|^Name=BoxCraft$|Name=BoxCraft Nightly|" \
       -e '/^MimeType=/d' \
@@ -226,9 +226,9 @@ WRAPPER
       -e "s|<name>BoxCraft</name>|<name>BoxCraft Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-      -e "s|<binary>boxcraft</binary>|<binary>$NFPM_BIN</binary>|g" \
-      -e "s|<binary>boxcraft-cli</binary>|<binary>$NFPM_CLI</binary>|g" \
-      -e "s|<binary>boxcraft-server</binary>|<binary>$NFPM_SERVER</binary>|g" \
+      -e "s|<binary>cubeo</binary>|<binary>$NFPM_BIN</binary>|g" \
+      -e "s|<binary>cubeo-cli</binary>|<binary>$NFPM_CLI</binary>|g" \
+      -e "s|<binary>cubeo-server</binary>|<binary>$NFPM_SERVER</binary>|g" \
       "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime" "$NFPM_STAGE/usr/share/thumbnailers"
@@ -244,15 +244,15 @@ WRAPPER
   # shellcheck disable=SC2016
   sed "s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_NAME}|$NFPM_NAME|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g;s|\${NFPM_SERVER}|$NFPM_SERVER|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
-    # Nightly replaces the /usr/bin/boxcraft symlink with the profile-isolating wrapper script.
+    # Nightly replaces the /usr/bin/cubeo symlink with the profile-isolating wrapper script.
     python3 - "$WORK/nfpm.yaml" "$NFPM_STAGE/usr/bin/$NFPM_BIN" "/usr/bin/$NFPM_BIN" <<'PY'
 import pathlib, sys
 path, src, dst = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 text = path.read_text(encoding="utf-8")
-old = f"  - src: /usr/lib/boxcraft-nightly/boxcraft\n    dst: {dst}\n    type: symlink"
+old = f"  - src: /usr/lib/boxcraft-nightly/cubeo\n    dst: {dst}\n    type: symlink"
 new = f"  - src: {src}\n    dst: {dst}\n    file_info: {{ mode: 0755 }}"
 if old not in text:
-    raise SystemExit("expected nfpm.yaml boxcraft symlink entry")
+    raise SystemExit("expected nfpm.yaml cubeo symlink entry")
 path.write_text(text.replace(old, new, 1), encoding="utf-8")
 PY
   fi
@@ -291,7 +291,7 @@ if has appimage; then
 # needs the Launcher's profile pair, and the app refuses a BOXCRAFT_CONFIG_DIR override.
 set -eu
 APPDIR="${APPDIR:-$(cd "$(dirname "$0")" && pwd)}"
-real_bin="$APPDIR/usr/bin/boxcraft"
+real_bin="$APPDIR/usr/bin/cubeo"
 if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ]; then
   # The Launcher already supplied the protocol: pass its command line through untouched.
   exec "$real_bin" "$@"
@@ -323,7 +323,7 @@ APPRUN
     cp "$NIGHTLY_ICON" "$APPDIR/$APPIMAGE_ID.png"
     ln -s "$APPIMAGE_ID.png" "$APPDIR/.DirIcon"
   else
-    ln -s usr/bin/boxcraft "$APPDIR/AppRun"
+    ln -s usr/bin/cubeo "$APPDIR/AppRun"
     cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
     cp "$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png" "$APPDIR/$APP_ID.png"
     ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
@@ -390,9 +390,9 @@ APPRUN
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/boxcraft" --version
+  "$STAGE/usr/bin/cubeo" --version
 elif [[ -n "${EMULATOR:-}" ]]; then
-  "$EMULATOR" "$STAGE/usr/bin/boxcraft" --version
+  "$EMULATOR" "$STAGE/usr/bin/cubeo" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

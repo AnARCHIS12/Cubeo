@@ -68,7 +68,7 @@ def main():
             )
         try:
             line = process.stdout.readline()
-            assert line, "boxcraft-server web did not print its listening JSON"
+            assert line, "cubeo-server web did not print its listening JSON"
             info = json.loads(line)
             host, _, port_str = info["listening"].removeprefix("http://").partition(":")
             assert host == "127.0.0.1", info

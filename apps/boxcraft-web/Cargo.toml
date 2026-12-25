@@ -1,6 +1,6 @@
 [package]
 name = "boxcraft-web"
-description = "BoxCraft remote-server browser client (wasm32; connects only to a remote boxcraft-server web instance)"
+description = "BoxCraft remote-server browser client (wasm32; connects only to a remote cubeo-server web instance)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

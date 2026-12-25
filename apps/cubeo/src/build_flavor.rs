@@ -5,9 +5,9 @@ use std::ffi::OsString;
 
 pub use craft_nightly::BuildFlavor;
 
-pub const APP_ID: &str = "ai.storyteller.boxcraft";
-pub const NIGHTLY_APP_ID: &str = "ai.storyteller.boxcraft.nightly";
-pub const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.boxcraft.nightly";
+pub const APP_ID: &str = "io.github.anarchis12.Cubeo";
+pub const NIGHTLY_APP_ID: &str = "io.github.anarchis12.Cubeo.nightly";
+pub const NIGHTLY_PACKAGE_ID: &str = "io.github.anarchis12.Cubeo.nightly";
 
 pub const COMPILED: BuildFlavor = if cfg!(boxcraft_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
 
@@ -15,8 +15,8 @@ pub const COMPILED: BuildFlavor = if cfg!(boxcraft_nightly_v1) { BuildFlavor::Ni
 /// for nightly.
 pub const VERSION: &str = env!("BOXCRAFT_BUILT_VERSION");
 
-/// The plain `boxcraft --version` line for stable builds.
-pub const STABLE_VERSION_LINE: &str = concat!("boxcraft ", env!("CARGO_PKG_VERSION"));
+/// The plain `cubeo --version` line for stable builds.
+pub const STABLE_VERSION_LINE: &str = concat!("cubeo ", env!("CARGO_PKG_VERSION"));
 
 #[allow(dead_code)]
 pub fn needs_native_error(flavor: BuildFlavor, desktop_session: bool) -> bool {
@@ -76,9 +76,9 @@ mod tests {
     #[test]
     fn nightly_version_query_is_unambiguous_and_never_reinterprets_file_arguments() {
         let version = "0.1.0-nightly.20261222.17.1.gabcdef012345";
-        assert_eq!(version_line(BuildFlavor::Stable, "boxcraft 0.1.0", version), "boxcraft 0.1.0");
+        assert_eq!(version_line(BuildFlavor::Stable, "cubeo 0.1.0", version), "cubeo 0.1.0");
         assert_eq!(
-            version_line(BuildFlavor::NightlyV1, "boxcraft 0.1.0", version),
+            version_line(BuildFlavor::NightlyV1, "cubeo 0.1.0", version),
             format!("Cubeo {version} (nightly-v1)")
         );
         assert!(version_query(&["--version".into()]));

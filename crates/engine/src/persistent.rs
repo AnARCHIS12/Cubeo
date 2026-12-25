@@ -71,13 +71,13 @@ impl Manager {
         }
         Err(match self.disk_engine(id) {
             Some(crate::DiskEngine::Apple) => format!(
-                "{subject} offered only for a disk QEMU runs, such as one made with boxcraft-cli. Apple's Virtualization framework runs this machine's disk."
+                "{subject} offered only for a disk QEMU runs, such as one made with cubeo-cli. Apple's Virtualization framework runs this machine's disk."
             ),
             Some(crate::DiskEngine::HyperV) => {
                 format!("{subject} offered only for a disk QEMU runs. Hyper-V runs this machine's disk.")
             }
             _ if HOST => format!(
-                "{subject} offered only for a disk QEMU runs. This machine has no disk yet, and a disk made here belongs to Apple's Virtualization framework. Create its disk with boxcraft-cli instead."
+                "{subject} offered only for a disk QEMU runs. This machine has no disk yet, and a disk made here belongs to Apple's Virtualization framework. Create its disk with cubeo-cli instead."
             ),
             _ => format!("{subject} offered for QEMU disk guests on Linux x86-64 and on an Apple silicon Mac."),
         })
@@ -192,7 +192,7 @@ mod qemu {
                 return Ok(live);
             }
             if self.native_disk(id) {
-                return Err("No live QEMU session is running for this machine. Start one with boxcraft-cli live, or use the guest's console in the desktop.".into());
+                return Err("No live QEMU session is running for this machine. Start one with cubeo-cli live, or use the guest's console in the desktop.".into());
             }
             if self.get(id).map_err(|err| err.to_string())?.disk.is_none() {
                 return Err("No disk attached".into());
@@ -1297,7 +1297,7 @@ mod unsupported {
         /// A Hyper-V guest lives inside its session, so nothing can start one and walk away.
         #[cfg(target_os = "windows")]
         pub fn start(&self, _: MachineId, _: Option<&Path>, _: &Passthrough) -> Result<LiveSession, String> {
-            Err("On Windows a disk guest runs only while its console is open. Start it from the desktop, or with boxcraft-cli start, which waits for it.".into())
+            Err("On Windows a disk guest runs only while its console is open. Start it from the desktop, or with cubeo-cli start, which waits for it.".into())
         }
 
         pub fn install(
@@ -1394,7 +1394,7 @@ impl Manager {
             None if macos => AppleGuest::Mac,
             _ if crate::is_macos(&machine.config) => {
                 return Err(format!(
-                    "macOS is not installed on this machine yet. Install it first: boxcraft-cli install-macos {id} --download, or Install OS in the desktop."
+                    "macOS is not installed on this machine yet. Install it first: cubeo-cli install-macos {id} --download, or Install OS in the desktop."
                 ));
             }
             Some(_) => return Err("Unattended setup is for macOS guests only.".into()),

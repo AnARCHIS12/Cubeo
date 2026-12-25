@@ -4,6 +4,11 @@
 name: ${NFPM_NAME}
 arch: ${NFPM_ARCH}
 platform: linux
+# The package was called boxcraft up to 0.1.1: installing this one takes its place.
+replaces:
+  - boxcraft
+conflicts:
+  - boxcraft
 version: ${VERSION}
 # semver: 0.2.0-rc.1 becomes 0.2.0~rc.1 in deb/rpm, so pre-releases sort before the release.
 version_schema: semver
@@ -65,13 +70,13 @@ contents:
   - src: ${STAGE}/usr/lib/${NFPM_NAME}/
     dst: /usr/lib/${NFPM_NAME}/
     type: tree
-  - src: /usr/lib/${NFPM_NAME}/boxcraft
+  - src: /usr/lib/${NFPM_NAME}/cubeo
     dst: /usr/bin/${NFPM_BIN}
     type: symlink
-  - src: /usr/lib/${NFPM_NAME}/boxcraft-cli
+  - src: /usr/lib/${NFPM_NAME}/cubeo-cli
     dst: /usr/bin/${NFPM_CLI}
     type: symlink
-  - src: /usr/lib/${NFPM_NAME}/boxcraft-server
+  - src: /usr/lib/${NFPM_NAME}/cubeo-server
     dst: /usr/bin/${NFPM_SERVER}
     type: symlink
   - src: ${STAGE}/usr/share/

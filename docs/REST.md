@@ -1,13 +1,13 @@
 # BoxCraft local REST API
 
-`boxcraft-cli rest` serves a small JSON API over HTTP on this computer for as long as the command runs. It is off unless you start it, and it is the only BoxCraft component that opens a TCP listener of its own. It answers on `127.0.0.1` only. There is no option for another address and no TLS, so the traffic is readable by anyone who can capture loopback on this computer, which normally means an administrator. Do not forward the port to another machine.
+`cubeo-cli rest` serves a small JSON API over HTTP on this computer for as long as the command runs. It is off unless you start it, and it is the only BoxCraft component that opens a TCP listener of its own. It answers on `127.0.0.1` only. There is no option for another address and no TLS, so the traffic is readable by anyone who can capture loopback on this computer, which normally means an administrator. Do not forward the port to another machine.
 
 The routes call the same tools as the [MCP server](MCP.md), so the scope, the write grant, the confirmation rule and the engine checks are the same on both. This first version covers inventory, host information, machine state, activity, start from disk and power. There are no routes for creating or editing machines, disks, snapshots, networks, port forwards, screenshots, guest keys, guest commands or files, and no route takes a host path.
 
 ## Start the server
 
 ```sh
-boxcraft-cli --library /absolute/path/to/lab/library.json rest --port 8697 --token-file ~/.config/boxcraft-rest.token
+cubeo-cli --library /absolute/path/to/lab/library.json rest --port 8697 --token-file ~/.config/boxcraft-rest.token
 ```
 
 | Flag | Meaning |
@@ -64,8 +64,8 @@ Anyone who can read the token file can use every enabled route, and with `--allo
 ## Test it
 
 ```sh
-cargo build --locked -p boxcraft-cli
-python3 scripts/smoke-rest.py target/debug/boxcraft-cli
+cargo build --locked -p cubeo-cli
+python3 scripts/smoke-rest.py target/debug/cubeo-cli
 ```
 
 [`scripts/smoke-rest.py`](../scripts/smoke-rest.py) starts real servers on free loopback ports in a temporary library and sends real requests: a missing and a wrong token, a foreign `Host`, an `Origin`, an oversized body, a stalled client, a second server on the same port, the read-only default, the confirmation rule and the machine scope. On Linux it also checks that the token is absent from the process arguments and the log and that the only listener is on 127.0.0.1. With Linux x86-64 KVM, GNU binutils and `qemu-io` it then boots the original [BIOS fixture](../scripts/boot-disk-test.S) and starts, pauses, resumes and powers it off over the API. Pass `--skip-no-kvm` to accept a host without KVM.

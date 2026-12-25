@@ -1,7 +1,7 @@
-//! BoxCraft Web: browser-only remote client for `boxcraft-server web`.
+//! BoxCraft Web: browser-only remote client for `cubeo-server web`.
 //!
 //! Browsers cannot access local hypervisors or disk images; this build connects strictly to an
-//! authenticated remote `boxcraft-server web` instance.
+//! authenticated remote `cubeo-server web` instance.
 mod state;
 mod ui;
 #[cfg(target_arch = "wasm32")]

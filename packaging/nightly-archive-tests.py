@@ -116,7 +116,7 @@ class ArchivePolicy(unittest.TestCase):
                 (self.stage / name).write_bytes(content)
 
     def test_unexpected_cli_portable_or_installer_member_refuses(self):
-        for name in ["boxcraft-cli", "boxcraft-server", "portable.txt", "boxcraft.desktop"]:
+        for name in ["cubeo-cli", "cubeo-server", "portable.txt", "boxcraft.desktop"]:
             with self.subTest(name=name):
                 bad = self.stage / name
                 bad.write_bytes(b"generated fixture")

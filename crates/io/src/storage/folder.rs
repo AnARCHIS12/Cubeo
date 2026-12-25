@@ -85,6 +85,8 @@ pub(super) fn ours(engine: Engine, name: &str, kind: Kind, efi: bool) -> bool {
                 | "console.lock"
                 | "command.lock"
                 | "agent.lock"
+                | "cubeo.log"
+                | "cubeo.log.1"
                 | "boxcraft.log"
                 | "boxcraft.log.1"
                 | "snapshots.json"

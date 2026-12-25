@@ -15,10 +15,10 @@ if [[ "$(uname -s)" != Linux ]]; then
 fi
 
 bin="${CARGO_TARGET_DIR:-target}/debug"
-cli="$bin/boxcraft-cli"
+cli="$bin/cubeo-cli"
 step() { printf '\n==> %s\n' "$*"; }
 
-cargo build --locked -p boxcraft-cli -p boxcraft-server
+cargo build --locked -p cubeo-cli -p cubeo-server
 
 step 'Verify independent provider sessions and managed guest lifetime'
 if [[ -n "${GITHUB_ACTIONS:-}" && -c /dev/kvm ]]; then
@@ -26,13 +26,13 @@ if [[ -n "${GITHUB_ACTIONS:-}" && -c /dev/kvm ]]; then
   stat -c 'KVM device: %A %U:%G' /dev/kvm
   # Run as the unprivileged job user with its runner-only KVM group.
   sudo usermod -aG kvm "$(id -un)"
-  sg kvm -c "python3 scripts/smoke-provider.py '$cli' '$bin/boxcraft-server' --skip-no-kvm"
+  sg kvm -c "python3 scripts/smoke-provider.py '$cli' '$bin/cubeo-server' --skip-no-kvm"
   step 'Verify authenticated HTTP remote console grants, deduplicated frames and guest input'
-  sg kvm -c "python3 scripts/smoke-remote-console.py '$cli' '$bin/boxcraft-server' --skip-no-kvm"
+  sg kvm -c "python3 scripts/smoke-remote-console.py '$cli' '$bin/cubeo-server' --skip-no-kvm"
 else
-  python3 scripts/smoke-provider.py "$cli" "$bin/boxcraft-server" --skip-no-kvm
+  python3 scripts/smoke-provider.py "$cli" "$bin/cubeo-server" --skip-no-kvm
   step 'Verify authenticated HTTP remote console grants, deduplicated frames and guest input'
-  python3 scripts/smoke-remote-console.py "$cli" "$bin/boxcraft-server" --skip-no-kvm
+  python3 scripts/smoke-remote-console.py "$cli" "$bin/cubeo-server" --skip-no-kvm
 fi
 step 'Send real requests to the local REST API and drive a guest with it'
 if [[ -n "${GITHUB_ACTIONS:-}" && -c /dev/kvm ]]; then

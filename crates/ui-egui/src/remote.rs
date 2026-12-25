@@ -352,7 +352,7 @@ impl Page {
 /// The CLI command that repeats the connection and prints what SSH and the remote shell reported.
 fn diagnostics_command(alias: &str) -> Option<String> {
     let destination: Destination = alias.trim().parse().ok()?;
-    Some(format!("boxcraft-cli remote {} --diagnostics host", destination.as_str()))
+    Some(format!("cubeo-cli remote {} --diagnostics host", destination.as_str()))
 }
 
 fn node_control_label(control: RemoteControl) -> &'static str {

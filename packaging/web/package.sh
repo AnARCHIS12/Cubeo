@@ -5,7 +5,7 @@
 #
 # Needs: trunk (cargo install trunk --locked) and the wasm32-unknown-unknown target.
 # The zip holds a self-contained static site in boxcraft-web-<version>/ that works from any URL
-# path, inside an <iframe>, or served directly by `boxcraft-server web --static-dir`.
+# path, inside an <iframe>, or served directly by `cubeo-server web --static-dir`.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"

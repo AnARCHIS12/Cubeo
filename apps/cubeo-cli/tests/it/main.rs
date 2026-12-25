@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 
 /// The CLI with no preferences file: what a new machine gets must not depend on the developer's own.
 fn boxcraft() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_boxcraft-cli"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cubeo-cli"));
     command.env("BOXCRAFT_CONFIG_DIR", "");
     command
 }
@@ -185,7 +185,7 @@ fn mcp_cli_grants_and_single_machine_inventory_are_enforced_over_stdio() {
             json!({"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}),
             json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
             json!({"jsonrpc":"2.0","method":"tools/list","id":2}),
-            json!({"jsonrpc":"2.0","method":"resources/read","params":{"uri":"boxcraft://machines"},"id":3}),
+            json!({"jsonrpc":"2.0","method":"resources/read","params":{"uri":"cubeo://machines"},"id":3}),
             json!({"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_machine","arguments":{"id":other}},"id":4}),
         ] {
             writeln!(input, "{message}").unwrap();
@@ -199,7 +199,7 @@ fn mcp_cli_grants_and_single_machine_inventory_are_enforced_over_stdio() {
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
         assert_eq!(replies.len(), 4);
-        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "boxcraft");
+        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "cubeo");
         let tools = replies[1]["result"]["tools"]
             .as_array()
             .unwrap()
@@ -312,7 +312,7 @@ fn a_closed_output_pipe_ends_the_cli_without_a_panic_or_message() {
         // The reader is gone before the CLI starts, so its first write to stdout fails.
         let (reader, writer) = std::io::pipe().unwrap();
         drop(reader);
-        let result = Command::new(env!("CARGO_BIN_EXE_boxcraft-cli"))
+        let result = Command::new(env!("CARGO_BIN_EXE_cubeo-cli"))
             .arg("--library")
             .arg(dir.path().join("lab.json"))
             .args(command)
@@ -332,7 +332,7 @@ fn disk_engine_is_refused_by_name_where_it_cannot_run_the_machine() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("lab.json");
     let cli = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_boxcraft-cli")).arg("--library").arg(&path).args(args).output().unwrap()
+        Command::new(env!("CARGO_BIN_EXE_cubeo-cli")).arg("--library").arg(&path).args(args).output().unwrap()
     };
     let create = |name: &str, architecture: &str| {
         // A small disk, so a runner short of space still makes the one asked for by name.

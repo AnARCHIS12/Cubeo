@@ -15,10 +15,9 @@ mod schema;
 #[cfg(test)]
 mod tests;
 
-const INVENTORY: &str = "boxcraft://machines";
-const CATALOG: &str = "boxcraft://installers";
-const INFO: Info =
-    Info { name: "boxcraft", title: "Cubeo", version: boxcraft_engine::BUILD_VERSION, max_line: 64 * 1024 };
+const INVENTORY: &str = "cubeo://machines";
+const CATALOG: &str = "cubeo://installers";
+const INFO: Info = Info { name: "cubeo", title: "Cubeo", version: boxcraft_engine::BUILD_VERSION, max_line: 64 * 1024 };
 
 enum Output {
     Json(Value),
@@ -35,7 +34,7 @@ struct LibraryTools {
     /// The only host folders a tool argument may name a file in.
     roots: Roots,
     downloads: download::Downloads,
-    /// Live guests are children of this process and end with it, as they end with `boxcraft-cli live`.
+    /// Live guests are children of this process and end with it, as they end with `cubeo-cli live`.
     lives: RefCell<Vec<(MachineId, LiveSession)>>,
 }
 
@@ -746,7 +745,7 @@ impl LibraryTools {
     }
 }
 
-/// Guided setup through the engine's [`Manager::guided_install`], as `boxcraft-cli install` runs it. The
+/// Guided setup through the engine's [`Manager::guided_install`], as `cubeo-cli install` runs it. The
 /// password and the product key go to the engine only: no result or error repeats them.
 fn install(
     manager: &mut Manager,

@@ -91,7 +91,7 @@ fn connect_view(ui: &mut Ui, state: &mut AppState, outgoing: &mut Vec<Outgoing>)
     Text::new("Connect to a remote Cubeo server").role(TypeRole::Title).show(ui);
     ui.add_space(4.0);
     Text::new(
-        "Web browsers cannot run local hypervisors. Cubeo Web connects to a remote `boxcraft-server web` instance over authenticated HTTP(S) to inspect and control its virtual machines.",
+        "Web browsers cannot run local hypervisors. Cubeo Web connects to a remote `cubeo-server web` instance over authenticated HTTP(S) to inspect and control its virtual machines.",
     )
     .role(TypeRole::Caption)
     .show(ui);
@@ -148,7 +148,7 @@ fn connect_view(ui: &mut Ui, state: &mut AppState, outgoing: &mut Vec<Outgoing>)
     ui.add_space(6.0);
     SelectableText::new(
         "Server command",
-        "boxcraft-server web --token-file ~/.config/boxcraft-web.token --static-dir ./boxcraft-web --allow-power",
+        "cubeo-server web --token-file ~/.config/boxcraft-web.token --static-dir ./boxcraft-web --allow-power",
     )
     .mono()
     .show(ui);
@@ -362,7 +362,7 @@ fn live_console_section(
             .show(ui);
         }
     } else {
-        Text::new("Live view-only stream. Start boxcraft-server web with --allow-input to enable guest keyboard and pointer input.")
+        Text::new("Live view-only stream. Start cubeo-server web with --allow-input to enable guest keyboard and pointer input.")
             .role(TypeRole::Caption)
             .show(ui);
     }

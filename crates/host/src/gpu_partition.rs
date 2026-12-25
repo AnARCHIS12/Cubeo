@@ -159,8 +159,8 @@ pub fn report(v2: Result<&dyn Cim, String>, cimv2: Option<&dyn Cim>) -> GpuParti
 /// The guest-side steps that stay manual. BoxCraft never runs them.
 pub fn manual_steps() -> [&'static str; 4] {
     [
-        "Turn on GPU partition for the machine (Settings → Devices, or boxcraft-cli edit <id> --gpu-partition true) and start it from disk.",
-        "In the running guest, copy the host's display driver: Copy GPU driver on the machine overview, or boxcraft-cli gpu-drivers <id>. Without it the guest shows the GPU with a warning and no 3D.",
+        "Turn on GPU partition for the machine (Settings → Devices, or cubeo-cli edit <id> --gpu-partition true) and start it from disk.",
+        "In the running guest, copy the host's display driver: Copy GPU driver on the machine overview, or cubeo-cli gpu-drivers <id>. Without it the guest shows the GPU with a warning and no 3D.",
         "Restart the guest. Device Manager then lists the host's GPU under Display adapters, and dxdiag shows it on the Display tab.",
         "After a host driver update, copy the driver again: the guest needs the same files as the host.",
     ]

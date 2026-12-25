@@ -53,7 +53,7 @@ fn bounded_stdio_rejects_batches_and_recovers_to_serve_the_next_request() {
     let replies: Vec<Value> =
         std::str::from_utf8(&out).unwrap().lines().map(|line| serde_json::from_str(line).unwrap()).collect();
     assert_eq!(replies.len(), 5);
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "boxcraft");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "cubeo");
     assert!(replies[0]["result"]["capabilities"]["resources"].is_object());
     assert!(replies[1..4].iter().all(|v| v["error"]["code"] == -32600));
     assert_eq!(data(&replies[4]), json!({"machines":[]}));

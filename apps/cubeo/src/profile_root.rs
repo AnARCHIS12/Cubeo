@@ -12,7 +12,8 @@ use crate::profile::PORTABLE_MARKER;
 pub const APP_ID: &str = "boxcraft";
 
 const PROFILE_FOLDERS: &[&str] = &["library.boxcraft.json.machines", "logs"];
-const STABLE_DIR_NAMES: &[&str] = &["boxcraft", "BoxCraft", "ai.storyteller.boxcraft", "ai.storyteller.BoxCraft"];
+const STABLE_DIR_NAMES: &[&str] =
+    &["boxcraft", "BoxCraft", "ai.storyteller.boxcraft", "ai.storyteller.BoxCraft", "io.github.anarchis12.Cubeo"];
 
 /// Returns BoxCraft's [`AppProfileSpec`] populated from the current process environment.
 pub fn spec() -> AppProfileSpec {
@@ -130,9 +131,13 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        roots.extend(["/usr/bin/boxcraft", "/usr/local/bin/boxcraft", "/opt/boxcraft"].map(PathBuf::from));
+        roots.extend(
+            ["/usr/bin/cubeo", "/usr/bin/boxcraft", "/usr/local/bin/cubeo", "/usr/local/bin/boxcraft", "/opt/boxcraft"]
+                .map(PathBuf::from),
+        );
         if let Some(home) = non_empty_abs(env, "HOME") {
             roots.push(home.join(".var/app/ai.storyteller.boxcraft"));
+            roots.push(home.join(".var/app/io.github.anarchis12.Cubeo"));
         }
     }
     #[cfg(target_os = "macos")]
@@ -226,10 +231,16 @@ mod tests {
         assert_eq!(spec.display_name, "BoxCraft");
         assert_eq!(
             spec.stable_dir_names,
-            &["boxcraft", "BoxCraft", "ai.storyteller.boxcraft", "ai.storyteller.BoxCraft"]
+            &[
+                "boxcraft",
+                "BoxCraft",
+                "ai.storyteller.boxcraft",
+                "ai.storyteller.BoxCraft",
+                "io.github.anarchis12.Cubeo"
+            ]
         );
-        assert_eq!(spec.stable_package_id, "ai.storyteller.boxcraft");
-        assert_eq!(spec.nightly_package_id, "ai.storyteller.boxcraft.nightly");
+        assert_eq!(spec.stable_package_id, "io.github.anarchis12.Cubeo");
+        assert_eq!(spec.nightly_package_id, "io.github.anarchis12.Cubeo.nightly");
         assert_eq!(spec.profile_root_env, None);
         assert_eq!(spec.forbidden_env_vars, &["BOXCRAFT_CONFIG_DIR"]);
         assert_eq!(spec.portable_markers, &["portable.txt", "portable"]);
@@ -250,8 +261,8 @@ mod tests {
         let spec = spec_with_env(&|key| env.get(key).cloned());
         #[cfg(all(unix, not(target_os = "macos")))]
         {
-            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from("/usr/bin/boxcraft")));
-            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from("/usr/local/bin/boxcraft")));
+            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from("/usr/bin/cubeo")));
+            assert!(spec.extra_forbidden_roots.contains(&PathBuf::from("/usr/local/bin/cubeo")));
             assert!(spec.extra_forbidden_roots.contains(&PathBuf::from("/opt/boxcraft")));
             assert!(spec.extra_forbidden_roots.contains(&home.join(".var/app/ai.storyteller.boxcraft")));
         }

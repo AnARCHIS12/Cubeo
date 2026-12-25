@@ -43,7 +43,7 @@ pub(super) enum Request {
         /// The engine of the disk this start creates first, for a machine that has none.
         engine: boxcraft_engine::EngineChoice,
     },
-    /// Start from disk as `boxcraft-cli start` does. The guest runs with no console in this window.
+    /// Start from disk as `cubeo-cli start` does. The guest runs with no console in this window.
     StartBackground {
         devices: Passthrough,
     },
@@ -283,7 +283,7 @@ fn run(
         }
         Request::InstallWindows { iso, account, answers } => {
             // A machine whose network adapter Windows has no driver for gets the VirtIO driver disc by
-            // itself, as `boxcraft-cli install` does: made from the drivers this package carries, or
+            // itself, as `cubeo-cli install` does: made from the drivers this package carries, or
             // downloaded once into the Media folder. The review page said which before Install was pressed.
             let drivers = if manager.windows_wants_drivers(id) {
                 let mut last = String::new();

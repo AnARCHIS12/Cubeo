@@ -249,10 +249,11 @@ const CATEGORY_LIST_WIDTH: f32 = 148.;
 
 /// Ends the line about a setting this computer does not read.
 /// What a Hyper-V disk does with the saved TPM and Secure Boot.
-const HYPERV_SECURITY: &str = "On this computer a Hyper-V disk on a UEFI machine starts with the saved TPM and Secure Boot. Enforcing uses Microsoft's Windows template for a Windows guest and the Microsoft UEFI Certificate Authority template for others, and Supported, not enforcing is refused. The TPM is new at every start, so turn off BitLocker device encryption in the guest or keep its recovery key. Disk encryption is offered for QEMU disk guests on Linux x86-64. The Configuration page and boxcraft-cli edit can change these settings.";
+const HYPERV_SECURITY: &str = "On this computer a Hyper-V disk on a UEFI machine starts with the saved TPM and Secure Boot. Enforcing uses Microsoft's Windows template for a Windows guest and the Microsoft UEFI Certificate Authority template for others, and Supported, not enforcing is refused. The TPM is new at every start, so turn off BitLocker device encryption in the guest or keep its recovery key. Disk encryption is offered for QEMU disk guests on Linux x86-64. The Configuration page and cubeo-cli edit can change these settings.";
 /// Said at the top of Settings while the machine's guest runs.
 const RUNNING: &str = "This machine is running. Group, notes, favorite and the starting and closing choices can be changed now. The rest shows what is saved: power off the machine first to change it.";
-const ELSEWHERE: &str = "This computer keeps what is saved and does not use it. The Configuration page and boxcraft-cli edit can change it.";
+const ELSEWHERE: &str =
+    "This computer keeps what is saved and does not use it. The Configuration page and cubeo-cli edit can change it.";
 
 pub struct Editor {
     pub id: Option<MachineId>,
@@ -1134,7 +1135,7 @@ impl Editor {
                     choices(ui, "Serial port", &mut self.serial, Serial::ALL, Serial::label);
                     caption(
                         ui,
-                        "Off by default. Log file keeps what the guest writes to its first serial port in the VM's folder, up to 2 MiB, shown from the troubleshooting log page. Socket gives one program at a time a private Unix socket in the VM's folder, such as the console's serial terminal or boxcraft-cli serial-send; boxcraft-cli serial-socket prints its path for others. It keeps the same log of what the guest writes. Nothing listens on the network. Serial output can contain anything the guest prints, including passwords. Applies at the next start from disk, never during guided setup.",
+                        "Off by default. Log file keeps what the guest writes to its first serial port in the VM's folder, up to 2 MiB, shown from the troubleshooting log page. Socket gives one program at a time a private Unix socket in the VM's folder, such as the console's serial terminal or cubeo-cli serial-send; cubeo-cli serial-socket prints its path for others. It keeps the same log of what the guest writes. Nothing listens on the network. Serial output can contain anything the guest prints, including passwords. Applies at the next start from disk, never during guided setup.",
                     );
                 }
             }
@@ -1268,7 +1269,7 @@ impl Editor {
                 .show(ui);
             caption(
                 ui,
-                "Off by default. When the Cubeo desktop opens, powered-off machines with this setting start from disk in the background, one after another, and the status line names them. Nothing starts before you log in or while Cubeo is closed: there is no system service. To start them without the desktop, run boxcraft-cli autostart from your own login script.",
+                "Off by default. When the Cubeo desktop opens, powered-off machines with this setting start from disk in the background, one after another, and the status line names them. Nothing starts before you log in or while Cubeo is closed: there is no system service. To start them without the desktop, run cubeo-cli autostart from your own login script.",
             );
         } else if keeps {
             caption(
@@ -1379,7 +1380,7 @@ impl Editor {
         choices(ui, "Hardware clock", &mut self.clock, Clock::ALL, Clock::label);
         caption(
             ui,
-            "What the guest's hardware clock reads at the next start from disk. UTC suits Linux guests. Windows guests expect host local time. When a paused guest is resumed, Cubeo sets its clock from this computer if the guest runs qemu-guest-agent, and says so when it does not. A host sleep is not detected: run boxcraft-cli sync-time afterwards.",
+            "What the guest's hardware clock reads at the next start from disk. UTC suits Linux guests. Windows guests expect host local time. When a paused guest is resumed, Cubeo sets its clock from this computer if the guest runs qemu-guest-agent, and says so when it does not. A host sleep is not detected: run cubeo-cli sync-time afterwards.",
         );
     }
 
@@ -1413,7 +1414,7 @@ impl Editor {
             readout(ui, "Saved monitors", if self.monitors == 2 { "2" } else { "1" });
             caption(
                 ui,
-                "The adapter and the monitors are offered here for QEMU guests on Linux x86-64. Hyper-V and Virtualization.framework guests get their own display and ignore both. For a QEMU guest on this computer, set the adapter with boxcraft-cli edit --display.",
+                "The adapter and the monitors are offered here for QEMU guests on Linux x86-64. Hyper-V and Virtualization.framework guests get their own display and ignore both. For a QEMU guest on this computer, set the adapter with cubeo-cli edit --display.",
             );
         }
         self.acceleration(ui);
@@ -1679,7 +1680,7 @@ impl Editor {
             if super::PERSISTENT_HOST {
                 "Handing a USB device or a GPU of this computer to the guest is chosen for one start at a time and is never saved: choose USB & GPU on the machine overview before starting from disk. Under each GPU it lists the host preparation for this computer, step by step, with the commands to run yourself."
             } else {
-                "Handing a USB device or a GPU of this computer to the guest is offered for QEMU disk guests on Linux x86-64. There, USB & GPU on the machine overview and boxcraft-cli gpu-readiness --steps guide the host preparation."
+                "Handing a USB device or a GPU of this computer to the guest is offered for QEMU disk guests on Linux x86-64. There, USB & GPU on the machine overview and cubeo-cli gpu-readiness --steps guide the host preparation."
             },
         );
         ui.add_space(super::gaps(ui).section);

@@ -27,7 +27,7 @@ git clone https://github.com/AnARCHIS12/Cubeo.git && cd Cubeo && cargo run --rel
 | Importi | VirtualBox, VMware, OVA kaj diskbildojn |
 | Momentfotoj | konservi kaj restarigi staton |
 | Komuna tondujo | kun gasto, kiu havas `spice-vdagent` |
-| Komandlinio | `boxcraft-cli` faras la samon sen fenestro |
+| Komandlinio | `cubeo-cli` faras la samon sen fenestro |
 
 ## Stato
 

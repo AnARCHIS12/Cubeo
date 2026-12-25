@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # Repackage a BoxCraft Linux tarball as a single-file Flatpak bundle:
 #
-#   $DIST/boxcraft-<version>-linux-<arch>.flatpak
+#   $DIST/cubeo-<version>-linux-<arch>.flatpak
 #
 # Usage: packaging/linux/flatpak-bundle.sh [--no-test] [TARBALL]
 #
-# TARBALL defaults to $DIST/boxcraft-<version>-linux-<arch>.tar.gz from package.sh. The bundle
+# TARBALL defaults to $DIST/cubeo-<version>-linux-<arch>.tar.gz from package.sh. The bundle
 # is built for the host architecture (x86_64 or aarch64), which must match the tarball's.
 # Needs flatpak, flatpak-builder and the SVG pixbuf loader (librsvg2-common) for the host's
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
-# `boxcraft --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.boxcraft.bundle.yml.
+# `cubeo --version` is run inside the sandbox as a smoke test.
+# Manifest: packaging/linux/flatpak/io.github.anarchis12.Cubeo.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.boxcraft
+APP_ID=io.github.anarchis12.Cubeo
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
@@ -48,7 +48,7 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-BASENAME="boxcraft-$VERSION-linux-$ARCH"
+BASENAME="cubeo-$VERSION-linux-$ARCH"
 TARBALL="${TARBALL:-$DIST/$BASENAME.tar.gz}"
 [[ -f "$TARBALL" ]] || { echo "error: $TARBALL not found (run packaging/linux/package.sh --formats tar first)" >&2; exit 1; }
 for tool in flatpak flatpak-builder; do
@@ -61,16 +61,16 @@ WORK="$CARGO_TARGET_DIR/flatpak-bundle"
 rm -rf "$WORK"
 mkdir -p "$WORK/stage"
 tar -xzf "$TARBALL" -C "$WORK/stage" --strip-components=1
-[[ -x "$WORK/stage/bin/boxcraft" ]] || { echo "error: $TARBALL has no bin/boxcraft" >&2; exit 1; }
+[[ -x "$WORK/stage/bin/cubeo" ]] || { echo "error: $TARBALL has no bin/cubeo" >&2; exit 1; }
 if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
-  rm -f "$WORK/stage/bin/boxcraft"
-  cat >"$WORK/stage/bin/boxcraft" <<'WRAPPER'
+  rm -f "$WORK/stage/bin/cubeo"
+  cat >"$WORK/stage/bin/cubeo" <<'WRAPPER'
 #!/bin/sh
 # Start the compiled nightly-v1 flavor inside the sandbox. The profile is the Launcher's protocol
-# and stays in this bundle's own per-app home (ai.storyteller.boxcraft.nightly), never the
+# and stays in this bundle's own per-app home (io.github.anarchis12.Cubeo.nightly), never the
 # stable bundle's folder; the app refuses a BOXCRAFT_CONFIG_DIR override.
 set -eu
-real_bin=/app/lib/boxcraft/boxcraft
+real_bin=/app/lib/cubeo/cubeo
 if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ]; then
   # The Launcher already supplied the protocol: pass its command line through untouched.
   exec "$real_bin" "$@"
@@ -85,10 +85,10 @@ if [ "${1:-}" = "--" ]; then
 fi
 exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_root" -- "$@"
 WRAPPER
-  chmod 755 "$WORK/stage/bin/boxcraft"
+  chmod 755 "$WORK/stage/bin/cubeo"
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
     -e "s|^Name=BoxCraft$|Name=BoxCraft Nightly|" \
-    -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.boxcraft.nightly-v1|' \
+    -e 's|^StartupWMClass=.*|StartupWMClass=io.github.anarchis12.Cubeo.nightly-v1|' \
     -e '/^MimeType=/d' \
     "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
@@ -139,9 +139,9 @@ fi
 if [[ "$TEST" = 1 ]]; then
   flatpak install --user -y --noninteractive --reinstall "$OUT"
   flatpak info --user "$FLATPAK_ID"
-  flatpak run --command=boxcraft "$FLATPAK_ID" --version
-  flatpak run --command=boxcraft-cli "$FLATPAK_ID" --version
-  flatpak run --command=sh "$FLATPAK_ID" -c 'ls /app/lib/boxcraft/osinfo-db /app/share/applications /app/share/metainfo /app/share/icons/hicolor/256x256/apps'
+  flatpak run --command=cubeo "$FLATPAK_ID" --version
+  flatpak run --command=cubeo-cli "$FLATPAK_ID" --version
+  flatpak run --command=sh "$FLATPAK_ID" -c 'ls /app/lib/cubeo/osinfo-db /app/share/applications /app/share/metainfo /app/share/icons/hicolor/256x256/apps'
 fi
 echo "==> done"
 ls -lh "$OUT"

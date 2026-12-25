@@ -132,7 +132,7 @@ pub(crate) fn new_disk(cfg: &super::Definition, choice: EngineChoice) -> Result<
 static HYPERV_DESKTOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 #[cfg(qemu_host)]
 const HYPERV_DESKTOP_REASON: &str =
-    "The desktop does not manage QEMU disks on this host yet. Use boxcraft-cli for a QEMU disk or an import.";
+    "The desktop does not manage QEMU disks on this host yet. Use cubeo-cli for a QEMU disk or an import.";
 
 /// Keep this process creating Hyper-V disks on Windows, where it otherwise would create QEMU's.
 /// Every other host ignores it: there the desktop manages QEMU disks.
@@ -489,7 +489,7 @@ impl Manager {
     }
 
     /// Copy the host's GPU driver files into this machine's running Hyper-V guest, which has a GPU partition.
-    /// Only an explicit request does this: Copy GPU driver in the desktop or `boxcraft-cli gpu-drivers`.
+    /// Only an explicit request does this: Copy GPU driver in the desktop or `cubeo-cli gpu-drivers`.
     pub fn copy_gpu_drivers(&self, id: MachineId) -> Result<boxcraft_host::gpu_partition::Copied, String> {
         let machine = self.get(id).map_err(|e| e.to_string())?;
         #[cfg(target_os = "windows")]
@@ -1408,7 +1408,7 @@ mod tests {
         let id = manager.create(config).unwrap();
         manager.allocate_disk_on(id, EngineChoice::Native).unwrap();
         let folder = manager.disk_dir(id).unwrap();
-        for (name, bytes) in [("apple-efi", &[1; 4096][..]), ("boxcraft.log", b"started")] {
+        for (name, bytes) in [("apple-efi", &[1; 4096][..]), ("cubeo.log", b"started")] {
             std::fs::write(folder.join(name), bytes).unwrap();
             std::fs::set_permissions(folder.join(name), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
         }

@@ -223,7 +223,7 @@ impl Review {
             recipe,
             windows,
             mode: Mode::Manual,
-            account: Account { host: "boxcraft".into(), ..Default::default() },
+            account: Account { host: "cubeo".into(), ..Default::default() },
             repeat: Default::default(),
             online: false,
             error: String::new(),
@@ -325,7 +325,7 @@ impl Review {
         // Apple's framework has no TPM, and its start refuses a machine that asks for one.
         if self.engine == Some(DiskEngine::Apple) && config.tpm {
             Text::new(
-                "This machine has a TPM, which Apple Virtualization does not provide. With this disk it will not start until the TPM is turned off (boxcraft-cli edit --tpm false).",
+                "This machine has a TPM, which Apple Virtualization does not provide. With this disk it will not start until the TPM is turned off (cubeo-cli edit --tpm false).",
             )
             .show(ui);
         }

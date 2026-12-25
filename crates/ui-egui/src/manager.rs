@@ -25,7 +25,7 @@ enum Command {
     Updates,
     Start,
     StartDisk,
-    /// Start from disk as `boxcraft-cli start` does: the guest runs without a console in this window.
+    /// Start from disk as `cubeo-cli start` does: the guest runs without a console in this window.
     StartBackground,
     Install,
     Snapshots,
@@ -397,7 +397,7 @@ impl ToolbarState {
             ("boxcraft.encryption", "Disk encryption…", Encryption, manage && PERSISTENT_HOST),
             ("boxcraft.reveal", "Show disk folder", Reveal, available && disk),
             ("boxcraft.captures", "Traffic captures…", Captures, available && disk && PERSISTENT_HOST),
-            ("boxcraft.log", "Troubleshooting log…", Log, available && disk && PERSISTENT_HOST),
+            ("cubeo.log", "Troubleshooting log…", Log, available && disk && PERSISTENT_HOST),
             // In every state. A running guest is powered off first, after its own question.
             ("boxcraft.remove", "Remove…", Remove, idle || running || (available && background)),
         ]
@@ -2136,7 +2136,7 @@ pub(super) fn removed_note(outcome: boxcraft_engine::DiskRemoval) -> String {
 pub(super) fn kept_note(kept: Option<boxcraft_engine::KeptDisk>) -> String {
     match kept {
         Some(kept) => format!(
-            "Its files were kept at {} ({} on this computer). File → Disks and media lists kept disks, restores one as a machine or deletes it, as `boxcraft-cli kept-disks` does.",
+            "Its files were kept at {} ({} on this computer). File → Disks and media lists kept disks, restores one as a machine or deletes it, as `cubeo-cli kept-disks` does.",
             kept.path.display(),
             activity::bytes(kept.bytes_on_host)
         ),
@@ -2437,7 +2437,7 @@ fn native_menu_keeps_system_items_and_disables_unavailable_actions() {
         ("boxcraft.pause", Command::Pause),
         ("boxcraft.reset", Command::Reset),
         ("boxcraft.clone", Command::Clone),
-        ("boxcraft.log", Command::Log),
+        ("cubeo.log", Command::Log),
         ("boxcraft.remove", Command::Remove),
     ] {
         let item = items.iter().find(|item| item.command.id == id).expect(id);

@@ -1,5 +1,5 @@
 //! The BoxCraft preferences page: what holds for every machine and library of this user. The values,
-//! their limits and the file belong to the engine, so `boxcraft-cli preferences` shows and changes the
+//! their limits and the file belong to the engine, so `cubeo-cli preferences` shows and changes the
 //! same ones. A change is saved as it is made.
 use super::{Desktop, Pick, action, caption, gaps, heading, section};
 use boxcraft_engine::{Control, Definition, Manager, Network, OnClose, PreferenceStore, Preferences};
@@ -434,7 +434,7 @@ impl Desktop {
                 });
                 caption(
                     ui,
-                    "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and boxcraft-cli uses it too unless --library names one. Nothing is moved or copied.",
+                    "The library is the file that lists your machines. Their disks are kept in the folder beside it. Another library opens the next time Cubeo starts, and cubeo-cli uses it too unless --library names one. Nothing is moved or copied.",
                 );
                 ui.add_space(gaps(ui).section);
                 section(
@@ -450,7 +450,7 @@ impl Desktop {
                     Some(file) => caption(
                         ui,
                         &format!(
-                            "{}   ·   boxcraft-cli preferences prints these values, and its set and reset change them.",
+                            "{}   ·   cubeo-cli preferences prints these values, and its set and reset change them.",
                             file.display()
                         ),
                     ),

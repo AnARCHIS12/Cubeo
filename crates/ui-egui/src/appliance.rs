@@ -140,7 +140,7 @@ impl Preview {
         } else if !imports {
             caption(
                 ui,
-                "You can inspect this appliance here. The desktop imports appliances on Linux x86-64 and on Apple silicon Macs. Where QEMU runs disks, boxcraft-cli import-appliance imports it on this computer.",
+                "You can inspect this appliance here. The desktop imports appliances on Linux x86-64 and on Apple silicon Macs. Where QEMU runs disks, cubeo-cli import-appliance imports it on this computer.",
             );
         } else {
             caption(ui, "Import requires one virtual machine and one disk.");

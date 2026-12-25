@@ -39,8 +39,8 @@ final class Console: NSObject, NSApplicationDelegate, NSWindowDelegate, VZVirtua
     init(_ vm: VZVirtualMachine, title: String, persistent: Bool, hasISO: Bool, hasNetwork: Bool) {
         machine = vm
         let parent = NSRunningApplication(processIdentifier: getppid())
-        manager = parent?.bundleIdentifier == "ai.storyteller.boxcraft"
-            || parent?.executableURL?.lastPathComponent == "boxcraft" ? parent : nil
+        manager = parent?.bundleIdentifier == "io.github.anarchis12.Cubeo"
+            || parent?.executableURL?.lastPathComponent == "cubeo" ? parent : nil
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1024, height: 768),
                           styleMask: [.titled, .closable, .resizable, .miniaturizable],
                           backing: .buffered, defer: false)

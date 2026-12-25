@@ -9,7 +9,7 @@ use egui::Ui;
 /// Cubeo as its releases and installers know it.
 pub const UPDATE_APP: craft_update::App = craft_update::App {
     developer: "AnARCHIS12",
-    bundle_id_override: Some("ai.storyteller.boxcraft"),
+    bundle_id_override: Some("io.github.anarchis12.Cubeo"),
     ..craft_update::App::new("cubeo", "Cubeo", "Virtual machines on your own hypervisor", "AnARCHIS12/Cubeo")
 };
 

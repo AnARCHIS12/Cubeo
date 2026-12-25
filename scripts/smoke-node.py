@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive `boxcraft-cli remote` against a fake pvesh node. No real node, SSH server or network is used.
+"""Drive `cubeo-cli remote` against a fake pvesh node. No real node, SSH server or network is used.
 
 A stand-in named `ssh` is put first on PATH. It refuses the BoxCraft provider subsystem, as a
 host without BoxCraft does, and answers the few `pvesh` requests BoxCraft sends with JSON written

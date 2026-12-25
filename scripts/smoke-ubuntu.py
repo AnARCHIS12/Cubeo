@@ -223,8 +223,8 @@ def main():
     parser.add_argument("iso", type=Path, help="Ubuntu Server amd64 installer that has a guided recipe")
     iso = parser.parse_args().iso.resolve(strict=True)
     os.chdir(REPO)
-    subprocess.run(["cargo", "build", "--locked", "-j4", "-p", "boxcraft-cli"], check=True)
-    binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "debug/boxcraft-cli"
+    subprocess.run(["cargo", "build", "--locked", "-j4", "-p", "cubeo-cli"], check=True)
+    binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "debug/cubeo-cli"
     subprocess.run([binary, "check"], check=True)
     guest = Guest(binary)
     try:

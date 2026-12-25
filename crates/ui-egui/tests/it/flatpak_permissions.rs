@@ -14,8 +14,8 @@ fn finish_args(manifest: &str) -> Vec<&str> {
 #[test]
 fn flatpak_permissions_agree_and_stay_in_the_sandbox() {
     let manifests = [
-        include_str!("../../../../packaging/linux/flatpak/ai.storyteller.boxcraft.bundle.yml"),
-        include_str!("../../../../packaging/linux/flatpak/ai.storyteller.boxcraft.yml"),
+        include_str!("../../../../packaging/linux/flatpak/io.github.anarchis12.Cubeo.bundle.yml"),
+        include_str!("../../../../packaging/linux/flatpak/io.github.anarchis12.Cubeo.yml"),
     ];
     let args = manifests.map(finish_args);
     assert_eq!(args[0], args[1], "source and release permissions must agree");

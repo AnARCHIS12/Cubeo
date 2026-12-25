@@ -7,8 +7,8 @@ cd "$(dirname "$0")/.."
 for program in as ld xorriso timeout qemu-system-x86_64; do
     command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
 done
-cargo build --locked -p boxcraft-cli
-cli="${CARGO_TARGET_DIR:-target}/debug/boxcraft-cli"
+cargo build --locked -p cubeo-cli
+cli="${CARGO_TARGET_DIR:-target}/debug/cubeo-cli"
 "$cli" check
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT

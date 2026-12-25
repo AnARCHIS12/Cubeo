@@ -117,8 +117,8 @@ def main():
     if not __debug__:
         raise RuntimeError("Run without -O so all checks execute")
     os.chdir(REPO)
-    subprocess.run(["cargo", "build", "--locked", "-p", "boxcraft-cli", "-j4"], check=True)
-    binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "debug/boxcraft-cli"
+    subprocess.run(["cargo", "build", "--locked", "-p", "cubeo-cli", "-j4"], check=True)
+    binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "debug/cubeo-cli"
     subprocess.run([binary, "check"], check=True)
     work = Path(tempfile.mkdtemp(prefix="mcp-", dir="/tmp")).resolve()
     cli = [binary, "--library", work / "library.json"]

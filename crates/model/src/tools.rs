@@ -91,7 +91,7 @@ fn only_document_portal_paths_are_recognised() {
 
 /// Where a package keeps its own copy, for BoxCraft running from `exe`: `bin/` and `share/qemu/`
 /// under `Contents/Resources/qemu` on macOS, and under a `qemu` folder beside the executable
-/// otherwise: the Windows install folder, or the private `lib/boxcraft` folder of a tarball,
+/// otherwise: the Windows install folder, or the private `lib/cubeo` folder of a tarball,
 /// AppImage, Linux package or Flatpak.
 pub fn bundle_dir_for(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?;
@@ -282,12 +282,12 @@ mod tests {
 
     #[test]
     fn the_bundle_folder_is_fixed_relative_to_the_executable() {
-        let exe = Path::new("/opt/Cubeo/lib/boxcraft/boxcraft");
+        let exe = Path::new("/opt/Cubeo/lib/cubeo/cubeo");
         let expected =
-            if cfg!(target_os = "macos") { "/opt/Cubeo/lib/Resources/qemu" } else { "/opt/Cubeo/lib/boxcraft/qemu" };
+            if cfg!(target_os = "macos") { "/opt/Cubeo/lib/Resources/qemu" } else { "/opt/Cubeo/lib/cubeo/qemu" };
         assert_eq!(bundle_dir_for(exe).unwrap(), Path::new(expected));
         if cfg!(target_os = "macos") {
-            let app = Path::new("/Applications/Cubeo.app/Contents/MacOS/boxcraft");
+            let app = Path::new("/Applications/Cubeo.app/Contents/MacOS/cubeo");
             assert_eq!(bundle_dir_for(app).unwrap(), Path::new("/Applications/Cubeo.app/Contents/Resources/qemu"));
         }
     }
@@ -295,9 +295,9 @@ mod tests {
     #[test]
     fn the_drivers_sit_beside_the_qemu_bundle_folder() {
         let exe = if cfg!(target_os = "macos") {
-            PathBuf::from("/Applications/Cubeo.app/Contents/MacOS/boxcraft")
+            PathBuf::from("/Applications/Cubeo.app/Contents/MacOS/cubeo")
         } else {
-            PathBuf::from("/usr/lib/boxcraft/boxcraft")
+            PathBuf::from("/usr/lib/cubeo/cubeo")
         };
         let qemu = bundle_dir_for(&exe).unwrap();
         let drivers = drivers_dir_for(&exe).unwrap();

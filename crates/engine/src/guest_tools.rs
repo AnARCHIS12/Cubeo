@@ -104,7 +104,7 @@ const FAMILIES: &[(&[&str], GuestTools)] = &[
         GuestTools {
             family: "Windows",
             commands: "Invoke-WebRequest https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/latest-virtio/virtio-win-guest-tools.exe -OutFile virtio-win-guest-tools.exe\n.\\virtio-win-guest-tools.exe",
-            note: "Run in PowerShell inside the guest. The virtio-win guest tools installer adds the QEMU guest agent, the SPICE agent and virtio drivers. It is for x64 Windows: on Windows on Arm the QEMU guest agent it carries failed to install (0.1.302, 2026-12-22), and the disc has no Arm64 guest agent. A guest with no network yet takes its drivers from the same project's driver disc instead: `boxcraft-cli download virtio-win DIRECTORY` fetches it and checks its SHA-256.",
+            note: "Run in PowerShell inside the guest. The virtio-win guest tools installer adds the QEMU guest agent, the SPICE agent and virtio drivers. It is for x64 Windows: on Windows on Arm the QEMU guest agent it carries failed to install (0.1.302, 2026-12-22), and the disc has no Arm64 guest agent. A guest with no network yet takes its drivers from the same project's driver disc instead: `cubeo-cli download virtio-win DIRECTORY` fetches it and checks its SHA-256.",
         },
     ),
 ];
@@ -138,11 +138,11 @@ pub fn network_driver(id: boxcraft_model::MachineId, config: &boxcraft_model::De
         sha256: disc.iso_sha256,
         bytes: disc.iso_size,
         host_commands: format!(
-            "boxcraft-cli download {} DIRECTORY\nboxcraft-cli start {id} --installer DIRECTORY/{}",
+            "cubeo-cli download {} DIRECTORY\ncubeo-cli start {id} --installer DIRECTORY/{}",
             disc.id, disc.filename
         ),
         guest_command: windows::add_drivers(windows::Media::Arm64),
-        note: "Guided setup does this by itself for a new machine. For a guest installed without the disc: the disc is not bootable, so the start goes on to the disk with the disc in a USB drive. Sign in, open Command Prompt as administrator and type the guest command, which adds every driver of the disc, VirtIO graphics among them. Then `boxcraft-cli edit ID --display virtio` gives the guest screen sizes other than 800 × 600. Cubeo cannot run it for you: a guest without a network driver has no channel to this computer. The disc is the Fedora Project's and is downloaded from it, not included in Cubeo.",
+        note: "Guided setup does this by itself for a new machine. For a guest installed without the disc: the disc is not bootable, so the start goes on to the disk with the disc in a USB drive. Sign in, open Command Prompt as administrator and type the guest command, which adds every driver of the disc, VirtIO graphics among them. Then `cubeo-cli edit ID --display virtio` gives the guest screen sizes other than 800 × 600. Cubeo cannot run it for you: a guest without a network driver has no channel to this computer. The disc is the Fedora Project's and is downloaded from it, not included in Cubeo.",
     })
 }
 

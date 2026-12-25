@@ -856,7 +856,7 @@ struct Options {
     #[arg(long)]
     overcommit: Option<bool>,
     /// true or false. Start this Linux disk guest in the background when the BoxCraft desktop opens or
-    /// `boxcraft-cli autostart` runs. Nothing starts before login.
+    /// `cubeo-cli autostart` runs. Nothing starts before login.
     #[arg(long)]
     autostart: Option<bool>,
     /// Hardware clock of a QEMU disk guest on Linux: utc (the default) or local (host local time, which Windows expects).
@@ -935,7 +935,7 @@ fn preferences(
     store.replace(next)?;
     // As at create: a size is saved, and a disk the library's volume cannot hold is a warning, not a refusal.
     if grew && let Some(reason) = open().ok().and_then(|manager| manager.disk_space_shortfall(disk)) {
-        eprintln!("boxcraft-cli: warning: {reason} The preference was saved.");
+        eprintln!("cubeo-cli: warning: {reason} The preference was saved.");
     }
     Ok(json!({"file": store.file(), "preferences": store.get(), "notes": store.notes()}))
 }
@@ -1081,7 +1081,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
     // Read only: nothing is created. What is wrong with the file goes to stderr, as every diagnostic does.
     let (preferred, notes, _) = boxcraft_engine::PreferenceStore::read();
     if !matches!(cli.command, Command::Preferences { .. }) {
-        notes.iter().for_each(|note| eprintln!("boxcraft-cli: {note}"));
+        notes.iter().for_each(|note| eprintln!("cubeo-cli: {note}"));
     }
     // --library wins over the library chosen in the preferences, which wins over the per-user default.
     let library = cli.library.clone().or_else(|| preferred.library());
@@ -1391,7 +1391,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
             if cfg!(target_os = "windows") {
                 if manager.disk_engine(id) == Some(boxcraft_engine::DiskEngine::Qemu) {
                     eprintln!(
-                        "Guest running with no window of its own, for as long as this command runs. From another                          terminal, run `boxcraft-cli capture {id} FILE.png` and `boxcraft-cli send-key {id} KEY`,                          and stop it with `boxcraft-cli power {id} shutdown` or `boxcraft-cli power {id} off --confirm`.                          Ctrl+C here cuts its power."
+                        "Guest running with no window of its own, for as long as this command runs. From another                          terminal, run `cubeo-cli capture {id} FILE.png` and `cubeo-cli send-key {id} KEY`,                          and stop it with `cubeo-cli power {id} shutdown` or `cubeo-cli power {id} off --confirm`.                          Ctrl+C here cuts its power."
                     );
                 }
                 session.wait()?;
@@ -1399,8 +1399,8 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
             if cfg!(target_os = "macos") {
                 eprintln!(
                     "Guest running in the background with no window of its own. To see and use it, run \
-                     `boxcraft-cli capture {id} FILE.png` and `boxcraft-cli send-key {id} KEY`. Stop it with \
-                     `boxcraft-cli power {id} shutdown` or `boxcraft-cli power {id} off --confirm`."
+                     `cubeo-cli capture {id} FILE.png` and `cubeo-cli send-key {id} KEY`. Stop it with \
+                     `cubeo-cli power {id} shutdown` or `cubeo-cli power {id} off --confirm`."
                 );
             }
             let boot = match (resumed, &installer) {
@@ -1462,7 +1462,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
                     match report {
                         Report::Notice(notice) => eprintln!("{notice}"),
                         Report::DriversLeftOut => eprintln!(
-                            "The VirtIO driver disc is left out, as asked. Windows will have no network until its VirtIO network driver is added: see `boxcraft-cli guest-tools {id}`."
+                            "The VirtIO driver disc is left out, as asked. Windows will have no network until its VirtIO network driver is added: see `cubeo-cli guest-tools {id}`."
                         ),
                         Report::PreparingDrivers => eprintln!("Pass --no-virtio-drivers to install without the disc."),
                         Report::DriverPhase(phase) => eprintln!("VirtIO driver disc: {phase}"),
@@ -1772,14 +1772,14 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
                 let how = if session.emulated() { "under software emulation" } else { "in QEMU on Apple's hypervisor" };
                 eprintln!(
                     "Live guest running {how} with no window of its own. To see and use it, run \
-                     `boxcraft-cli capture {id} FILE.png` and `boxcraft-cli send-key {id} KEY`. Stop it with \
-                     `boxcraft-cli power {id} off --confirm` or Ctrl+C."
+                     `cubeo-cli capture {id} FILE.png` and `cubeo-cli send-key {id} KEY`. Stop it with \
+                     `cubeo-cli power {id} off --confirm` or Ctrl+C."
                 );
             } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
                 eprintln!(
                     "Live guest running with no window of its own. To see and use it, open BoxCraft on this library, \
-                     select the machine and choose Reconnect, or run `boxcraft-cli capture {id} FILE.png` and \
-                     `boxcraft-cli send-key {id} KEY`. Stop it with `boxcraft-cli power {id} off --confirm` or Ctrl+C."
+                     select the machine and choose Reconnect, or run `cubeo-cli capture {id} FILE.png` and \
+                     `cubeo-cli send-key {id} KEY`. Stop it with `cubeo-cli power {id} off --confirm` or Ctrl+C."
                 );
             }
             let status = session.wait();
@@ -1823,7 +1823,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
             let machine = manager.get(id)?;
             // A definition allocates nothing, so it is saved. `disk` refuses until the capacity fits.
             if let Some(reason) = manager.disk_space_shortfall(machine.config.disk_gib) {
-                eprintln!("boxcraft-cli: warning: {reason} The definition was saved without a disk.");
+                eprintln!("cubeo-cli: warning: {reason} The definition was saved without a disk.");
             }
             json!(machine)
         }
@@ -1980,7 +1980,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
     Ok(Some(value))
 }
 
-/// The reader of standard output went away, as in `boxcraft-cli catalog | head`. Nobody is left to
+/// The reader of standard output went away, as in `cubeo-cli catalog | head`. Nobody is left to
 /// read the rest, so the CLI stops without a message instead of panicking in `println!`.
 #[derive(Debug)]
 struct StdoutClosed;
@@ -2124,7 +2124,7 @@ fn main() -> std::process::ExitCode {
     match std::thread::Builder::new().stack_size(16 * 1024 * 1024).spawn(execute) {
         Ok(thread) => thread.join().unwrap_or(std::process::ExitCode::FAILURE),
         Err(error) => {
-            eprintln!("boxcraft-cli: {error}");
+            eprintln!("cubeo-cli: {error}");
             std::process::ExitCode::FAILURE
         }
     }
@@ -2139,7 +2139,7 @@ fn execute() -> std::process::ExitCode {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) if error.is::<StdoutClosed>() => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("boxcraft-cli: {error}");
+            eprintln!("cubeo-cli: {error}");
             std::process::ExitCode::FAILURE
         }
     }

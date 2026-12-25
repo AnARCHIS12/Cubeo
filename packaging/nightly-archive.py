@@ -32,10 +32,10 @@ APP_DOCS = {
 }
 PAYLOAD_DIRS = {"osinfo-db", "qemu", "virtio-win"}
 BANNED_NAMES = {
-    "boxcraft-cli",
-    "boxcraft-cli.exe",
-    "boxcraft-server",
-    "boxcraft-server.exe",
+    "cubeo-cli",
+    "cubeo-cli.exe",
+    "cubeo-server",
+    "cubeo-server.exe",
     "portable.txt",
     "apprun",
     "install",

@@ -8,17 +8,17 @@ On Linux, install QEMU with KVM support and `qemu-img`. UEFI guests also need a 
 
 In **New machine**, select an Arm64 UEFI installer ISO, set the disk size, then choose **Create and Install…**. Choose NAT in the machine's Network settings when the installer needs internet access. The installer opens in the embedded console and can write to the virtual disk. After it shuts down, choose **Start from disk** or clear the ISO and choose **Start VM**.
 
-**Live preview** is separate and does not attach a writable disk or network. Guided setup, snapshots, cloning and host port forwarding are not available for these Apple raw disks. [Shared folders](#share-a-host-folder-with-a-linux-guest) are. [Port forwarding](#reach-a-guest-service-over-nat) works for a [QEMU disk on a Mac](HOSTS.md#qemu-disk-machines-on-a-mac). `boxcraft-cli forward --rule` refuses to save a rule for a machine whose disk Apple's framework or Hyper-V runs, and on any host other than Linux x86-64 and Apple silicon, and on Windows `share --folder` refuses a folder, because nothing would apply them. Showing and `--clear` still work, and entries saved on Linux are kept.
+**Live preview** is separate and does not attach a writable disk or network. Guided setup, snapshots, cloning and host port forwarding are not available for these Apple raw disks. [Shared folders](#share-a-host-folder-with-a-linux-guest) are. [Port forwarding](#reach-a-guest-service-over-nat) works for a [QEMU disk on a Mac](HOSTS.md#qemu-disk-machines-on-a-mac). `cubeo-cli forward --rule` refuses to save a rule for a machine whose disk Apple's framework or Hyper-V runs, and on any host other than Linux x86-64 and Apple silicon, and on Windows `share --folder` refuses a folder, because nothing would apply them. Showing and `--clear` still work, and entries saved on Linux are kept.
 
 ## Install on Windows
 
 Hyper-V must be on and usable by your account, as for live media. In **New machine**, select an x86 installer ISO, set the disk size, then choose **Create and Install…**. BoxCraft asks Hyper-V to create `disk.vhdx` in a new folder under the library's `.machines` directory and records the machine, disk identity, firmware, architecture and capacity beside it in `hyperv-disk.json`. An existing folder is never reused or replaced. The installer runs in BoxCraft's own console with the disk attached. Shut the guest down, then choose **Start VM** to boot from the disk alone.
 
 ```powershell
-boxcraft-cli create "Alpine lab" --firmware uefi --disk-gib 8
-boxcraft-cli disk MACHINE_ID
-boxcraft-cli start MACHINE_ID --installer C:\path\to\installer.iso
-boxcraft-cli start MACHINE_ID
+cubeo-cli create "Alpine lab" --firmware uefi --disk-gib 8
+cubeo-cli disk MACHINE_ID
+cubeo-cli start MACHINE_ID --installer C:\path\to\installer.iso
+cubeo-cli start MACHINE_ID
 ```
 
 The CLI shows the guest in VMConnect and `start` waits until that window closes or the guest powers off. `disk --recover` reattaches a complete folder left by an interrupted allocation after checking its identity.
@@ -28,7 +28,7 @@ Each boot uses a temporary Hyper-V VM that attaches the disk and is removed afte
 - **The guest runs only while its console is open.** Closing the console, the desktop or VMConnect cuts power, so shut the guest down first. There is no background running or reconnect.
 - **UEFI boot entries are not kept between boots.** The firmware starts the disk through its fallback loader, `\EFI\BOOT\BOOTX64.EFI`. Windows, Ubuntu, Fedora and Alpine install that file. Debian 13.8 does too: its installer wrote `\EFI\BOOT` on this host and the installed system started from the disk. A guest that only registers its own firmware entry, as a plain `grub-install` does, has its loader under `\EFI\<name>` alone. Before a start from disk without an installer ISO, BoxCraft attaches such a disk to Windows for a moment, without a drive letter, and copies that folder's `shimx64.efi`, `grubx64.efi` or `systemd-bootx64.efi` and the files beside it to `\EFI\BOOT`. It does this only when the fallback loader is missing and exactly one folder holds a loader, and it changes nothing else on the disk. A disk with two such folders is left alone and will not start until one loader is installed to the removable media path. This was checked with an Alpine install rearranged to that layout. BIOS guests are not affected.
 - **Secure Boot is off and there is no TPM**, so Windows 11 Setup is not supported.
-- **NAT uses Hyper-V's Default Switch.** Set the machine's network to NAT, in **Settings → Network** or with `boxcraft-cli edit MACHINE_ID --network nat`, to give the next disk boot one adapter there, also while an installer ISO is attached. Disconnected, the default, gives the guest no adapter. BoxCraft changes nothing in the host's network and refuses to start if the switch is missing. See the [Windows host notes](HOSTS.md#windows-handoff-test) for the cable command and guest drivers.
+- **NAT uses Hyper-V's Default Switch.** Set the machine's network to NAT, in **Settings → Network** or with `cubeo-cli edit MACHINE_ID --network nat`, to give the next disk boot one adapter there, also while an installer ISO is attached. Disconnected, the default, gives the guest no adapter. BoxCraft changes nothing in the host's network and refuses to start if the switch is missing. See the [Windows host notes](HOSTS.md#windows-handoff-test) for the cable command and guest drivers.
 - **There is no port forwarding.** Saved rules are kept but not applied. Programs on this computer can connect to the guest's own address instead.
 - A second start is refused while the disk is in use, by BoxCraft's lock on `hyperv-disk.json` and again by Hyper-V before the VM is created. Before each boot Hyper-V must report a dynamic VHDX of the recorded capacity with no parent disk.
 - The machine folders inherit the permissions of the library's folder. Keep the library in a folder only you can use, on a local drive.
@@ -49,10 +49,10 @@ The `snapshot` and `clone` commands and the desktop's **Snapshots** and **Clone�
 
 ## Install manually and boot from disk
 
-Build the CLI with `cargo build --locked -p boxcraft-cli`. These examples use the default inventory. Use the same `--library PATH` in both the desktop and CLI if you choose another location.
+Build the CLI with `cargo build --locked -p cubeo-cli`. These examples use the default inventory. Use the same `--library PATH` in both the desktop and CLI if you choose another location.
 
 ```sh
-cli=target/debug/boxcraft-cli
+cli=target/debug/cubeo-cli
 "$cli" create "Debian lab" --iso /path/to/debian.iso --disk-gib 30 --firmware bios
 ```
 
@@ -148,7 +148,7 @@ A QCOW2 image and a folder of VHDX copies only hold a flat list, so BoxCraft kee
 - Memory and automatic are read from the image and the name, not from the record. The time comes from the record, or from the image for a snapshot without one. On a running guest such a snapshot shows no time.
 - A clone starts without snapshots and without a record. Removing a machine with its files deletes the record with them.
 
-Use `boxcraft-cli snapshot UUID describe NAME --description "Before updating drivers"` while the guest is powered off. Descriptions are optional, with one line of up to 256 characters. Pass `--description ""` to clear one. The description stays with the snapshot when renamed. It appears on the selected snapshot in the desktop and as the optional `description` field of its `tree` node in the CLI and MCP listing. It is stored in `snapshots.json`, outside the disk image. There is no screenshot preview or desktop editing in this version.
+Use `cubeo-cli snapshot UUID describe NAME --description "Before updating drivers"` while the guest is powered off. Descriptions are optional, with one line of up to 256 characters. Pass `--description ""` to clear one. The description stays with the snapshot when renamed. It appears on the selected snapshot in the desktop and as the optional `description` field of its `tree` node in the CLI and MCP listing. It is stored in `snapshots.json`, outside the disk image. There is no screenshot preview or desktop editing in this version.
 
 ### Snapshot a running guest
 
@@ -484,7 +484,7 @@ For an inventory called `lab.json`, storage lives under `lab.json.machines/<mach
 | `suspend.state`, `suspend.json` | A suspended guest's memory and devices, and the record that makes them count. Both are deleted on resume or discard |
 | `qemu.err` | On Windows, what QEMU printed in its last run. Elsewhere its startup messages go to the troubleshooting log |
 | `tpm/`, `tpm.sock` | State of the machine's [TPM](#add-a-tpm) and the socket swtpm serves it on while the guest runs |
-| `boxcraft.log`, `boxcraft.log.1` | Troubleshooting log of recent launches, at most 64 KiB each |
+| `cubeo.log`, `cubeo.log.1` | Troubleshooting log of recent launches, at most 64 KiB each |
 | `serial.log`, `serial.log.1`, `serial.fifo` | Guest serial output when the serial port is set to Log file or Socket, or for a manual installer start that [answers a Windows disc's key prompt](GUIDED-SETUP.md#windows-11-from-unverified-media), at most 1 MiB each, and the pipe QEMU writes it to |
 | `serial` | Unix socket of the guest serial port when it is set to Socket |
 | `captures/` | Traffic captures as `.pcap` files named after their UTC start time, at most 256 MiB each and 16 per machine, and a `.pcap.fifo` pipe beside the one being recorded |
@@ -507,7 +507,7 @@ Snapshot edits try a filesystem reflink first. Without reflink support, BoxCraft
 
 - **Serial output** is off until you choose **Settings → Serial port** or `"$cli" edit UUID --serial log`. It applies to the next start from disk on Linux x86-64, and on an Apple silicon Mac for a disk QEMU runs, never to guided setup. A disk run by Apple's Virtualization framework or Hyper-V has no serial port. `"$cli" serial-log UUID` prints the last 64 KiB, with the end of the previous boot first. A new start moves the current file to `serial.log.1`. With `--serial socket`, the console's [serial terminal](CONSOLE.md#connect-to-a-guest-serial-socket) and `"$cli" serial-send UUID TEXT` talk to the port, `"$cli" serial-socket UUID` prints the socket path and whether the guest is running, and a local tool such as `socat - UNIX-CONNECT:serial` run inside the machine folder talks to it too. One client is served at a time. A socket port keeps the same capped log of what the guest writes, never what a client sends, so `serial-log` reads it as well. The guest must use its first serial port itself, for example with `console=ttyS0` on a Linux kernel command line. An Arm64 guest's first serial port is `ttyAMA0`. See [security](../SECURITY.md) before sharing serial output.
 - **Traffic captures** record a running Linux disk guest's network adapter into a pcap file for Wireshark or `tcpdump -r`. `"$cli" capture-traffic UUID start` begins one in the machine folder's `captures` folder and `stop` ends it; `list` prints names, sizes and the folder, with each finished capture's frame count, first and last frame time, bytes and most common protocols or the reason it has none (`summary_unavailable`), and `delete NAME` removes a finished one. A capture also ends when the guest stops or the file reaches 256 MiB, a machine keeps at most 16, and a start needs 256 MiB plus 1 GiB free. Packet times in a capture started long after power-on run ahead by the guest's running time. A capture holds everything the guest sent and received, see [security](../SECURITY.md) before sharing one.
-- **A guest that will not start or stopped unexpectedly** leaves lines in its troubleshooting log. Read it with `"$cli" log UUID` or choose Troubleshooting log from the machine menu, where Copy log puts the text on the clipboard. Each entry has a UTC time. The log records start requests with CPU count, memory, firmware and network mode, start failures with the messages QEMU printed while starting, shutdown, reset and power-off requests, and an exit noticed at the next start or read. Host paths outside the machine folder are replaced with `<host path>`. The command line, guest screen, serial output, keystrokes and passwords are not recorded. QEMU detaches after startup, so later QEMU messages are not captured. When the file reaches 64 KiB it becomes `boxcraft.log.1` and replaces the previous one. To hand the log and a description of the host to someone else, choose **Support bundle** from the Help menu or run `"$cli" support-bundle FILE.zip`, with `--machine UUID` for one machine. Both show every entry first (`--dry-run` in the CLI) and replace your home, library and shared-folder paths and MAC addresses. See [what a bundle holds](../SECURITY.md).
+- **A guest that will not start or stopped unexpectedly** leaves lines in its troubleshooting log. Read it with `"$cli" log UUID` or choose Troubleshooting log from the machine menu, where Copy log puts the text on the clipboard. Each entry has a UTC time. The log records start requests with CPU count, memory, firmware and network mode, start failures with the messages QEMU printed while starting, shutdown, reset and power-off requests, and an exit noticed at the next start or read. Host paths outside the machine folder are replaced with `<host path>`. The command line, guest screen, serial output, keystrokes and passwords are not recorded. QEMU detaches after startup, so later QEMU messages are not captured. When the file reaches 64 KiB it becomes `cubeo.log.1` and replaces the previous one. To hand the log and a description of the host to someone else, choose **Support bundle** from the Help menu or run `"$cli" support-bundle FILE.zip`, with `--machine UUID` for one machine. Both show every entry first (`--dry-run` in the CLI) and replace your home, library and shared-folder paths and MAC addresses. See [what a bundle holds](../SECURITY.md).
 - **A suspended guest that will not resume** keeps its saved state and its disk. The message names the cause: a changed setting or disc, a changed disk file, another QEMU version or a state file QEMU cannot read. Undo the change and start again, or discard the saved state with `"$cli" suspend "$id" --discard` and start from the disk. A `suspend.state` without `suspend.json` is what an interrupted suspend or discard leaves: it is never loaded and the next suspend replaces it.
 - **Disk busy** means another operation may hold the metadata lease or QEMU may still own the image. Check the machine status and reconnect or shut down the guest. The OS releases a process’s locks on exit. Keep lock files in place.
 - **Interrupted allocation** can leave a complete disk directory next to a definition that still has no disk. Choose **File → Reload library**, select that machine and choose **Recover disk**. The equivalent CLI command is `"$cli" disk "$id" --recover`. Recovery checks the saved identity, boot settings, firmware and image before attaching it. It leaves the machine powered off.
@@ -532,7 +532,7 @@ scripts/smoke-disk.sh
 
 On Linux x86-64, shut down a VM with a BoxCraft-managed disk, then export its current disk contents. The output extension selects VDI, VHD, or VMDK:
 
-    boxcraft-cli export-disk MACHINE_ID ./machine.vdi
+    cubeo-cli export-disk MACHINE_ID ./machine.vdi
 
 Install your distribution's qemu-img package (qemu-utils on Ubuntu). The command creates a standalone [VirtualBox-compatible disk](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/storage.html) and compares it with the original. Export supports disks up to 128 GiB and conservatively checks space for the full virtual capacity plus 1 GiB. The output must be a new filename outside the managed-disk folder. BoxCraft never changes the source or replaces an existing file.
 
@@ -546,8 +546,8 @@ On Linux x86-64, BoxCraft can copy one trusted raw or standalone stream-optimize
 
 In the desktop app, choose **Inspect appliance**, open the OVF or OVA, then choose the source architecture and firmware, confirm the source, and select **Import appliance**. The page selects the architecture and firmware the appliance states. The machine is named after the appliance, or after it with a number, such as `RT 2`, when a machine already has that name. A name that is taken is said at the name field, and **Import appliance** stays off until the name is free. The disk copy runs in the background. Import never powers on the new machine. The command-line equivalent is:
 
-    boxcraft-cli inspect appliance.ova
-    boxcraft-cli import-appliance appliance.ova --architecture x86_64 --firmware bios --trust-source
+    cubeo-cli inspect appliance.ova
+    cubeo-cli import-appliance appliance.ova --architecture x86_64 --firmware bios --trust-source
 
 `--architecture` takes `x86`, `x86_64` or `aarch64` (`x86-64`, `amd64` and `arm64` work too, in any letter case), and `--firmware` `bios` or `uefi`. An Arm64 machine is UEFI only and is imported wherever QEMU can run one from a disk, which today is an Apple silicon Mac. Both flags may be left out for an appliance that states them: [one BoxCraft exported](#export-a-powered-off-appliance) states both, and another product's states UEFI when it carries VMware's `firmware` key. An appliance that says neither is refused until you choose, and a flag you give wins over the descriptor. A name a machine already has, the appliance's or one given with `--name`, is refused before anything is copied, with the clash named and a free name to pass with `--name`. `inspect` prints what the descriptor states under `machine`, the capacity it states for a single disk under `disk_bytes`, and under `not_carried` what an import of it will not bring. The processor count and memory are taken from the descriptor's virtual hardware section each on its own: one that is missing, listed twice, out of range or in an unknown unit shows as `null` and the import keeps the default of a new machine for it. What it does state goes through the same validation as a new machine's settings, and a value that fails it refuses the import with nothing registered.
 
@@ -557,7 +557,7 @@ The import takes the processor count and memory from the descriptor's hardware i
 
 BoxCraft decodes the VMDK in process with the MIT-licensed [rust-img-vmdk](https://docs.rs/crate/rust-img-vmdk/0.7.0) block-device API. The reader receives only the selected member’s byte range, has no filesystem names to follow, and checks both stored and decoded sizes before staging. QEMU receives only the private staged raw bytes.
 
-To run the synthetic, no-boot smoke on Linux with qemu-img installed, build the CLI and run `python3 scripts/smoke-appliance.py target/debug/boxcraft-cli`.
+To run the synthetic, no-boot smoke on Linux with qemu-img installed, build the CLI and run `python3 scripts/smoke-appliance.py target/debug/cubeo-cli`.
 
 ### VirtualBox migration coverage
 
@@ -575,12 +575,12 @@ To run the synthetic, no-boot smoke on Linux with qemu-img installed, build the 
 | Standalone legacy Parallels HDD | Unsupported as machine import | Needs a distinct bounded reader. |
 | Snapshots, backing files, saved memory state, encryption, raw-device mappings | Unsupported | Require separately verified chains or explicit export/flattening. Never open arbitrary paths or attach physical disks from an appliance. Saved state is not a substitute for a cold boot. |
 
-In the desktop, **File → Add existing machine or disk…** (Ctrl+Shift+A, or Shift+Command+A on a Mac; also **Add existing** on the Get started page) opens a `.vbox` or `.vmx` settings file or a standalone `.img`, `.raw`, `.vdi`, `.vhd` or `.vmdk` disk. Choosing a file only reads it: the page shows the name, firmware, processor count, memory and disk size it found and what an import does not carry over, and a file the engine refuses opens no page and gives the reason. Choose x86 bitness when the machine records an x86 platform; an Arm64 VirtualBox machine preselects its architecture. For a standalone disk choose its architecture, firmware and optionally its guest label, tick that the source is shut down and trusted, and choose **Import**. The page lists what the import will not carry over, the UEFI variables among them. The copy runs in the background with the same checks as the commands below, and the new machine is selected, powered off and disconnected from the network. `boxcraft-cli inspect FILE` prints the same reading as JSON. On an Apple silicon Mac the import runs in the desktop when QEMU can run the machine, the page names the engine, which is QEMU with an x86 guest emulated, and **Start VM** then boots it in the console. On Windows the desktop does not manage QEMU disks yet, so **Import** stays off there with that reason; use the commands below.
+In the desktop, **File → Add existing machine or disk…** (Ctrl+Shift+A, or Shift+Command+A on a Mac; also **Add existing** on the Get started page) opens a `.vbox` or `.vmx` settings file or a standalone `.img`, `.raw`, `.vdi`, `.vhd` or `.vmdk` disk. Choosing a file only reads it: the page shows the name, firmware, processor count, memory and disk size it found and what an import does not carry over, and a file the engine refuses opens no page and gives the reason. Choose x86 bitness when the machine records an x86 platform; an Arm64 VirtualBox machine preselects its architecture. For a standalone disk choose its architecture, firmware and optionally its guest label, tick that the source is shut down and trusted, and choose **Import**. The page lists what the import will not carry over, the UEFI variables among them. The copy runs in the background with the same checks as the commands below, and the new machine is selected, powered off and disconnected from the network. `cubeo-cli inspect FILE` prints the same reading as JSON. On an Apple silicon Mac the import runs in the desktop when QEMU can run the machine, the page names the engine, which is QEMU with an x86 guest emulated, and **Start VM** then boots it in the console. On Windows the desktop does not manage QEMU disks yet, so **Import** stays off there with that reason; use the commands below.
 
 To copy a standalone raw, VDI, VHD or sparse VMDK disk into a new powered-off machine, supply its source architecture and firmware:
 
 ```sh
-boxcraft-cli import-disk ./legacy.vdi --name "Old VM" --architecture x86_64 --firmware bios
+cubeo-cli import-disk ./legacy.vdi --name "Old VM" --architecture x86_64 --firmware bios
 ```
 
 `--architecture aarch64 --firmware uefi` imports an Arm64 disk where QEMU can run one, and `--guest "Windows 11"` gives the machine the guest label a disk file cannot record, which on Arm64 [chooses its disk devices](#import-a-local-appliance). For a fixed or dynamically allocated VHD, use a .vhd path in the same command. The input is opened read-only. BoxCraft rejects parent-backed and snapshot VDIs, does not read another disk through a VDI, and builds a private managed copy from decoded sectors. Raw `.img` and `.raw` files are local sector dumps, up to 128 GiB. BoxCraft uses their byte length and does not infer the guest or its firmware from the sectors. It rounds the managed capacity up to a whole GiB and leaves the source unchanged. The input VM should be shut down before import. A standalone `.vmdk` must have one embedded sparse extent; BoxCraft does not open files named inside disk descriptors.
@@ -588,7 +588,7 @@ boxcraft-cli import-disk ./legacy.vdi --name "Old VM" --architecture x86_64 --fi
 To copy a trusted cold VirtualBox machine, place its standalone disks beside its `.vbox` file and shut down the source VM. The settings must reference each disk by a local basename and an attached UUID in the machine's media registry. For multiple disks, use one storage controller with distinct numbered slots; the lowest slot is imported as the system disk. Additional disks are copied and checked before any inventory is published, up to the host profile's data disk limit. Multiple storage controllers still need separate handling. For cold single-disk VDI machines, see the snapshot import below.
 
 ```sh
-boxcraft-cli import-virtualbox ./Guest.vbox --architecture x86_64 --trust-source
+cubeo-cli import-virtualbox ./Guest.vbox --architecture x86_64 --trust-source
 ```
 
 The import preserves the name, CPU count, RAM and supported BIOS/EFI firmware. For persistent UEFI, the host needs [UEFI firmware](HOSTS.md#uefi-firmware) (the `ovmf` package on Ubuntu). Select `x86` or `x86_64` explicitly because the VirtualBox x86 platform alone does not specify the guest bitness. For an Arm64 UEFI machine use `--architecture aarch64`; the desktop preselects this when the settings record the Arm platform. The recorded guest OS type is a hint, not a detection of the installed system. An Arm64 import still requires a host capable of running that profile. This is a powered-off copy with no inherited network, MAC address, port forwards, device/controller model, boot order, EFI variables or removable media. Only files owned by the importing user are accepted, and the source is left unchanged. Test the new VM before removing its source.
@@ -624,9 +624,9 @@ recovery key. The import is refused without this additional acknowledgement.
 A change of platform or firmware between checkpoints is also refused.
 
 The synthetic branching-disk regression uses the actual CLI and QEMU tools:
-`python3 scripts/smoke-vbox-snapshots.py target/debug/boxcraft-cli`.
+`python3 scripts/smoke-vbox-snapshots.py target/debug/cubeo-cli`.
 For Arm64 firmware, run
-`python3 scripts/smoke-vbox-uefi-snapshots.py target/debug/boxcraft-cli /path/to/edk2-aarch64-code.fd`;
+`python3 scripts/smoke-vbox-uefi-snapshots.py target/debug/cubeo-cli /path/to/edk2-aarch64-code.fd`;
 each imported or restored EFI partition boots its own synthetic serial marker.
 
 ### Import a cold VMware machine
@@ -634,7 +634,7 @@ each imported or restored EFI partition boots its own synthetic serial marker.
 To copy a trusted cold VMware Workstation machine, shut it down in VMware, close it there, and point BoxCraft at its `.vmx` settings file. Its one virtual disk must sit beside that file:
 
 ```sh
-boxcraft-cli import-vmware ./Guest.vmx --architecture x86_64 --trust-source
+cubeo-cli import-vmware ./Guest.vmx --architecture x86_64 --trust-source
 ```
 
 The import keeps the display name, CPU count, memory and BIOS or EFI firmware, and follows the same rules as the VirtualBox import: the settings file is read up to 1 MiB, the disk is looked up by plain file name in the same folder, only regular files you own without links are opened, nothing in the source folder is written, the copy is compared with the source before the machine is registered, and the machine is left powered off with networking disconnected. Optical drives, network cards, MAC addresses, controller models, shared folders, EFI variables and every other key are not carried over. Non-ASCII names are read only from a file that declares UTF-8.
@@ -650,7 +650,7 @@ The import keeps the display name, CPU count, memory and BIOS or EFI firmware, a
 
 **Workstation's default disk is not accepted yet.** The New Virtual Machine wizard preselects **Split virtual disk into multiple files**, which writes `twoGbMaxExtentSparse`. Only machines created with **Store virtual disk as a single file** import directly. Convert a split or preallocated disk with VMware's own tool, `vmware-vdiskmanager -r SOURCE.vmdk -t 0 NEW.vmdk`, and point the machine at the new disk first. BoxCraft also refuses a suspended machine, an encrypted machine or one with a virtual TPM, more than one disk, and a machine with a `.lck` entry beside its files. Delete snapshots in VMware, or make a full clone of a linked clone, before importing. Each refusal names its reason and leaves the library unchanged.
 
-This importer was built from the public `.vmx` key names and checked against hand-written settings files and disks made by `qemu-img` (`python3 scripts/smoke-vmware-import.py target/debug/boxcraft-cli`). No file written by a VMware product has been imported, so a check with real Workstation machines is still needed.
+This importer was built from the public `.vmx` key names and checked against hand-written settings files and disks made by `qemu-img` (`python3 scripts/smoke-vmware-import.py target/debug/cubeo-cli`). No file written by a VMware product has been imported, so a check with real Workstation machines is still needed.
 
 [VirtualBox's storage guide](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/storage.html) distinguishes the VDI, VMDK, VHD and legacy HDD containers. A successful disk copy does not prove a guest will boot. On Apple silicon and Windows an import always makes a QEMU disk; an Apple raw disk or a Hyper-V VHDX can neither be imported into nor exported. Migrated guests may require firmware, drivers or security devices not provided by the target host.
 
@@ -671,8 +671,8 @@ BoxCraft cannot read a libvirt domain XML file or reuse its NVRAM. If the source
 3. If both commands succeed, select the new VDI in **File → Add existing machine or disk…** or use the CLI. For an x86-64 guest that used BIOS:
 
    ```sh
-   boxcraft-cli inspect "$scratch/boxcraft-copy.vdi"
-   boxcraft-cli import-disk "$scratch/boxcraft-copy.vdi" --architecture x86_64 --firmware bios --name "Migrated guest"
+   cubeo-cli inspect "$scratch/boxcraft-copy.vdi"
+   cubeo-cli import-disk "$scratch/boxcraft-copy.vdi" --architecture x86_64 --firmware bios --name "Migrated guest"
    ```
 
    Choose the source guest's actual firmware. UEFI imports use new variables, not the libvirt NVRAM: a guest that needs a saved boot entry may need boot repair. Import does not prove the guest will start. Review the copied machine's settings while it is powered off and disconnected, and keep the original until you have verified the copy. After a successful import, the managed machine does not depend on the scratch VDI.
@@ -689,7 +689,7 @@ BoxCraft cannot read a libvirt domain XML file or reuse its NVRAM. If the source
 | **Discs and floppies** | The files in the library's `Media` folder, and the disc or floppy image each machine points at elsewhere, such as an ISO in your Downloads folder |
 | **Trash** | Shown only while it holds a folder: each folder a removal before this version moved there. Nothing moves to Trash now |
 
-Every row shows what the guest sees (a disk's capacity, a disc's length), the space the file really takes on this computer, which for a sparse image is far less, its format and engine, and the machines that use it. A disc with the file name and length of a pinned [catalog](CATALOG.md) image is said to be named like it. The page does not read a disc, so it never calls one verified: `boxcraft-cli download ID FOLDER` checks the contents. The pinned driver disc for Windows guests is listed as a driver disc. The line above the table adds up the disks, the Media folder and Trash when it holds anything, and what deleting everything deletable would free.
+Every row shows what the guest sees (a disk's capacity, a disc's length), the space the file really takes on this computer, which for a sparse image is far less, its format and engine, and the machines that use it. A disc with the file name and length of a pinned [catalog](CATALOG.md) image is said to be named like it. The page does not read a disc, so it never calls one verified: `cubeo-cli download ID FOLDER` checks the contents. The pinned driver disc for Windows guests is listed as a driver disc. The line above the table adds up the disks, the Media folder and Trash when it holds anything, and what deleting everything deletable would free.
 
 Select a row to see its full path and what can be done with it. **Show in file manager** opens its folder, **Go to** selects the machine that uses it, and **Choose for a machine** gives a disc to a machine as **Choose ISO…** does. A file outside the library is listed with whether it still exists and is never offered for deletion.
 
@@ -771,14 +771,14 @@ Before the definition goes, `remove` saves it in the folder as `definition.json`
 
 The desktop lists kept disks under **Virtual disks** in [Disks and media](#see-every-disk-and-disc), and restores or deletes one from there. A kept disk cannot yet be attached to a definition that already exists, and a disk in Trash is not restored.
 
-The CLI uses the same checks: `boxcraft-cli remove ID` removes the definition only; `boxcraft-cli remove ID --delete-files --confirm` also deletes the folder. Running or uncertain sessions, links and unknown files are refused. A machine is also kept while a live ISO session of it runs, with or without a disk, and while that session gives no status: power it off first. A running disk guest is refused the same way before its disk is opened, and so are a change to its settings or shared folders, a clone and an export: settings are not saved for the next start, because a guest suspended later would resume with hardware its saved state does not match. On a Mac a live ISO that Apple's framework runs, which happens only when QEMU is not installed, leaves no session record, so removing its machine is not refused yet.
+The CLI uses the same checks: `cubeo-cli remove ID` removes the definition only; `cubeo-cli remove ID --delete-files --confirm` also deletes the folder. Running or uncertain sessions, links and unknown files are refused. A machine is also kept while a live ISO session of it runs, with or without a disk, and while that session gives no status: power it off first. A running disk guest is refused the same way before its disk is opened, and so are a change to its settings or shared folders, a clone and an export: settings are not saved for the next start, because a guest suspended later would resume with hardware its saved state does not match. On a Mac a live ISO that Apple's framework runs, which happens only when QEMU is not installed, leaves no session record, so removing its machine is not refused yet.
 
 
 ## Export a powered-off appliance
 
-`boxcraft-cli export-appliance MACHINE_ID ./machine.ova` produces one descriptor-first [OVF 1.x appliance](https://www.dmtf.org/sites/default/files/standards/documents/DSP0243_1.1.0.pdf) with a stream-optimized VMDK, from a stopped machine with one QEMU disk: x86 with BIOS, x86-64 with BIOS or UEFI, or Arm64 with UEFI. A machine with data disks is refused. The exporter checks every visible disk sector and will not overwrite an existing file. With `import-appliance` on the other side this moves a machine between two BoxCraft libraries or computers.
+`cubeo-cli export-appliance MACHINE_ID ./machine.ova` produces one descriptor-first [OVF 1.x appliance](https://www.dmtf.org/sites/default/files/standards/documents/DSP0243_1.1.0.pdf) with a stream-optimized VMDK, from a stopped machine with one QEMU disk: x86 with BIOS, x86-64 with BIOS or UEFI, or Arm64 with UEFI. A machine with data disks is refused. The exporter checks every visible disk sector and will not overwrite an existing file. With `import-appliance` on the other side this moves a machine between two BoxCraft libraries or computers.
 
-For separate files, run `boxcraft-cli export-appliance MACHINE_ID ./machine-files --loose-ovf`. The destination must be a new directory; BoxCraft publishes it only after both private files, `appliance.ovf` and `disk.vmdk`, are complete. Keep them together and use `./machine-files/appliance.ovf` as the import path.
+For separate files, run `cubeo-cli export-appliance MACHINE_ID ./machine-files --loose-ovf`. The destination must be a new directory; BoxCraft publishes it only after both private files, `appliance.ovf` and `disk.vmdk`, are complete. Keep them together and use `./machine-files/appliance.ovf` as the import path.
 
 The command prints what the appliance holds under `carried` and what it leaves out under `not_carried`, and the desktop's export page shows the same sentences before anything is written.
 

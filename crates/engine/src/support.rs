@@ -16,7 +16,7 @@ Included
 - machines/N/machine.json: the definition with its name and guest label
   as you typed them, and the names and sizes of the files in the machine
   folder.
-- machines/N/boxcraft.log: the troubleshooting log, where the host keeps
+- machines/N/cubeo.log: the troubleshooting log, where the host keeps
   one.
 
 Removed or replaced
@@ -206,7 +206,7 @@ impl Manager {
         let tools: serde_json::Map<_, _> =
             TOOLS.iter().map(|(program, flag)| ((*program).to_owned(), json!(tool_version(program, flag)))).collect();
         let mut installation = json!({
-            "boxcraft": crate::BUILD_VERSION,
+            "cubeo": crate::BUILD_VERSION,
             "host": Host::probe(),
             "tools": tools,
             "gpu_readiness": if gpu.supported || gpu.partitioning.is_some() { json!(gpu) } else { json!("not available on this host") },
@@ -230,7 +230,7 @@ impl Manager {
                     Err(error) => json!(error),
                 },
                 "troubleshooting_log": match &log {
-                    Ok(_) => "boxcraft.log".to_owned(),
+                    Ok(_) => "cubeo.log".to_owned(),
                     Err(error) => format!("not included: {error}"),
                 },
             });
@@ -238,7 +238,7 @@ impl Manager {
             let prefix = format!("machines/{}", index + 1);
             files.push((format!("{prefix}/machine.json"), pretty(&entry)));
             if let Ok(log) = log {
-                files.push((format!("{prefix}/boxcraft.log"), redactor.text(&log)));
+                files.push((format!("{prefix}/cubeo.log"), redactor.text(&log)));
             }
         }
         Ok(SupportBundle { files })
@@ -287,7 +287,7 @@ mod tests {
             }
             fs::write(dir.join("disk.qcow2"), "GUEST-DISK-CONTENT").unwrap();
             fs::write(
-                dir.join("boxcraft.log"),
+                dir.join("cubeo.log"),
                 "2026-01-01 00:00:00Z Start failed. nic 52:54:00:a1:b2:c3 /home/alice/a.iso\n",
             )
             .unwrap();
@@ -328,7 +328,7 @@ mod tests {
             assert!(!all.contains(secret), "{secret} in {all}");
         }
         for kept in
-            ["\"name\": \"QA desktop\"", "\"tag\": \"docs\"", "<shared folder>", &id.to_string()[..8], "\"boxcraft\""]
+            ["\"name\": \"QA desktop\"", "\"tag\": \"docs\"", "<shared folder>", &id.to_string()[..8], "\"cubeo\""]
         {
             assert!(all.contains(kept), "{kept} missing from {all}");
         }
@@ -336,9 +336,7 @@ mod tests {
             assert!(all.contains("\"name\": \"disk.qcow2\"") && all.contains("\"bytes\": 18"), "{all}");
         }
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        assert!(
-            names.contains(&"machines/1/boxcraft.log".to_owned()) && all.contains("Start failed. nic <mac address> ")
-        );
+        assert!(names.contains(&"machines/1/cubeo.log".to_owned()) && all.contains("Start failed. nic <mac address> "));
 
         let whole = manager.support_bundle_for(None, None).unwrap();
         assert!(whole.preview().contains("=== machines/2/machine.json") && whole.preview().contains("Unselected VM"));

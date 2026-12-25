@@ -1,5 +1,5 @@
 //! BoxCraft remote provider server: standalone OpenSSH subsystem by default, plus an opt-in
-//! authenticated HTTP listener (`boxcraft-server web`) for browser (`boxcraft-web`) clients.
+//! authenticated HTTP listener (`cubeo-server web`) for browser (`boxcraft-web`) clients.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 compile_error!("Cubeo supports Linux and FreeBSD only.");
 
@@ -90,12 +90,12 @@ mod tests {
 
     #[test]
     fn parses_stdio_and_web_cli_modes() {
-        let stdio = Args::try_parse_from(["boxcraft-server", "--allow-power"]).unwrap();
+        let stdio = Args::try_parse_from(["cubeo-server", "--allow-power"]).unwrap();
         assert!(stdio.allow_power);
         assert!(stdio.command.is_none());
 
         let web = Args::try_parse_from([
-            "boxcraft-server",
+            "cubeo-server",
             "web",
             "--token-file",
             "/tmp/token",

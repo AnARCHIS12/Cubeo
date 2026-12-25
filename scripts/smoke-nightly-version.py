@@ -34,8 +34,8 @@ def main():
         mcp = json.loads(run(*library, "mcp", "--automation-read-root", temp,
                              "--automation-write-root", temp, stdin=initialize))
         answers = {
-            "CLI --version": run(cli, "--version").strip().removeprefix("boxcraft-cli "),
-            "server --version": run(server, "--version").strip().removeprefix("boxcraft-server "),
+            "CLI --version": run(cli, "--version").strip().removeprefix("cubeo-cli "),
+            "server --version": run(server, "--version").strip().removeprefix("cubeo-server "),
             "support bundle": json.loads(install)["boxcraft"],
             "MCP serverInfo": mcp["result"]["serverInfo"]["version"],
         }

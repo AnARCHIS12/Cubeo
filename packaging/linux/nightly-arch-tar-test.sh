@@ -7,19 +7,19 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stage="$work/source"
 dst="$work/dist"
-base=boxcraft-0.0.1-nightly.1-linux-x86_64
+base=cubeo-0.0.1-nightly.1-linux-x86_64
 mkdir -p "$stage/bin" "$dst" "$work/extract"
 
 # A local argv recorder stands in for the compiled binary. It never opens a UI.
-cat >"$stage/bin/boxcraft" <<'RECORDER'
+cat >"$stage/bin/cubeo" <<'RECORDER'
 #!/bin/sh
 printf 'BOXCRAFT_CONFIG_DIR=<%s>\n' "${BOXCRAFT_CONFIG_DIR-UNSET}"
 for arg in "$@"; do
   printf '<%s>\n' "$arg"
 done
 RECORDER
-chmod 755 "$stage/bin/boxcraft"
-cp "$stage/bin/boxcraft" "$stage/bin/boxcraft-cli"
+chmod 755 "$stage/bin/cubeo"
+cp "$stage/bin/cubeo" "$stage/bin/cubeo-cli"
 
 bash "$HERE/nightly-arch-tar.sh" "$stage" "$work/stage" "$dst" "$base"
 tar -xzf "$dst/$base.tar.gz" -C "$work/extract"
@@ -28,12 +28,12 @@ bin="$work/extract/$base/bin"
 mkdir -p "$work/installed"
 cp -R "$bin" "$work/installed/bin"
 bin="$work/installed/bin"
-mv "$bin/boxcraft" "$bin/boxcraft-nightly"
-mv "$bin/boxcraft-cli" "$bin/boxcraft-nightly-cli"
+mv "$bin/cubeo" "$bin/boxcraft-nightly"
+mv "$bin/cubeo-cli" "$bin/boxcraft-nightly-cli"
 
 [[ ! -e "$stage/bin/.boxcraft-nightly" ]]
-cmp "$stage/bin/boxcraft" "$bin/.boxcraft-nightly/boxcraft"
-cmp "$stage/bin/boxcraft-cli" "$bin/boxcraft-nightly-cli"
+cmp "$stage/bin/cubeo" "$bin/.boxcraft-nightly/cubeo"
+cmp "$stage/bin/cubeo-cli" "$bin/boxcraft-nightly-cli"
 export HOME="$work/home with space"
 unset XDG_DATA_HOME BOXCRAFT_CONFIG_DIR
 expect() {

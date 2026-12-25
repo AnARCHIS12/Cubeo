@@ -73,7 +73,7 @@ fn parse_app_args(launch: &launch_profile::Launch) -> Result<Args, String> {
     {
         return Err("Cubeo Nightly does not accept file arguments named --version or -V".into());
     }
-    Ok(Args::parse_from(std::iter::once(OsString::from("boxcraft")).chain(launch.passthrough_args.iter().cloned())))
+    Ok(Args::parse_from(std::iter::once(OsString::from("cubeo")).chain(launch.passthrough_args.iter().cloned())))
 }
 
 fn start_maximized(spec: &AppSpec) {
@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn starts_maximized_without_replacing_the_normal_window_size() {
-        let spec = AppSpec::new("ai.storyteller.boxcraft.test", "Cubeo", Defaults::new([1000., 700.], [790., 520.]));
+        let spec = AppSpec::new("io.github.anarchis12.Cubeo.test", "Cubeo", Defaults::new([1000., 700.], [790., 520.]));
         start_maximized(&spec);
         let first = native_options(&spec).viewport;
         assert_eq!(first.maximized, Some(true));
@@ -260,8 +260,8 @@ mod tests {
 
     #[test]
     fn nightly_identity_differs_from_stable_without_breaking_stable() {
-        assert_eq!(app_identity(false), ("ai.storyteller.boxcraft", "Cubeo"));
-        assert_eq!(app_identity(true), ("ai.storyteller.boxcraft.nightly", "Cubeo Nightly"));
+        assert_eq!(app_identity(false), ("io.github.anarchis12.Cubeo", "Cubeo"));
+        assert_eq!(app_identity(true), ("io.github.anarchis12.Cubeo.nightly", "Cubeo Nightly"));
     }
 
     #[test]

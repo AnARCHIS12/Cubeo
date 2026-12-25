@@ -2,7 +2,7 @@
 <!-- AppStream metadata (software centres). Template: package.sh substitutes @VERSION@ and
      @DATE@ from Cargo.toml and the build date. -->
 <component type="desktop-application">
-  <id>ai.storyteller.boxcraft</id>
+  <id>io.github.anarchis12.Cubeo</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
   <name>Cubeo</name>
@@ -21,8 +21,8 @@
       On Linux, guests run through QEMU with KVM, which are installed separately.
     </p>
   </description>
-  <launchable type="desktop-id">ai.storyteller.boxcraft.desktop</launchable>
-  <icon type="stock">ai.storyteller.boxcraft</icon>
+  <launchable type="desktop-id">io.github.anarchis12.Cubeo.desktop</launchable>
+  <icon type="stock">io.github.anarchis12.Cubeo</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
   <url type="homepage">https://github.com/AnARCHIS12/Cubeo</url>
   <url type="bugtracker">https://github.com/AnARCHIS12/Cubeo/issues</url>
@@ -44,9 +44,9 @@
     <control>pointing</control>
   </supports>
   <provides>
-    <binary>boxcraft</binary>
-    <binary>boxcraft-cli</binary>
-    <binary>boxcraft-server</binary>
+    <binary>cubeo</binary>
+    <binary>cubeo-cli</binary>
+    <binary>cubeo-server</binary>
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>

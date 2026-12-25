@@ -7,10 +7,10 @@
 The CLI can perform the same steps without a GUI. Plain `catalog` reports `guided_recipe` for a pinned image with a recipe and `guided_here` when that recipe supports this host OS and architecture. `plan` offers the same catalog recipe hints for a local image based on file size. These are hints only: `install` still checks the full digest and the host requirements before creating a disk. Windows installer guidance is separate from catalog recipes.
 
 ```sh
-target/debug/boxcraft-cli catalog
-target/debug/boxcraft-cli download alpine-32 ./Media
-target/debug/boxcraft-cli download freedos ./Media
-target/debug/boxcraft-cli plan ./Media/FD14LIVE.iso
+target/debug/cubeo-cli catalog
+target/debug/cubeo-cli download alpine-32 ./Media
+target/debug/cubeo-cli download freedos ./Media
+target/debug/cubeo-cli plan ./Media/FD14LIVE.iso
 ```
 
 The desktop uses the system Downloads folder, falling back to the library’s Media folder when Downloads is unavailable. Existing checksum-matching installer files in either location offer Launch, which rechecks the file and opens setup before any VM starts. A catalog image or the driver disc downloads through craft-update's downloader into `NAME.SIZE.part` beside the destination, and takes its name only once its pinned size and SHA-256 match. A dropped or stalled connection resumes with an HTTP range request after a short wait, shown as Reconnecting; when the server stays unreachable for about two minutes the download stops, keeps the part file and says so. The next download of the same image, from the desktop, the CLI or MCP, continues from that file, so an interrupted one (closing the terminal, Ctrl-C or a crash) never starts over and never piles up. A file that fails its checksum is fetched once more from the start before the download is refused and the part file removed. A server that refuses or no longer has the image is named with its HTTP status. A zipped image is extracted to `NAME.boxcraft-partial` and the archive removed. Cancel removes the part file and takes effect within a fraction of a second, also while the download waits to reconnect. Direct ISO links and the macOS restore image have no published checksum, which the shared downloader requires, so they keep BoxCraft's own transfer: they write to `NAME.boxcraft-partial`, which a failed or cancelled download removes and the next download of the same file empties and reuses; they do not resume. While a download runs, the desktop keeps its window open and asks the user to wait or choose **Cancel download**. A second download of the same image is refused while the first runs; it holds an empty `NAME.boxcraft-lock` beside the destination for that. A mismatched existing file remains untouched. To recover, move that file aside or choose a new location with the CLI. Live boot accepts user-supplied media independently and does not reauthenticate the ISO on every launch.
@@ -51,7 +51,7 @@ Entries with only a web page or sign-in route are omitted. Windows 11 is the lon
 Windows brings no driver for a VirtIO network adapter, which is the adapter of every Arm64 QEMU machine. The drivers are on the **virtio-win** disc that the [Fedora Project's virtio-win packaging](https://github.com/virtio-win/virtio-win-pkg-scripts/blob/master/README.md) publishes. BoxCraft pins one release of it beside the installers, as catalog ID `virtio-win`, and fetches it only when you ask or when [guided Windows setup](GUIDED-SETUP.md#the-network-driver) says it will and you did not decline. A package carries the [Windows 10 and 11 drivers from it](BUNDLED-SOFTWARE.md#the-virtio-drivers-for-windows), so guided setup from an installed package downloads nothing; a development build downloads the whole disc. It is not an installer, so `catalog` and **Download ISO** do not list it.
 
 ```sh
-target/debug/boxcraft-cli download virtio-win ./Media
+target/debug/cubeo-cli download virtio-win ./Media
 ```
 
 | Pin | Value |
@@ -69,7 +69,7 @@ Opening **Download ISO** also reads the included [osinfo-db 20260812 release](ht
 
 Search names and use the architecture filter as usual. The **More downloads** section lists x86, x86-64 and Arm64 HTTPS media references. Only direct HTTPS ISO links are shown. BoxCraft checks the format before saving these images, but does not claim publisher checksum verification; older links may no longer be available. The downloader never overwrites existing files or starts the VM automatically.
 
-From the CLI, `boxcraft-cli catalog --osinfo` reads the same included catalog without opening a VM inventory. To read a separately obtained and verified archive offline, unpack it and pass its root directory with `--osinfo-dir`. Plain `catalog` and `download` still use only the built-in pins.
+From the CLI, `cubeo-cli catalog --osinfo` reads the same included catalog without opening a VM inventory. To read a separately obtained and verified archive offline, unpack it and pass its root directory with `--osinfo-dir`. Plain `catalog` and `download` still use only the built-in pins.
 
 The macOS bundle includes the data and its license in `Contents/Resources/osinfo-db`. For loose binaries, ship the entire [osinfo-db resource directory](../crates/io/assets/osinfo-db) next to the executables, or run Cargo directly from a source checkout. The archive itself is the original upstream data, under GPL-2.0-or-later; the BoxCraft executables do not embed it.
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build and package BoxCraft for FreeBSD (<arch> is x86_64 or aarch64):
 #
-#   $DIST/boxcraft-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree:
-#       boxcraft-<version>-freebsd-<arch>/{bin, lib/boxcraft, share/applications, share/icons,
-#       share/metainfo, share/doc/boxcraft}
+#   $DIST/cubeo-<version>-freebsd-<arch>.tar.gz   a /usr/local-style tree:
+#       cubeo-<version>-freebsd-<arch>/{bin, lib/cubeo, share/applications, share/icons,
+#       share/metainfo, share/doc/cubeo}
 #
 # Install by copying the tree's contents into /usr/local:
-#   tar -xzf boxcraft-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf cubeo-<version>-freebsd-<arch>.tar.gz --strip-components 1 -C /usr/local
 #
-# As on Linux, boxcraft, boxcraft-cli and boxcraft-server sit together in lib/boxcraft with the
+# As on Linux, cubeo, cubeo-cli and cubeo-server sit together in lib/cubeo with the
 # pinned osinfo-db snapshot beside them, where crates/io looks for it, and bin/ holds relative
 # links to them. The shared release workflow turns the tarball into a pkg(8) package.
 #
@@ -31,8 +31,8 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.boxcraft
-PROGRAMS=(boxcraft boxcraft-cli boxcraft-server)
+APP_ID=io.github.anarchis12.Cubeo
+PROGRAMS=(cubeo cubeo-cli cubeo-server)
 
 SKIP_BUILD=0
 DRY_RUN=0
@@ -61,14 +61,14 @@ if [[ -n "${CARGO_BUILD_TARGET:-}" ]]; then
   esac
 fi
 LABEL_SUFFIX="${BOXCRAFT_BUILD_LABEL:+-$BOXCRAFT_BUILD_LABEL}"
-BASENAME="boxcraft-$VERSION$LABEL_SUFFIX-freebsd-$ARCH"
+BASENAME="cubeo-$VERSION$LABEL_SUFFIX-freebsd-$ARCH"
 
 echo "==> BoxCraft $VERSION$LABEL_SUFFIX for FreeBSD $ARCH"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   # The release VM has 12 GB; full parallelism on the biggest crates can run it out of memory.
   export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-  (cd "$ROOT" && cargo build --release --locked -p boxcraft -p boxcraft-cli -p boxcraft-server)
+  (cd "$ROOT" && cargo build --release --locked -p cubeo -p cubeo-cli -p cubeo-server)
 fi
 WORK="$CARGO_TARGET_DIR/freebsd-package"
 STAGE="$WORK/$BASENAME"
@@ -91,27 +91,27 @@ fi
 
 # ---- stage a /usr/local-style tree --------------------------------------------------------------
 OSINFO="$ROOT/crates/io/assets/osinfo-db"
-mkdir -p "$STAGE/bin" "$STAGE/lib/boxcraft/osinfo-db" "$STAGE/share/applications" \
-  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/boxcraft"
+mkdir -p "$STAGE/bin" "$STAGE/lib/cubeo/osinfo-db" "$STAGE/share/applications" \
+  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/cubeo"
 for exe in "${PROGRAMS[@]}"; do
-  install -m 755 "$BIN/$exe" "$STAGE/lib/boxcraft/$exe"
-  if [[ "$DRY_RUN" = 0 ]]; then strip "$STAGE/lib/boxcraft/$exe" 2>/dev/null || true; fi
-  ln -s "../lib/boxcraft/$exe" "$STAGE/bin/$exe"
+  install -m 755 "$BIN/$exe" "$STAGE/lib/cubeo/$exe"
+  if [[ "$DRY_RUN" = 0 ]]; then strip "$STAGE/lib/cubeo/$exe" 2>/dev/null || true; fi
+  ln -s "../lib/cubeo/$exe" "$STAGE/bin/$exe"
 done
-install -m 644 "$OSINFO"/*.tar.xz "$STAGE/lib/boxcraft/osinfo-db/"
+install -m 644 "$OSINFO"/*.tar.xz "$STAGE/lib/cubeo/osinfo-db/"
 # The desktop entry, metainfo and icons are the freedesktop files the Linux packages use.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$BOXCRAFT_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/boxcraft"
+copy_docs "$STAGE/share/doc/cubeo"
 
-for f in bin/boxcraft bin/boxcraft-cli bin/boxcraft-server lib/boxcraft/boxcraft lib/boxcraft/boxcraft-cli \
-  lib/boxcraft/boxcraft-server "share/applications/$APP_ID.desktop" "share/metainfo/$APP_ID.metainfo.xml" \
-  "share/icons/hicolor/256x256/apps/$APP_ID.png" share/doc/boxcraft/LICENSE-MIT share/doc/boxcraft/LICENSE-APACHE; do
+for f in bin/cubeo bin/cubeo-cli bin/cubeo-server lib/cubeo/cubeo lib/cubeo/cubeo-cli \
+  lib/cubeo/cubeo-server "share/applications/$APP_ID.desktop" "share/metainfo/$APP_ID.metainfo.xml" \
+  "share/icons/hicolor/256x256/apps/$APP_ID.png" share/doc/cubeo/LICENSE-MIT share/doc/cubeo/LICENSE-APACHE; do
   if [[ ! -e "$STAGE/$f" ]]; then echo "error: $f is missing from the package" >&2; exit 1; fi
 done
-if ! compgen -G "$STAGE/lib/boxcraft/osinfo-db/*.tar.xz" >/dev/null; then
+if ! compgen -G "$STAGE/lib/cubeo/osinfo-db/*.tar.xz" >/dev/null; then
   echo "error: the osinfo-db snapshot is missing from the package" >&2
   exit 1
 fi
@@ -123,9 +123,9 @@ echo "wrote $OUT_DIR/$BASENAME.tar.gz"
 
 # A target binary can only be smoke-tested on a matching FreeBSD host (or as a stub).
 if [[ "$DRY_RUN" = 1 || ("$(uname -s)" == FreeBSD && "$ARCH" == "$HOST_ARCH") ]]; then
-  "$STAGE/bin/boxcraft-cli" --version
+  "$STAGE/bin/cubeo-cli" --version
 else
-  echo "skipping boxcraft-cli --version: FreeBSD $ARCH binaries do not run on this $(uname -s) $HOST_ARCH host"
+  echo "skipping cubeo-cli --version: FreeBSD $ARCH binaries do not run on this $(uname -s) $HOST_ARCH host"
 fi
 if [[ "$DRY_RUN" = 1 ]]; then
   echo "==> dry run: tarball contents"

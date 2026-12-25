@@ -19,22 +19,22 @@ if [[ -z $work || -e $work ]]; then
     echo "NEW_DIRECTORY is read in a few captures: use a short neutral path such as /var/tmp/demo" >&2
     exit 2
 fi
-cargo build --locked -p boxcraft-cli
+cargo build --locked -p cubeo-cli
 bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug")
 walker=$(cargo test --locked -p boxcraft-ui-egui --lib --no-run --message-format=json |
     sed -n 's/.*"executable":"\([^"]*boxcraft_ui_egui-[^"]*\)".*/\1/p' | tail -n 1)
-"$bin/boxcraft-cli" check
+"$bin/cubeo-cli" check
 cache=$PWD/target/screenshot-media
 images=(debian freedos alpine-extended)
 if $ubuntu; then images+=(ubuntu-server); fi
 mkdir -p "$cache"
 if $download; then
-    for image in "${images[@]}"; do "$bin/boxcraft-cli" download "$image" "$cache"; done
+    for image in "${images[@]}"; do "$bin/cubeo-cli" download "$image" "$cache"; done
 fi
 mkdir -p "$work"/{Media,Shared,shots,steps}
 work=$(realpath "$work")
 for image in "${images[@]}"; do
-    name=$("$bin/boxcraft-cli" catalog | python3 -c 'import json, sys; print(next(e["filename"] for e in json.load(sys.stdin) if e["id"] == sys.argv[1]))' "$image")
+    name=$("$bin/cubeo-cli" catalog | python3 -c 'import json, sys; print(next(e["filename"] for e in json.load(sys.stdin) if e["id"] == sys.argv[1]))' "$image")
     cp --reflink=auto "$cache/$name" "$work/Media/"
 done
 if [[ -n $windows ]]; then cp --reflink=auto "$windows" "$work/Media/windows11.iso"; fi
@@ -43,7 +43,7 @@ if [[ -n $windows ]]; then cp --reflink=auto "$windows" "$work/Media/windows11.i
 unset DISPLAY WAYLAND_DISPLAY
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent
 export HOME=$work XDG_CONFIG_HOME=$work/.config XDG_DATA_HOME=$work/.local/share XDG_CACHE_HOME=$work/.cache
-cli() { "$bin/boxcraft-cli" --library "$work/library.json" "$@"; }
+cli() { "$bin/cubeo-cli" --library "$work/library.json" "$@"; }
 id() { cli list | python3 -c 'import json, sys; print(next(m["id"] for m in json.load(sys.stdin) if m["config"]["name"] == sys.argv[1]))' "$1"; }
 walk() {
     sed "s|@WORK@|$work|g" "scripts/shots/$1.steps" >"$work/steps/$1.txt"

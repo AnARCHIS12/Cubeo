@@ -209,7 +209,7 @@ fn windows_arm_and_tiny11_keep_windows_installation_guidance() {
         let other_media = (mac && !mac_guided) || (cfg!(all(target_os = "linux", target_arch = "x86_64")) && !guided);
         assert_eq!(plan.guidance.contains("cannot install Windows 11"), !guided && !mac_guided && !other_media);
         assert_eq!(plan.guidance.contains("media only"), other_media);
-        assert_eq!(plan.guidance.contains("or boxcraft-cli install) can install"), mac_guided);
+        assert_eq!(plan.guidance.contains("or cubeo-cli install) can install"), mac_guided);
         assert_eq!(plan.guidance.contains("skip the Secure Boot check"), mac_guided && !secure);
         assert_eq!(plan.guidance.contains("guided setup can install"), guided && !secure);
         assert_eq!(plan.guidance.contains("Windows Setup runs its own checks"), secure);
@@ -232,7 +232,7 @@ fn windows_arm_and_tiny11_keep_windows_installation_guidance() {
         && boxcraft_engine::disk_engines(&plan.config)
             .iter()
             .any(|offer| offer.engine == boxcraft_engine::DiskEngine::Qemu && offer.firmware.is_ok());
-    assert_eq!(plan.guidance.contains("or boxcraft-cli install) can install"), mac);
+    assert_eq!(plan.guidance.contains("or cubeo-cli install) can install"), mac);
     assert!(!plan.guidance.contains("guided setup can install"));
     assert_eq!(plan.config.tpm, qemu_arm && boxcraft_engine::tpm_for(&plan.config).is_ok());
     assert_eq!(fs::read(&path).unwrap(), image);

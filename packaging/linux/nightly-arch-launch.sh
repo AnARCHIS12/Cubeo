@@ -4,7 +4,7 @@
 # pair the Launcher will.
 set -eu
 here="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
-real_bin="$here/.boxcraft-nightly/boxcraft"
+real_bin="$here/.boxcraft-nightly/cubeo"
 if [ "${1:-}" = "--launch-profile" ] || [ "${1:-}" = "--profile-root" ]; then
   # The Launcher already supplied the protocol: pass its command line through untouched.
   exec "$real_bin" "$@"

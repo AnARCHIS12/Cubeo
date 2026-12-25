@@ -636,40 +636,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "boxcraft"
-version = "0.1.1"
-dependencies = [
- "boxcraft-engine",
- "boxcraft-provider",
- "boxcraft-ui-egui",
- "clap",
- "craft-behavior",
- "craft-nightly",
- "craft-ui",
- "rfd 0.18.0",
- "serde_json",
- "winresource",
-]
-
-[[package]]
-name = "boxcraft-cli"
-version = "0.1.1"
-dependencies = [
- "boxcraft-engine",
- "boxcraft-mcp",
- "boxcraft-provider",
- "clap",
- "craft-jsonrpc",
- "craft-png",
- "getrandom 0.4.4",
- "httparse",
- "serde_json",
- "subtle",
- "tempfile",
- "zeroize",
-]
-
-[[package]]
 name = "boxcraft-engine"
 version = "0.1.1"
 dependencies = [
@@ -782,22 +748,6 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "boxcraft-server"
-version = "0.1.1"
-dependencies = [
- "boxcraft-engine",
- "boxcraft-provider",
- "boxcraft-remote",
- "clap",
- "getrandom 0.4.4",
- "httparse",
- "serde_json",
- "subtle",
- "tempfile",
- "zeroize",
 ]
 
 [[package]]
@@ -2106,6 +2056,56 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "hybrid-array",
+]
+
+[[package]]
+name = "cubeo"
+version = "0.1.1"
+dependencies = [
+ "boxcraft-engine",
+ "boxcraft-provider",
+ "boxcraft-ui-egui",
+ "clap",
+ "craft-behavior",
+ "craft-nightly",
+ "craft-ui",
+ "rfd 0.18.0",
+ "serde_json",
+ "winresource",
+]
+
+[[package]]
+name = "cubeo-cli"
+version = "0.1.1"
+dependencies = [
+ "boxcraft-engine",
+ "boxcraft-mcp",
+ "boxcraft-provider",
+ "clap",
+ "craft-jsonrpc",
+ "craft-png",
+ "getrandom 0.4.4",
+ "httparse",
+ "serde_json",
+ "subtle",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
+name = "cubeo-server"
+version = "0.1.1"
+dependencies = [
+ "boxcraft-engine",
+ "boxcraft-provider",
+ "boxcraft-remote",
+ "clap",
+ "getrandom 0.4.4",
+ "httparse",
+ "serde_json",
+ "subtle",
+ "tempfile",
+ "zeroize",
 ]
 
 [[package]]

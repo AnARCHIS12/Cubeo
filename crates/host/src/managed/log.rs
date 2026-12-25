@@ -10,8 +10,10 @@ use std::{
 };
 
 const CAP: u64 = 64 * 1024;
-const NAME: &str = "boxcraft.log";
-const OLD: &str = "boxcraft.log.1";
+const NAME: &str = "cubeo.log";
+const OLD: &str = "cubeo.log.1";
+/// What the two files were called up to 0.1.1.
+const BEFORE: [(&str, &str); 2] = [("boxcraft.log", NAME), ("boxcraft.log.1", OLD)];
 const HIDDEN: &str = "<host path>";
 
 /// The current UTC time, as `2026-12-20 08:31:55Z`. Automatic snapshot and capture names are made
@@ -46,7 +48,19 @@ fn scrub(dir: &Path, known: &[&Path], text: &str) -> String {
     out
 }
 
+/// Give a machine's earlier log its present name. A file already there is never replaced.
+fn adopt(dir: &Path) -> io::Result<()> {
+    for (before, now) in BEFORE {
+        let (before, now) = (checked_path(dir, before, false)?, checked_path(dir, now, false)?);
+        if before.symlink_metadata().is_ok() && now.symlink_metadata().is_err() {
+            fs::rename(before, now)?;
+        }
+    }
+    Ok(())
+}
+
 fn append(dir: &Path, entry: &str) -> io::Result<()> {
+    adopt(dir)?;
     let path = checked_path(dir, NAME, false)?;
     if path.metadata().is_ok_and(|m| m.len() + entry.len() as u64 > CAP) {
         fs::rename(&path, checked_path(dir, OLD, false)?)?;
@@ -65,6 +79,7 @@ pub fn record(dir: &Path, known: &[&Path], event: &str) {
 }
 
 fn text(dir: &Path) -> io::Result<String> {
+    adopt(dir)?;
     let mut data = Vec::new();
     for name in [OLD, NAME] {
         match File::open(checked_path(dir, name, false)?) {
@@ -144,4 +159,15 @@ fn log_hides_outside_paths_rotates_and_notes_an_observed_stop() {
     std::os::unix::fs::symlink("/etc/hostname", dir.join("link")).unwrap();
     fs::rename(dir.join("link"), dir.join(NAME)).unwrap();
     assert!(read(dir, id).is_err(), "a linked log is never followed");
+}
+
+#[test]
+fn an_earlier_log_keeps_its_lines_under_the_new_name() {
+    let machine = tempfile::tempdir().unwrap();
+    let dir = machine.path();
+    fs::write(dir.join("boxcraft.log"), "2026-01-01 00:00:00Z Start failed. before the rename\n").unwrap();
+    record(dir, &[], "Start requested.");
+    let log = text(dir).unwrap();
+    assert!(log.contains("before the rename") && log.contains("Start requested."), "{log}");
+    assert!(dir.join("cubeo.log").is_file() && !dir.join("boxcraft.log").exists());
 }

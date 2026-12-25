@@ -1,11 +1,11 @@
 # Flatpak manifest for the single-file bundle attached to every GitHub release
-# (boxcraft-<version>-linux-<arch>.flatpak). Build it with packaging/linux/flatpak-bundle.sh.
+# (cubeo-<version>-linux-<arch>.flatpak). Build it with packaging/linux/flatpak-bundle.sh.
 #
 # It repackages the release's own Linux tarball (built on Ubuntu 22.04 by package.sh) instead of
 # compiling Rust inside flatpak-builder, so it is the same binary as the AppImage, deb and rpm.
 # The script unpacks the tarball into `stage/` next to a copy of this file.
 #
-# ai.storyteller.boxcraft.yml (same directory) is the from-source manifest. Keep runtime-version
+# io.github.anarchis12.Cubeo.yml (same directory) is the from-source manifest. Keep runtime-version
 # and finish-args identical in both (packaging-lint and crates/ui-egui/tests/it check this).
 #
 # What works in the sandbox as scaffolded: the manager window, the machine library, creating and
@@ -13,7 +13,7 @@
 # downloads, the CLI's and MCP server's read-only tools.
 #
 # QEMU comes with the tarball when package.sh was given a bundle (BOXCRAFT_QEMU_BUNDLE, see
-# packaging/qemu/build.sh): lib/boxcraft/qemu holds the Ubuntu-built QEMU, its firmware and the
+# packaging/qemu/build.sh): lib/cubeo/qemu holds the Ubuntu-built QEMU, its firmware and the
 # libraries it links, and guests boot in the sandbox with only the KVM device. Its source archive
 # is published beside the release (docs/BUNDLED-SOFTWARE.md). A tarball without a bundle gives a
 # Flatpak that cannot boot guests. docs/HOSTS.md#flatpak has the table of what was tried in the
@@ -22,11 +22,11 @@
 #   - guided setup: no xorriso (openssl is in the runtime)
 #   - Secure Boot: no Secure Boot firmware is kept
 #   - USB and GPU passthrough: the sandbox hides /dev/bus/usb, the IOMMU groups and /dev/vfio
-id: ai.storyteller.boxcraft
+id: io.github.anarchis12.Cubeo
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
-command: boxcraft
+command: cubeo
 finish-args:
   # Display: Wayland first; X11 only when no Wayland compositor is running.
   - --socket=wayland
@@ -45,16 +45,16 @@ finish-args:
   # Deliberately absent: host or home filesystem access, and org.freedesktop.Flatpak
   # (flatpak-spawn --host), which would run the host's QEMU outside the sandbox. The machine
   # library, downloaded media and disks live in the app's own data directory
-  # (~/.var/app/ai.storyteller.boxcraft/data); an ISO, a floppy image or a folder to share that
+  # (~/.var/app/io.github.anarchis12.Cubeo/data); an ISO, a floppy image or a folder to share that
   # the user picks arrives through the file-chooser portal. Help → Check for Updates only asks
   # GitHub, which --share=network covers; the suite's updater permissions are not requested.
 modules:
-  - name: boxcraft
+  - name: cubeo
     buildsystem: simple
     build-commands:
-      # bin/ holds links into lib/boxcraft, where the programs and the osinfo-db snapshot sit.
+      # bin/ holds links into lib/cubeo, where the programs and the osinfo-db snapshot sit.
       - mkdir -p /app/bin /app/lib /app/share
-      - cp -a lib/boxcraft /app/lib/
+      - cp -a lib/cubeo /app/lib/
       - cp -a bin/. /app/bin/
       # The desktop entry, the AppStream metadata (version and date already substituted by
       # package.sh), the icons and the licences.

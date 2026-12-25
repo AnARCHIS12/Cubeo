@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify atomic multi-disk + hardware-metadata checkpoints end to end through boxcraft-cli
+"""Verify atomic multi-disk + hardware-metadata checkpoints end to end through cubeo-cli
 and a real booted x86 guest reading and modifying both attached virtual disks via BIOS INT 13h.
 """
 import json

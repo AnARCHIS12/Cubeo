@@ -556,7 +556,7 @@ pub(super) fn definitions(allow_write: bool, allow_capture: bool, allow_input: b
             tool(
                 "install_machine",
                 "Guided installation",
-                "Install an operating system unattended onto a new disk of a machine that has none: a catalog image with a guided recipe (see installer_catalog), or stock English (United States) Windows 11 media, as boxcraft-cli install does. Each consent is an explicit argument: ask the user before setting one true. Unverified Windows media is refused first with its SHA-256 to show the user. The call checks and copies the installer first, which can take minutes. Then setup runs in the background: follow it with machine_status, whose install field says when it is finished. The result's notes say what the answer file skips and what is fetched.",
+                "Install an operating system unattended onto a new disk of a machine that has none: a catalog image with a guided recipe (see installer_catalog), or stock English (United States) Windows 11 media, as cubeo-cli install does. Each consent is an explicit argument: ask the user before setting one true. Unverified Windows media is refused first with its SHA-256 to show the user. The call checks and copies the installer first, which can take minutes. Then setup runs in the background: follow it with machine_status, whose install field says when it is finished. The result's notes say what the answer file skips and what is fetched.",
                 install,
                 Effect::Files,
             ),

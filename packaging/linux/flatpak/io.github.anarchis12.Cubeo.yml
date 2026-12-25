@@ -4,10 +4,10 @@
 #
 #   curl -fsSLO https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
 #   python3 flatpak-cargo-generator.py Cargo.lock -o packaging/linux/flatpak/cargo-sources.json
-#   flatpak-builder --user --install --force-clean build-flatpak packaging/linux/flatpak/ai.storyteller.boxcraft.yml
-#   flatpak run ai.storyteller.boxcraft
+#   flatpak-builder --user --install --force-clean build-flatpak packaging/linux/flatpak/io.github.anarchis12.Cubeo.yml
+#   flatpak run io.github.anarchis12.Cubeo
 #
-# The release's .flatpak bundles are built from ai.storyteller.boxcraft.bundle.yml instead (it
+# The release's .flatpak bundles are built from io.github.anarchis12.Cubeo.bundle.yml instead (it
 # repackages the Linux tarball); keep runtime-version and finish-args identical in both.
 #
 # What works in the sandbox as scaffolded: the manager window, the machine library, creating and
@@ -22,13 +22,13 @@
 #   - guided setup: no xorriso (openssl is in the runtime)
 #   - Secure Boot: no Secure Boot firmware is kept
 #   - USB and GPU passthrough: the sandbox hides /dev/bus/usb, the IOMMU groups and /dev/vfio
-id: ai.storyteller.boxcraft
+id: io.github.anarchis12.Cubeo
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-command: boxcraft
+command: cubeo
 finish-args:
   # Display: Wayland first; X11 only when no Wayland compositor is running.
   - --socket=wayland
@@ -47,7 +47,7 @@ finish-args:
   # Deliberately absent: host or home filesystem access, and org.freedesktop.Flatpak
   # (flatpak-spawn --host), which would run the host's QEMU outside the sandbox. The machine
   # library, downloaded media and disks live in the app's own data directory
-  # (~/.var/app/ai.storyteller.boxcraft/data); an ISO, a floppy image or a folder to share that
+  # (~/.var/app/io.github.anarchis12.Cubeo/data); an ISO, a floppy image or a folder to share that
   # the user picks arrives through the file-chooser portal. Help → Check for Updates only asks
   # GitHub, which --share=network covers; the suite's updater permissions are not requested.
 build-options:
@@ -55,8 +55,8 @@ build-options:
 modules:
   # QEMU and the libraries the freedesktop runtime lacks, from their published releases, with the
   # configure options of packaging/qemu/build.sh (keep the two lists the same). QEMU lands in
-  # /app/lib/boxcraft/qemu, beside BoxCraft's own programs, where crates/model's tools lookup
-  # finds it; its notices and source offer are in share/doc/boxcraft-qemu there
+  # /app/lib/cubeo/qemu, beside BoxCraft's own programs, where crates/model's tools lookup
+  # finds it; its notices and source offer are in share/doc/cubeo-qemu there
   # (docs/BUNDLED-SOFTWARE.md). glib, pixman, nettle, zlib, libusb and libpulse come from the
   # runtime. swtpm, virtiofsd and xorriso are not bundled, so the TPM option and guided setup stay
   # unavailable in the Flatpak. Shared folders use QEMU's own 9p server and need none of them.
@@ -64,7 +64,7 @@ modules:
     buildsystem: meson
     config-opts: [--libdir=lib]
     post-install:
-      - install -Dm644 "$FLATPAK_BUILDER_BUILDDIR/LICENSE" /app/share/doc/boxcraft-qemu-libs/libslirp-LICENSE
+      - install -Dm644 "$FLATPAK_BUILDER_BUILDDIR/LICENSE" /app/share/doc/cubeo-qemu-libs/libslirp-LICENSE
     sources:
       - type: archive
         url: https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.tar.gz
@@ -73,7 +73,7 @@ modules:
     buildsystem: meson
     config-opts: [--libdir=lib, -Dtools=false, -Dpython=disabled, -Dtests=false, -Dvalgrind=disabled, -Dyaml=disabled]
     post-install:
-      - cd "$FLATPAK_BUILDER_BUILDDIR" && for f in README.license BSD-2-Clause GPL; do install -Dm644 "$f" "/app/share/doc/boxcraft-qemu-libs/dtc-$f"; done
+      - cd "$FLATPAK_BUILDER_BUILDDIR" && for f in README.license BSD-2-Clause GPL; do install -Dm644 "$f" "/app/share/doc/cubeo-qemu-libs/dtc-$f"; done
     sources:
       # The SHA-256 kernel.org publishes in sha256sums.asc.
       - type: archive
@@ -90,7 +90,7 @@ modules:
   - name: qemu
     buildsystem: autotools
     config-opts:
-      - --prefix=/app/lib/boxcraft/qemu
+      - --prefix=/app/lib/cubeo/qemu
       - --libdir=lib
       - --target-list=x86_64-softmmu,i386-softmmu,aarch64-softmmu
       - --without-default-features
@@ -132,17 +132,17 @@ modules:
       - --enable-libusb
     post-install:
       - >-
-        Q=/app/lib/boxcraft/qemu;
+        Q=/app/lib/cubeo/qemu;
         cd $Q/bin && for f in *; do case $f in qemu-system-x86_64|qemu-system-i386|qemu-system-aarch64|qemu-img) ;; *) rm -f $f ;; esac; done;
         cd $Q/share/qemu && for f in *; do case " bios.bin bios-256k.bin vgabios.bin vgabios-stdvga.bin vgabios-virtio.bin kvmvapic.bin linuxboot.bin linuxboot_dma.bin multiboot.bin multiboot_dma.bin pvh.bin efi-e1000.rom efi-e1000e.rom efi-rtl8139.rom efi-virtio.rom pxe-e1000.rom pxe-rtl8139.rom pxe-virtio.rom edk2-x86_64-code.fd edk2-i386-vars.fd edk2-aarch64-code.fd edk2-arm-vars.fd keymaps firmware " in *" $f "*) ;; *) rm -rf $f ;; esac; done;
         cd firmware && for f in *; do case $f in 60-edk2-x86_64.json|60-edk2-aarch64.json) ;; *) rm -f $f ;; esac; done;
         rm -rf $Q/share/applications $Q/share/icons $Q/include $Q/libexec $Q/var
-      - cd "$FLATPAK_BUILDER_BUILDDIR" && boxcraft-packaging/notices.sh . /app/lib/boxcraft/qemu "the sources this Flatpak's manifest names, which flatpak-builder --bundle-sources packs"
+      - cd "$FLATPAK_BUILDER_BUILDDIR" && boxcraft-packaging/notices.sh . /app/lib/cubeo/qemu "the sources this Flatpak's manifest names, which flatpak-builder --bundle-sources packs"
       - >-
-        D=/app/lib/boxcraft/qemu/share/doc/boxcraft-qemu;
+        D=/app/lib/cubeo/qemu/share/doc/cubeo-qemu;
         printf 'libslirp (/app/lib)\t4.9.8\tBSD-3-Clause\tlibslirp-v4.9.8.tar.gz from gitlab.freedesktop.org\n' >>$D/COMPONENTS;
         printf 'libfdt (/app/lib, from dtc)\t1.8.1\tBSD-2-Clause OR GPL-2.0-or-later\tdtc-1.8.1.tar.xz from kernel.org\n' >>$D/COMPONENTS;
-        cp /app/share/doc/boxcraft-qemu-libs/* $D/licenses/
+        cp /app/share/doc/cubeo-qemu-libs/* $D/licenses/
     sources:
       - type: archive
         url: https://download.qemu.org/qemu-11.1.4.tar.xz
@@ -152,26 +152,26 @@ modules:
       - type: dir
         path: ../../qemu
         dest: boxcraft-packaging
-  - name: boxcraft
+  - name: cubeo
     buildsystem: simple
     build-options:
       env:
-        CARGO_HOME: /run/build/boxcraft/cargo
+        CARGO_HOME: /run/build/cubeo/cargo
         CARGO_NET_OFFLINE: 'true'
     build-commands:
-      - cargo --offline build --release --locked -p boxcraft -p boxcraft-cli -p boxcraft-server
+      - cargo --offline build --release --locked -p cubeo -p cubeo-cli -p cubeo-server
       # The programs and the osinfo-db snapshot sit together; bin/ holds links.
-      - install -d /app/bin /app/lib/boxcraft/osinfo-db
-      - for exe in boxcraft boxcraft-cli boxcraft-server; do install -m755 "target/release/$exe" /app/lib/boxcraft/ && ln -s "../lib/boxcraft/$exe" "/app/bin/$exe"; done
-      - install -m644 crates/io/assets/osinfo-db/*.tar.xz /app/lib/boxcraft/osinfo-db/
-      - install -Dm644 -t /app/share/doc/boxcraft LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md
-      - install -Dm644 packaging/linux/ai.storyteller.boxcraft.desktop /app/share/applications/ai.storyteller.boxcraft.desktop
+      - install -d /app/bin /app/lib/cubeo/osinfo-db
+      - for exe in cubeo cubeo-cli cubeo-server; do install -m755 "target/release/$exe" /app/lib/cubeo/ && ln -s "../lib/cubeo/$exe" "/app/bin/$exe"; done
+      - install -m644 crates/io/assets/osinfo-db/*.tar.xz /app/lib/cubeo/osinfo-db/
+      - install -Dm644 -t /app/share/doc/cubeo LICENSE-MIT LICENSE-APACHE ATTRIBUTION.md
+      - install -Dm644 packaging/linux/io.github.anarchis12.Cubeo.desktop /app/share/applications/io.github.anarchis12.Cubeo.desktop
       - mkdir -p /app/share/icons && cp -R assets/app-icon/hicolor /app/share/icons/
       - >-
         version=$(awk '/^\[/{p=($0=="[workspace.package]");next} p&&$1=="version"{gsub(/[" ]/,"",$3);print $3;exit}' Cargo.toml);
         install -d /app/share/metainfo;
         sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/"
-        packaging/linux/ai.storyteller.boxcraft.metainfo.xml.in > /app/share/metainfo/ai.storyteller.boxcraft.metainfo.xml
+        packaging/linux/io.github.anarchis12.Cubeo.metainfo.xml.in > /app/share/metainfo/io.github.anarchis12.Cubeo.metainfo.xml
     sources:
       - type: dir
         path: ../../..

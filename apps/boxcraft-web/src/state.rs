@@ -1,7 +1,7 @@
 //! Remote-server-only browser state machine for `boxcraft-web`.
 //!
 //! Browsers cannot access local hypervisors or disk images; this client only talks to an explicit,
-//! authenticated `boxcraft-server web` endpoint over HTTP(S).
+//! authenticated `cubeo-server web` endpoint over HTTP(S).
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 use boxcraft_model::{Machine, MachineId};
 use boxcraft_remote::{

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LINUX = ROOT / "packaging/linux"
-CHANNEL = ROOT / "apps/boxcraft/src/build_flavor.rs"
+CHANNEL = ROOT / "apps/cubeo/src/build_flavor.rs"
 
 EXEC = 'exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_root" -- "$@"'
 PROFILE_ROOT = 'profile_root="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}/boxcraft-nightly"'
@@ -44,14 +44,14 @@ def launchers():
 
 
 TAR_LAUNCHER = LINUX / "nightly-launch.sh"
-TAR_IDENTITY = "ai.storyteller.boxcraft.nightly"
+TAR_IDENTITY = "io.github.anarchis12.Cubeo.nightly"
 RECORDER = '#!/bin/sh\nfor arg in "$@"; do printf "<%s>\\n" "$arg"; done\n'
 
 
 DEFAULTS = {
-    "APP_ID": "ai.storyteller.boxcraft",
-    "NIGHTLY_APP_ID": "ai.storyteller.boxcraft.nightly-v1",
-    "NIGHTLY_PACKAGE_ID": "ai.storyteller.boxcraft.nightly",
+    "APP_ID": "io.github.anarchis12.Cubeo",
+    "NIGHTLY_APP_ID": "io.github.anarchis12.Cubeo.nightly-v1",
+    "NIGHTLY_PACKAGE_ID": "io.github.anarchis12.Cubeo.nightly",
 }
 
 
@@ -96,7 +96,7 @@ class LinuxLaunchers(unittest.TestCase):
         self.assertIn(f"StartupWMClass={app_id}", package)
         self.assertIn(f"StartupWMClass={app_id}", flatpak)
         # The stable entry keeps its own class, so the two windows never share one.
-        stable = (LINUX / "ai.storyteller.boxcraft.desktop").read_text(encoding="utf-8")
+        stable = (LINUX / "io.github.anarchis12.Cubeo.desktop").read_text(encoding="utf-8")
         self.assertIn(f"StartupWMClass={constant('APP_ID')}\n", stable)
 
     def test_the_flatpak_bundle_id_is_the_nightly_package_id(self):
@@ -112,7 +112,7 @@ class LinuxLaunchers(unittest.TestCase):
         self.assertIn('"README.md",', policy)
         nightly = (LINUX / "nightly.sh").read_text(encoding="utf-8")
         self.assertIn('cp "$NIGHTLY_GUI" "$STAGE/boxcraft-bin"', nightly)
-        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/boxcraft"', nightly,
+        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/cubeo"', nightly,
                       "the tar installs the canonical template, not its own copy of the protocol")
 
     def test_every_format_passes_an_existing_profile_pair_through(self):

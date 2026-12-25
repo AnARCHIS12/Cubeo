@@ -5,7 +5,7 @@
 //! plus the matching `BOXCRAFT_BUILD_SHA` and `BOXCRAFT_BUILD_DATE`. Unset, empty or `stable`
 //! is the stable build; anything else is a build error, so a runtime environment cannot promote it.
 //!
-//! The icon and VERSIONINFO go into `boxcraft.exe` only. A missing resource compiler is a
+//! The icon and VERSIONINFO go into `cubeo.exe` only. A missing resource compiler is a
 //! warning, so a cross-compile from macOS or Linux still links, unless `BOXCRAFT_REQUIRE_WINRES=1`
 //! (set by the release workflow) turns it into an error.
 
@@ -98,8 +98,8 @@ fn main() {
         )
         .set("CompanyName", "Learning Machines LLC")
         .set("LegalCopyright", "Copyright (c) the BoxCraft authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "boxcraft.exe")
-        .set("InternalName", "boxcraft");
+        .set("OriginalFilename", "cubeo.exe")
+        .set("InternalName", "cubeo");
     if nightly {
         // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);
@@ -108,6 +108,6 @@ fn main() {
         if std::env::var_os("BOXCRAFT_REQUIRE_WINRES").is_some() {
             die(&format!("embedding Windows resources failed: {e}"));
         }
-        println!("cargo:warning=boxcraft.exe built without icon/version resources: {e}");
+        println!("cargo:warning=cubeo.exe built without icon/version resources: {e}");
     }
 }

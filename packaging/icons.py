@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the packaged stable and nightly icons from the masters in assets/.
 
-Writes assets/app-icon/hicolor/<size>/apps/ai.storyteller.boxcraft.png for the Linux packages and
+Writes assets/app-icon/hicolor/<size>/apps/io.github.anarchis12.Cubeo.png for the Linux packages and
 assets/app-icon/boxcraft.ico for the Windows installer from assets/boxcraft-icon.png. Also writes
 the nightly packaged icons (assets/app-icon/boxcraft-nightly.png, boxcraft-nightly.ico and
 boxcraft-nightly.icns) from assets/boxcraft-icon-nightly.png and
@@ -48,7 +48,7 @@ def write_icns(source: Image.Image, target: Path) -> None:
 
 source = Image.open(ROOT / "assets" / "boxcraft-icon.png").convert("RGBA")
 for size in (16, 24, 32, 48, 64, 128, 256, 512):
-    target = OUT / "hicolor" / f"{size}x{size}" / "apps" / "ai.storyteller.boxcraft.png"
+    target = OUT / "hicolor" / f"{size}x{size}" / "apps" / "io.github.anarchis12.Cubeo.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     source.resize((size, size), Image.LANCZOS).save(target, optimize=True)
 source.save(OUT / "boxcraft.ico", sizes=ICO_SIZES)

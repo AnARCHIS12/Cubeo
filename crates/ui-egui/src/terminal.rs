@@ -1,6 +1,6 @@
 //! The console's serial terminal: a text view of a disk guest's serial socket, for a guest whose
 //! console is its serial port. It is one client of the socket while it shows, through the engine,
-//! as `boxcraft-cli serial-send` and MCP's `serial_send` are.
+//! as `cubeo-cli serial-send` and MCP's `serial_send` are.
 use super::*;
 use boxcraft_engine::SerialTerminal;
 use boxcraft_engine::terminal::Screen;

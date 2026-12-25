@@ -6,12 +6,12 @@ guest files or console traffic pass through a BoxCraft service.
 
 ## Set up the host
 
-Install `boxcraft-server` built from this revision and the OS's OpenSSH Server.
+Install `cubeo-server` built from this revision and the OS's OpenSSH Server.
 Use a dedicated unprivileged host account and library. Register the fixed
 subsystem in the host's `sshd_config`:
 
 ```text
-Subsystem boxcraft-provider /opt/boxcraft/boxcraft-server --library /var/lib/boxcraft/library.json
+Subsystem boxcraft-provider /opt/boxcraft/cubeo-server --library /var/lib/cubeo/library.json
 ```
 
 On Windows use [Windows OpenSSH Server](https://learn.microsoft.com/windows-server/administration/openssh/openssh_server_configuration),
@@ -20,7 +20,7 @@ executable in an administrator-controlled location whose path has no spaces
 ([Windows OpenSSH subsystem caveat](https://learn.microsoft.com/powershell/scripting/learn/remoting/ssh-remoting-in-powershell)):
 
 ```text
-Subsystem boxcraft-provider C:/BoxCraft/boxcraft-server.exe
+Subsystem boxcraft-provider C:/BoxCraft/cubeo-server.exe
 ```
 
 With no `--library`, the provider uses the SSH account's default BoxCraft
@@ -28,7 +28,7 @@ library. Validate the OpenSSH configuration and restart or reload OpenSSH
 through your normal host administration procedure. BoxCraft does not open a
 second listener. As an alternative to the standalone binary, the desktop
 executable can be the subsystem with `--serve-provider`; it runs the same
-protocol without opening a window. Prefer `boxcraft-server.exe` on Windows.
+protocol without opening a window. Prefer `cubeo-server.exe` on Windows.
 
 Authenticate with public keys: create a client key locally using OpenSSH
 (`ssh-keygen -t ed25519 -f ~/.ssh/boxcraft_provider`), and install **only its
@@ -67,9 +67,9 @@ known-hosts checks and accepts `--ssh-config FILE` for an alternate client
 configuration:
 
 ```sh
-boxcraft-cli remote boxcraft-lab host
-boxcraft-cli remote boxcraft-lab list
-boxcraft-cli remote boxcraft-lab status 00000000-0000-0000-0000-000000000000
+cubeo-cli remote boxcraft-lab host
+cubeo-cli remote boxcraft-lab list
+cubeo-cli remote boxcraft-lab status 00000000-0000-0000-0000-000000000000
 ```
 
 Host, inventory and definition status use the same protocol on supported builds
@@ -92,7 +92,7 @@ hypervisor in the browser. On the machine that owns the VMs, run the native
 BoxCraft server:
 
 ```sh
-boxcraft-server web --library /path/to/lab.json --token-file /private/path/token \
+cubeo-server web --library /path/to/lab.json --token-file /private/path/token \
   --static-dir /path/to/built-boxcraft-web --allow-power --allow-preview --allow-input
 ```
 
@@ -161,7 +161,7 @@ What SSH and the remote shell wrote to stderr is kept out of the message. Add `-
 before the request to print it after the error:
 
 ```sh
-boxcraft-cli remote boxcraft-lab --diagnostics host
+cubeo-cli remote boxcraft-lab --diagnostics host
 ```
 
 The desktop marks the message as an error, reads it out to a screen reader, and shows this
@@ -192,12 +192,12 @@ BoxCraft never guesses the kind of a host from its name. `host`, `list` and the 
 library, so `status`, `start` and `power` go straight to that kind.
 
 ```sh
-boxcraft-cli remote lab-node host
-boxcraft-cli remote lab-node list
-boxcraft-cli remote lab-node status 100
-boxcraft-cli remote lab-node --allow-power start 100
-boxcraft-cli remote lab-node --allow-power power 100 shutdown
-boxcraft-cli remote lab-node --allow-power power 100 off --confirm
+cubeo-cli remote lab-node host
+cubeo-cli remote lab-node list
+cubeo-cli remote lab-node status 100
+cubeo-cli remote lab-node --allow-power start 100
+cubeo-cli remote lab-node --allow-power power 100 shutdown
+cubeo-cli remote lab-node --allow-power power 100 off --confirm
 ```
 
 | Request | Command run on the node |
@@ -234,8 +234,8 @@ only its published documentation.
 Check BoxCraft's side without a node (the script puts a stand-in named `ssh` first on `PATH`):
 
 ```sh
-cargo build --locked -p boxcraft-cli
-python3 scripts/smoke-node.py target/debug/boxcraft-cli
+cargo build --locked -p cubeo-cli
+python3 scripts/smoke-node.py target/debug/cubeo-cli
 ```
 
 ## Verify independent provider sessions
@@ -246,8 +246,8 @@ sparse disk, never connects to an existing VM, and tests only the provider
 process lifetime (not SSH authentication):
 
 ```sh
-cargo build --locked -p boxcraft-cli -p boxcraft-server
-python3 scripts/smoke-provider.py target/debug/boxcraft-cli target/debug/boxcraft-server
+cargo build --locked -p cubeo-cli -p cubeo-server
+python3 scripts/smoke-provider.py target/debug/cubeo-cli target/debug/cubeo-server
 ```
 
 The fixture checks that a disk guest survives the start process exiting, that

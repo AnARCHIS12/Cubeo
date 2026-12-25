@@ -1,6 +1,6 @@
 //! Transport-independent BoxCraft remote provider wire types and bounded URL validation.
 //!
-//! Used by native OpenSSH/HTTP providers (`boxcraft-provider`, `boxcraft-server`) and the
+//! Used by native OpenSSH/HTTP providers (`boxcraft-provider`, `cubeo-server`) and the
 //! browser-only WebAssembly client (`boxcraft-web`). Performs no network, process, or filesystem
 //! I/O so it compiles cleanly for `wasm32-unknown-unknown`.
 
@@ -399,7 +399,7 @@ pub struct Capabilities {
     pub interactive_console: bool,
 }
 
-/// Validated `http://` or `https://` base URL for a `boxcraft-server web` endpoint or browser origin.
+/// Validated `http://` or `https://` base URL for a `cubeo-server web` endpoint or browser origin.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServerUrl {
     tls: bool,
