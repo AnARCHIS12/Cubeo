@@ -419,7 +419,7 @@ mod tests {
     fn type_clipboard_menu_item_tracks_availability_and_blocking() {
         let view = View::default();
         let entry = |options: Options| {
-            view.entries(options)
+            view.entries(options, &[])
                 .into_iter()
                 .flat_map(|(_, items)| items)
                 .find(|entry| entry.id == "boxcraft.keys.type-clipboard")

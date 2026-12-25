@@ -3386,7 +3386,6 @@ fn live_startup_ready_requires_both_running_process_and_answering_display_socket
         network: false,
         clipboard: Default::default(),
         live: true,
-        disposable: false,
         emulated: false,
         balloon: false,
     };
