@@ -115,7 +115,7 @@ fn macos_shortfall(disk_gib: Option<u32>, library_free: u64, download: Option<Do
             bytes => format!("the {} download and {room}", gib(bytes)),
         };
         let capacity_note = if disk > working {
-            " The disk grows as the guest writes, but BoxCraft checks that there is room for its full capacity."
+            " The disk grows as the guest writes, but Cubeo checks that there is room for its full capacity."
         } else {
             ""
         };

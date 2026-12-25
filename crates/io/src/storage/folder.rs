@@ -199,7 +199,7 @@ fn check_with(dir: &Path, ours: impl Fn(&str, Kind) -> bool) -> Result<(), Error
                                delete again."
                     .to_owned(),
                 "hyperv-background" => "A Hyper-V VM may still use this disk: hyperv-background is in its folder. \
-                                        Open BoxCraft so that it removes the VM, then delete again."
+                                        Open Cubeo so that it removes the VM, then delete again."
                     .to_owned(),
                 "suspend.state" | "suspend.json" => "The guest of this disk is suspended. Resume it and shut it \
                                                      down, or discard its saved state, then delete again."

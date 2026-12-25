@@ -134,16 +134,16 @@ pub fn add_drivers(media: Media) -> String {
 /// Said before guided setup attaches the driver disc. `bundled` says whether it is made from the
 /// drivers this package carries, or downloaded.
 pub fn drivers_notice(bundled: bool) -> String {
-    const AFTER: &str = "From the first start from disk the machine has VirtIO graphics, whose driver is among them, for screen sizes other than 800 × 600, unless its display was chosen in Settings. The first sign-in also installs the disc's QEMU guest agent as a service, so BoxCraft can set the guest's clock and ask for its address.";
+    const AFTER: &str = "From the first start from disk the machine has VirtIO graphics, whose driver is among them, for screen sizes other than 800 × 600, unless its display was chosen in Settings. The first sign-in also installs the disc's QEMU guest agent as a service, so Cubeo can set the guest's clock and ask for its address.";
     let disc = crate::catalog::virtio_win();
     if bundled {
         return format!(
-            "Windows has no driver for this machine's VirtIO network adapter. Guided setup attaches a disc of the Windows 10 and 11 drivers from {}, which the Fedora Project publishes and this BoxCraft package carries, checked against the list built into BoxCraft, and the answer file adds its drivers to Windows. {AFTER} Nothing is downloaded.",
+            "Windows has no driver for this machine's VirtIO network adapter. Guided setup attaches a disc of the Windows 10 and 11 drivers from {}, which the Fedora Project publishes and this Cubeo package carries, checked against the list built into Cubeo, and the answer file adds its drivers to Windows. {AFTER} Nothing is downloaded.",
             disc.name
         );
     }
     format!(
-        "Windows has no driver for this machine's VirtIO network adapter. Guided setup attaches the {} disc ({} MiB, {}), which the Fedora Project publishes, and the answer file adds its drivers to Windows. {AFTER} This BoxCraft carries no copy of its drivers, so the disc is downloaded once into the library's Media folder and its SHA-256 is checked before it is used.",
+        "Windows has no driver for this machine's VirtIO network adapter. Guided setup attaches the {} disc ({} MiB, {}), which the Fedora Project publishes, and the answer file adds its drivers to Windows. {AFTER} This Cubeo carries no copy of its drivers, so the disc is downloaded once into the library's Media folder and its SHA-256 is checked before it is used.",
         disc.name,
         disc.iso_size.div_ceil(1 << 20),
         disc.url
@@ -154,7 +154,7 @@ pub fn drivers_notice(bundled: bool) -> String {
 /// the answer file skips for this machine, where the password goes, and whether the driver disc is
 /// used: `drivers` is `None` without it, and otherwise whether it is made from bundled drivers.
 pub fn notice(target: Target, drivers: Option<bool>) -> String {
-    const KEY: &str = "BoxCraft presses a key once at the disc's \"Press any key to boot from CD or DVD\" prompt.";
+    const KEY: &str = "Cubeo presses a key once at the disc's \"Press any key to boot from CD or DVD\" prompt.";
     let checks = match target {
         Target::Uefi => format!(
             "This machine has UEFI with Secure Boot firmware and a TPM 2.0 device, so Windows Setup runs its own checks and the answer file skips none of them. {KEY}"
@@ -181,7 +181,7 @@ pub fn notice(target: Target, drivers: Option<bool>) -> String {
     )
 }
 
-pub const UNVERIFIED: &str = "BoxCraft cannot verify a Windows image. Compare its SHA-256 with the value Microsoft publishes, then confirm that you trust this file.";
+pub const UNVERIFIED: &str = "Cubeo cannot verify a Windows image. Compare its SHA-256 with the value Microsoft publishes, then confirm that you trust this file.";
 
 const LOCALE: &str = "<InputLocale>en-US</InputLocale><SystemLocale>en-US</SystemLocale><UILanguage>en-US</UILanguage><UserLocale>en-US</UserLocale>";
 

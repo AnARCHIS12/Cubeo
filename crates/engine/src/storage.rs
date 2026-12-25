@@ -413,7 +413,7 @@ impl Manager {
             }
             (None, Some(name)) => {
                 notes.push(
-                    "This folder was kept before BoxCraft saved definitions, so CPUs, memory, the guest label and \
+                    "This folder was kept before Cubeo saved definitions, so CPUs, memory, the guest label and \
                      every setting other than the disk are a new machine's. Data disks in the folder are not \
                      attached."
                         .to_owned(),
@@ -429,7 +429,7 @@ impl Manager {
                 }
             }
             (None, None) => {
-                return Err("This folder was kept before BoxCraft saved definitions, so it has no name. Give \
+                return Err("This folder was kept before Cubeo saved definitions, so it has no name. Give \
                      the machine a name to restore it."
                     .into());
             }

@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 /// What Microsoft supports, said wherever the setting is offered.
 pub const SUPPORT: &str = "Microsoft supports GPU partitioning only on Windows Server 2025 hosts with the GPUs it lists. On Windows 10 and 11 Pro, Enterprise and Education it is not supported by Microsoft, though it often works with current Intel, NVIDIA and AMD drivers.";
 /// Why a Linux guest is refused.
-pub const LINUX_GUEST: &str = "A Linux guest needs Microsoft's dxgkrnl kernel driver, which is not part of the upstream Linux kernel, to use a GPU partition. BoxCraft offers GPU partitioning for Windows 10 and 11 guests only.";
+pub const LINUX_GUEST: &str = "A Linux guest needs Microsoft's dxgkrnl kernel driver, which is not part of the upstream Linux kernel, to use a GPU partition. Cubeo offers GPU partitioning for Windows 10 and 11 guests only.";
 /// Below 4 GiB, in MiB: Microsoft's Discrete Device Assignment example uses 3 GB. The documented range is 128 to 3584.
 pub const LOW_MMIO_MIB: u64 = 3072;
 /// Above 4 GiB, in MiB: Microsoft's Discrete Device Assignment example value for one GPU.
@@ -147,7 +147,7 @@ pub fn report(v2: Result<&dyn Cim, String>, cimv2: Option<&dyn Cim>) -> GpuParti
             if gpus.len() > 1 {
                 report
                     .steps
-                    .push("Hyper-V picks which GPU a partition comes from. BoxCraft does not choose one yet.".into());
+                    .push("Hyper-V picks which GPU a partition comes from. Cubeo does not choose one yet.".into());
             }
             report.gpus = gpus;
         }
@@ -301,7 +301,7 @@ fn returned(code: u64) -> &'static str {
     }
 }
 
-const ACCESS: &str = "Hyper-V denied this account access. Add it to the Hyper-V Administrators group, then sign out and back in. If it is already a member, Windows may want an administrator for this: sign in as one and start BoxCraft normally. BoxCraft never elevates itself.";
+const ACCESS: &str = "Hyper-V denied this account access. Add it to the Hyper-V Administrators group, then sign out and back in. If it is already a member, Windows may want an administrator for this: sign in as one and start Cubeo normally. Cubeo never elevates itself.";
 
 /// Call a method and wait for its job, if it started one. Returns the out parameters.
 pub(crate) fn run(
@@ -634,7 +634,7 @@ pub fn driver_files(folder: &std::path::Path) -> Result<Vec<(std::path::PathBuf,
             let entry = entry.map_err(|e| e.to_string())?;
             let kind = entry.file_type().map_err(|e| e.to_string())?;
             if kind.is_symlink() {
-                return Err(format!("{} is a link. BoxCraft copies only regular files.", entry.path().display()));
+                return Err(format!("{} is a link. Cubeo copies only regular files.", entry.path().display()));
             } else if kind.is_dir() {
                 pending.push(entry.path());
             } else if kind.is_file() {

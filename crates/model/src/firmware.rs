@@ -466,7 +466,7 @@ pub fn missing(secure: SecureBoot) -> String {
     if secure != SecureBoot::Off {
         if crate::tools::sandboxed() {
             return "This Flatpak includes no Secure Boot firmware, and its sandbox cannot use the system's. Set Secure \
-                    Boot to off, or use BoxCraft outside Flatpak."
+                    Boot to off, or use Cubeo outside Flatpak."
                 .into();
         }
         return format!(

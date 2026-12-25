@@ -35,10 +35,10 @@ pub fn is_interactive(args: &[OsString], suppress_dialog: bool) -> bool {
 pub fn failure_message(error: &ProfileError) -> String {
     let advice = match error {
         ProfileError::PortableModeUnsupported { path, .. } => format!(
-            "BoxCraft Nightly uses a separate settings profile and cannot run in portable mode.\nRemove this portable marker and restart BoxCraft Nightly:\n{}",
+            "Cubeo Nightly uses a separate settings profile and cannot run in portable mode.\nRemove this portable marker and restart Cubeo Nightly:\n{}",
             path.display()
         ),
-        _ => "BoxCraft could not prepare its launch profile and has not started.".to_owned(),
+        _ => "Cubeo could not prepare its launch profile and has not started.".to_owned(),
     };
     format!("{advice}\n\nDetails: {error}")
 }

@@ -529,14 +529,14 @@ fn gpu_readiness_at(root: &std::path::Path) -> GpuReadiness {
         let blocked = if sandboxed {
             steps.push(
                 "GPU passthrough cannot work from the Flatpak: its sandbox hides the host's IOMMU groups and \
-                 /dev/vfio, so BoxCraft cannot check or pass a card. Use BoxCraft outside Flatpak for it."
+                 /dev/vfio, so Cubeo cannot check or pass a card. Use Cubeo outside Flatpak for it."
                     .to_owned(),
             );
             Some("Not available in the Flatpak sandbox".to_owned())
         } else if this.boot_display || group.iter().any(|m| m.boot_display) {
             steps.push(
                 "The host shows its own screen on this adapter, or that could not be ruled out. Use a second GPU \
-                 for guests. BoxCraft will not take the host display."
+                 for guests. Cubeo will not take the host display."
                     .to_owned(),
             );
             Some("Boot display, or not verified as spare".to_owned())
@@ -554,7 +554,7 @@ fn gpu_readiness_at(root: &std::path::Path) -> GpuReadiness {
                 foreign.iter().map(|m| format!("{} ({})", m.address, m.name.as_deref().unwrap_or(&m.class))).collect();
             steps.push(format!(
                 "IOMMU group {} also holds {}. Move the card to a slot with its own group or use another GPU. \
-                 BoxCraft does not split a group.",
+                 Cubeo does not split a group.",
                 iommu_group.as_deref().unwrap_or("?"),
                 list.join(", ")
             ));
@@ -654,8 +654,8 @@ fn warnings(gpu: &Gpu, class: &str) -> Vec<String> {
     let mut list = Vec::new();
     if gpu.boot_display {
         list.push(
-            "This adapter shows the host's own screen, or BoxCraft cannot rule that out, so it is never passed to a \
-             guest. Passing it would need the host desktop, and BoxCraft with it, to stop."
+            "This adapter shows the host's own screen, or Cubeo cannot rule that out, so it is never passed to a \
+             guest. Passing it would need the host desktop, and Cubeo with it, to stop."
                 .to_owned(),
         );
     }
@@ -677,7 +677,7 @@ fn warnings(gpu: &Gpu, class: &str) -> Vec<String> {
         "0x1002" => list.push(format!(
             "AMD cards differ by generation in whether they reset when a guest stops (the AMD reset bug). Some need \
              the separate vendor-reset kernel module, and some can hang the host when a guest starts a second time. \
-             BoxCraft does not promise the card returns to the host. Resets the kernel offers for it: {}.",
+             Cubeo does not promise the card returns to the host. Resets the kernel offers for it: {}.",
             match gpu.reset_methods.as_deref() {
                 Some("") => "none",
                 Some(methods) => methods,

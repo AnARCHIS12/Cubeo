@@ -72,7 +72,7 @@ const SOCKET: &str = "apple-console";
 fn ask(dir: &std::path::Path, lines: &str) -> Result<(Option<Frame>, Option<Notice>), String> {
     use std::io::Write;
     let mut stream = crate::managed::socket(dir, SOCKET)
-        .map_err(|_| "This guest has no control channel. It runs in the BoxCraft desktop's console: use it there.")?;
+        .map_err(|_| "This guest has no control channel. It runs in the Cubeo desktop's console: use it there.")?;
     stream.write_all(lines.as_bytes()).map_err(|e| e.to_string())?;
     stream.shutdown(std::net::Shutdown::Write).map_err(|e| e.to_string())?;
     let slot = Mutex::new(None);

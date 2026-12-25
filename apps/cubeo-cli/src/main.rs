@@ -47,7 +47,7 @@ use std::path::{Path, PathBuf};
 #[derive(Parser)]
 #[command(version = boxcraft_engine::BUILD_VERSION, about = "Manage Cubeo definitions and inspect the host")]
 struct Cli {
-    /// Inventory file. Defaults to the per-user BoxCraft data directory.
+    /// Inventory file. Defaults to the per-user Cubeo data directory.
     #[arg(long, global = true)]
     library: Option<PathBuf>,
     #[command(subcommand)]
@@ -56,7 +56,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Serve the local BoxCraft MCP tools over stdio. Read-only by default. Needs --automation-read-root
+    /// Serve the local Cubeo MCP tools over stdio. Read-only by default. Needs --automation-read-root
     /// and --automation-write-root: tools take host files only inside them.
     Mcp {
         /// Existing folder tools may read installer media from. Repeat for more. Required.
@@ -91,7 +91,7 @@ enum Command {
     },
     /// Report the native virtualization backend and its availability, and which QEMU is in use.
     Host,
-    /// List the third-party software bundled with BoxCraft, its licences and where its source is.
+    /// List the third-party software bundled with Cubeo, its licences and where its source is.
     Licenses {
         /// Print one licence file the list names.
         #[arg(long, value_name = "FILE")]
@@ -173,7 +173,7 @@ enum Command {
         trust_source: bool,
     },
     /// Boot a disposable ISO (no disks or network). Wait for exit. On Linux the guest has no window:
-    /// reconnect from the BoxCraft desktop or use capture, send-key and power with the same ID.
+    /// reconnect from the Cubeo desktop or use capture, send-key and power with the same ID.
     Live {
         id: MachineId,
         iso: PathBuf,
@@ -321,7 +321,7 @@ enum Command {
         accept_license: bool,
     },
     /// Start every powered-off machine marked with --autostart true, in the background, one after another (Linux
-    /// x86-64 disk guests). BoxCraft has no service that runs before login: call this from your own login script.
+    /// x86-64 disk guests). Cubeo has no service that runs before login: call this from your own login script.
     /// A machine that fails to start is listed under `failed` and the others still start.
     Autostart,
     /// Set a running disk guest's clock from this computer's, for example after the host slept (on a Linux x86-64 or Apple silicon host).
@@ -576,7 +576,7 @@ enum Command {
     },
     /// List what a Bridged disk guest can join here: host bridges and tap devices this account owns on Linux,
     /// Hyper-V virtual switches on Windows. Each one that cannot be used says why and what an administrator
-    /// would change. Reads only: BoxCraft never creates a bridge, tap or switch, or edits network configuration.
+    /// would change. Reads only: Cubeo never creates a bridge, tap or switch, or edits network configuration.
     Bridges,
     /// List Linux USB and display devices and reasons for blocked assignments.
     Devices,
@@ -663,12 +663,12 @@ enum Command {
     /// the result says where and how large. --delete-files --confirm also deletes that folder for good, with
     /// the disk of any engine, its snapshots, firmware variables, TPM state, saved state and logs, and reports
     /// `bytes_freed`. It cannot be undone, and is refused while the machine runs or its folder holds a file
-    /// BoxCraft did not put there.
+    /// Cubeo did not put there.
     Remove {
         id: MachineId,
         #[arg(long)]
         delete_files: bool,
-        /// Deprecated: the same as --delete-files. Nothing moves to BoxCraft Trash any more.
+        /// Deprecated: the same as --delete-files. Nothing moves to the old Trash folder any more.
         #[arg(long, conflicts_with = "delete_files")]
         trash_disk: bool,
         #[arg(long)]
@@ -690,7 +690,7 @@ enum Command {
     KeptDisks {
         #[arg(long, conflicts_with_all = ["restore", "trash"])]
         delete: Option<MachineId>,
-        /// Deprecated: the same as --delete. Nothing moves to BoxCraft Trash any more.
+        /// Deprecated: the same as --delete. Nothing moves to the old Trash folder any more.
         #[arg(long, conflicts_with = "restore")]
         trash: Option<MachineId>,
         #[arg(long)]
@@ -700,14 +700,14 @@ enum Command {
         #[arg(long, requires = "restore")]
         name: Option<String>,
     },
-    /// Use an SSH-configured host instead of this computer: a BoxCraft provider, or a node that
+    /// Use an SSH-configured host instead of this computer: a Cubeo provider, or a node that
     /// answers pvesh (compatible with Proxmox VE; untested against a real node).
     Remote {
         destination: remote::Destination,
         /// Use this OpenSSH configuration in place of the default.
         #[arg(long)]
         ssh_config: Option<PathBuf>,
-        /// Allow start and power requests to a pvesh node. A BoxCraft provider is allowed on its server.
+        /// Allow start and power requests to a pvesh node. A Cubeo provider is allowed on its server.
         #[arg(long)]
         allow_power: bool,
         /// After an error, also print what SSH and the remote shell reported.
@@ -753,8 +753,8 @@ enum MediaAction {
         #[arg(long)]
         confirm: bool,
     },
-    /// Delete the disk of one removed machine from BoxCraft Trash for good, or every disk in Trash without an
-    /// ID. Nothing moves to Trash any more: this empties what an earlier BoxCraft moved there. Requires --confirm.
+    /// Delete the disk of one removed machine from the old Trash folder for good, or every disk in Trash without an
+    /// ID. Nothing moves to Trash any more: this empties what an earlier version moved there. Requires --confirm.
     EmptyTrash {
         id: Option<MachineId>,
         #[arg(long)]
@@ -797,7 +797,7 @@ struct Options {
     /// modules, has no Windows guest driver and is not yet checked on physical GPUs: see 3d-readiness.
     #[arg(long)]
     display: Option<DisplayAdapter>,
-    /// The host GPU render node a 3D display draws with, such as /dev/dri/renderD129, or auto to let BoxCraft pick
+    /// The host GPU render node a 3D display draws with, such as /dev/dri/renderD129, or auto to let Cubeo pick
     /// the boot GPU's when the guest starts.
     #[arg(long)]
     render_node: Option<String>,
@@ -855,7 +855,7 @@ struct Options {
     /// true or false. Start a disk guest on Linux or a Mac even when the host has less memory available than the guest is given.
     #[arg(long)]
     overcommit: Option<bool>,
-    /// true or false. Start this Linux disk guest in the background when the BoxCraft desktop opens or
+    /// true or false. Start this Linux disk guest in the background when the Cubeo desktop opens or
     /// `cubeo-cli autostart` runs. Nothing starts before login.
     #[arg(long)]
     autostart: Option<bool>,
@@ -1777,7 +1777,7 @@ fn run(cli: Cli) -> Result<Option<Value>, Box<dyn std::error::Error>> {
                 );
             } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
                 eprintln!(
-                    "Live guest running with no window of its own. To see and use it, open BoxCraft on this library, \
+                    "Live guest running with no window of its own. To see and use it, open Cubeo on this library, \
                      select the machine and choose Reconnect, or run `cubeo-cli capture {id} FILE.png` and \
                      `cubeo-cli send-key {id} KEY`. Stop it with `cubeo-cli power {id} off --confirm` or Ctrl+C."
                 );
@@ -2008,7 +2008,7 @@ fn emit(text: &str) -> Result<(), Box<dyn std::error::Error>> {
     output.write_all(text.as_bytes()).and_then(|()| output.flush()).map_err(StdoutClosed::or_error)
 }
 
-/// A machine on a remote host: a UUID in a BoxCraft library, or a VM number on a pvesh node.
+/// A machine on a remote host: a UUID in a Cubeo library, or a VM number on a pvesh node.
 #[derive(Clone)]
 enum RemoteId {
     Machine(MachineId),
@@ -2046,7 +2046,7 @@ enum RemoteRequest {
     },
 }
 
-/// A UUID can only name a BoxCraft machine and a VM number only a pvesh node's, so those go
+/// A UUID can only name a Cubeo machine and a VM number only a pvesh node's, so those go
 /// straight to their kind. `host` and `list` name nothing: they ask the provider, then the node.
 fn remote_request(
     destination: &remote::Destination,

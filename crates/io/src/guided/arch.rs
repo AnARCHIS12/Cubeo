@@ -30,8 +30,8 @@ fn script(user: &str, hostname: &str, hash: &str) -> String {
         "#!/bin/bash
 set -euo pipefail
 exec >/dev/tty1 2>&1
-trap 'echo; echo BoxCraft setup failed. Read the messages above, then power off.' ERR
-echo 'BoxCraft is installing Arch Linux. Packages come from {server}.'
+trap 'echo; echo Cubeo setup failed. Read the messages above, then power off.' ERR
+echo 'Cubeo is installing Arch Linux. Packages come from {server}.'
 systemctl stop reflector.service || true
 echo 'Server = https://{server}/$repo/os/$arch' >/etc/pacman.d/mirrorlist
 systemctl start pacman-init.service

@@ -57,7 +57,7 @@ pub fn directory(path: &Path, id: MachineId) -> Result<PathBuf, Error> {
             Ok(md) if md.is_dir() && md.uid() == rustix::process::geteuid().as_raw() && md.mode() & 0o077 == 0 => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
-            Ok(_) => return Err(disk_error("Expected private BoxCraft machine directories")),
+            Ok(_) => return Err(disk_error("Expected private Cubeo machine directories")),
         }
     }
     Ok(dir)
@@ -69,12 +69,12 @@ fn owned_file(path: &Path) -> Result<File, Error> {
         md.is_file() && md.nlink() == 1 && md.uid() == rustix::process::geteuid().as_raw() && md.mode() & 0o077 == 0
     };
     if !private(&md) {
-        return Err(disk_error("Expected a private regular BoxCraft disk file"));
+        return Err(disk_error("Expected a private regular Cubeo disk file"));
     }
     let fd = OpenOptions::new().read(true).custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32).open(path)?;
     let opened = fd.metadata()?;
     if !private(&opened) || md.ino() != opened.ino() || md.dev() != opened.dev() {
-        return Err(disk_error("BoxCraft disk file changed while opening"));
+        return Err(disk_error("Cubeo disk file changed while opening"));
     }
     Ok(fd)
 }

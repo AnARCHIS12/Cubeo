@@ -3,8 +3,8 @@
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
-pub const NO_BUNDLE: &str = "No QEMU is bundled with this copy of BoxCraft. It runs the QEMU installed on this computer, \
-     if any, which keeps its own licence and source. BoxCraft itself is MIT OR Apache-2.0.";
+pub const NO_BUNDLE: &str = "No QEMU is bundled with this copy of Cubeo. It runs the QEMU installed on this computer, \
+     if any, which keeps its own licence and source. Cubeo itself is MIT OR Apache-2.0.";
 
 #[derive(Debug, Serialize)]
 pub struct ThirdParty {
@@ -71,8 +71,8 @@ pub fn third_party_in(doc: Option<&Path>) -> ThirdParty {
         Some(Bundle { folder: doc.to_path_buf(), components, source_offer: read(&doc.join("SOURCE-OFFER"))?, licenses })
     });
     let note = match bundle {
-        Some(_) => "This copy of BoxCraft includes QEMU and the firmware and libraries below as separate programs, each \
-                    under its own licence. BoxCraft starts them and never links them. BoxCraft itself is MIT OR Apache-2.0."
+        Some(_) => "This copy of Cubeo includes QEMU and the firmware and libraries below as separate programs, each \
+                    under its own licence. Cubeo starts them and never links them. Cubeo itself is MIT OR Apache-2.0."
             .into(),
         None => NO_BUNDLE.into(),
     };

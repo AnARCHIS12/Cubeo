@@ -29,7 +29,7 @@ pub fn qemu() -> Result<Found, String> {
     let installed = std::env::var_os("ProgramFiles").map(|dir| Path::new(&dir).join("qemu").join(QEMU));
     let installed = installed.filter(|path| path.is_file()).map(|path| Found { path, origin: Origin::System });
     bundled.or(installed).or(found).ok_or_else(|| {
-        "QEMU for Windows was not found. Install it from qemu.org into C:\\Program Files\\qemu, then reopen BoxCraft."
+        "QEMU for Windows was not found. Install it from qemu.org into C:\\Program Files\\qemu, then reopen Cubeo."
             .into()
     })
 }

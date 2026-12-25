@@ -66,7 +66,7 @@ pub fn directory(path: &Path, id: MachineId) -> Result<PathBuf, Error> {
             Ok(md) if md.is_dir() => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
-            Ok(_) => return Err(disk_error("Expected real BoxCraft machine directories")),
+            Ok(_) => return Err(disk_error("Expected real Cubeo machine directories")),
         }
     }
     Ok(dir)
@@ -74,7 +74,7 @@ pub fn directory(path: &Path, id: MachineId) -> Result<PathBuf, Error> {
 
 fn owned_file(path: &Path) -> Result<File, Error> {
     if !fs::symlink_metadata(path)?.is_file() {
-        return Err(disk_error("Expected a regular BoxCraft disk file"));
+        return Err(disk_error("Expected a regular Cubeo disk file"));
     }
     Ok(File::open(path)?)
 }
@@ -165,7 +165,7 @@ fn image_file(image: &Path) -> Result<(), Error> {
     let mut signature = [0; 8];
     owned_file(image)?.read_exact(&mut signature)?;
     if &signature != SIGNATURE {
-        return Err(disk_error("The BoxCraft disk is not a VHDX image"));
+        return Err(disk_error("The Cubeo disk is not a VHDX image"));
     }
     Ok(())
 }

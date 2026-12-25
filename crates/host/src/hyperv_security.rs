@@ -82,7 +82,7 @@ pub fn plan(config: &Definition, firmware: Firmware) -> Result<Security, String>
     Ok(security)
 }
 
-pub const GUARDIAN_REFUSED: &str = "Windows did not let BoxCraft make the local key protector guardian (UntrustedGuardian) that a Hyper-V TPM needs. Hyper-V Administrators membership may not be enough for this: an administrator can make it once, by turning on the TPM of any Generation 2 VM in Hyper-V Manager (Settings → Security), then start this machine again. BoxCraft never elevates itself. Or turn the TPM off in Settings → Security.";
+pub const GUARDIAN_REFUSED: &str = "Windows did not let Cubeo make the local key protector guardian (UntrustedGuardian) that a Hyper-V TPM needs. Hyper-V Administrators membership may not be enough for this: an administrator can make it once, by turning on the TPM of any Generation 2 VM in Hyper-V Manager (Settings → Security), then start this machine again. Cubeo never elevates itself. Or turn the TPM off in Settings → Security.";
 pub const NO_HGS: &str = "This Windows has no Host Guardian client (root\\Microsoft\\Windows\\Hgs), which a Hyper-V TPM needs for its key protector. Turn the TPM off in Settings → Security.";
 
 /// The local guardian, made when there is none. Only one that holds its signing key can own a key protector.
