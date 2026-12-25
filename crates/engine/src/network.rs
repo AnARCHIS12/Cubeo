@@ -136,6 +136,12 @@ impl Manager {
         }
         let mut next = self.library.clone();
         next.networks.remove(index);
+        // A later network of the same name must not be picked up by a machine that once used this one.
+        for machine in &mut next.machines {
+            if machine.config.virtual_network.eq_ignore_ascii_case(&canonical) {
+                machine.config.virtual_network.clear();
+            }
+        }
         self.commit(next)
     }
 

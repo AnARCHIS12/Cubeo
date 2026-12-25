@@ -790,6 +790,9 @@ pub struct SnapshotHardware {
     pub cpus: u16,
     pub memory_mib: u32,
     pub network: Network,
+    /// Which named network the machine was on. A snapshot without it comes back unplugged.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub virtual_network: String,
     #[serde(default, skip_serializing_if = "DisplayAdapter::is_auto")]
     pub display: DisplayAdapter,
     #[serde(default = "one_monitor", skip_serializing_if = "is_one_monitor")]
@@ -826,6 +829,7 @@ impl SnapshotHardware {
     /// Unplug every adapter, as `Definition::disconnect_network` does for a machine.
     pub fn disconnect_network(&mut self) {
         self.network = Network::Disconnected;
+        self.virtual_network.clear();
         self.extra_adapters.iter_mut().for_each(|adapter| adapter.enabled = false);
     }
 
@@ -835,6 +839,11 @@ impl SnapshotHardware {
             cpus: config.cpus,
             memory_mib: config.memory_mib,
             network: config.network,
+            virtual_network: if config.network == Network::Named {
+                config.virtual_network.clone()
+            } else {
+                String::new()
+            },
             display: config.display,
             monitors: config.monitors,
             serial: config.serial,
@@ -857,7 +866,9 @@ impl SnapshotHardware {
         config.guest = self.guest.clone();
         config.cpus = self.cpus;
         config.memory_mib = self.memory_mib;
-        config.network = if self.network == Network::Named && config.virtual_network.is_empty() {
+        // Never keep the machine's current network name: it may be less isolated than the snapshot's.
+        config.virtual_network = self.virtual_network.clone();
+        config.network = if self.network == Network::Named && self.virtual_network.is_empty() {
             Network::Disconnected
         } else {
             self.network
@@ -1387,6 +1398,21 @@ mod tests {
         let adapter = NetworkAdapter { enabled: true, mode: Network::Named, card: Default::default(), delay_ms: 0 };
         let config = Definition { name: "Lab".into(), extra_adapters: vec![adapter], ..Default::default() };
         assert!(matches!(config.validate(), Err(Invalid::AdapterNetwork)));
+    }
+
+    #[test]
+    fn a_snapshot_brings_back_its_own_named_network_not_the_current_one() {
+        let named =
+            |name: &str| Definition { network: Network::Named, virtual_network: name.into(), ..Default::default() };
+        let saved = SnapshotHardware::from_definition(&named("sandbox"));
+        let mut config = named("office");
+        saved.apply_to(&mut config);
+        assert_eq!((config.network, config.virtual_network.as_str()), (Network::Named, "sandbox"));
+        let mut unknown = saved;
+        unknown.virtual_network.clear();
+        let mut config = named("office");
+        unknown.apply_to(&mut config);
+        assert_eq!(config.network, Network::Disconnected);
     }
 
     #[test]

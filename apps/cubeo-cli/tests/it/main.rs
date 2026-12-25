@@ -1215,11 +1215,14 @@ fn named_virtual_networks_cli_lifecycle_and_qemu_preview() {
     assert!(!run(&["network", "delete", "subnet-a"]).status.success());
     assert!(!run(&["network", "delete", "subnet-a", "--confirm"]).status.success());
 
-    assert!(run(&["edit", id, "--network", "disconnected", "--virtual-network", ""]).status.success());
+    // A name left on a machine that moved off the network is dropped with the network.
+    assert!(run(&["edit", id, "--network", "disconnected"]).status.success());
     let deleted = run(&["network", "delete", "subnet-a", "--confirm"]);
     assert!(deleted.status.success(), "{}", String::from_utf8_lossy(&deleted.stderr));
     assert_eq!(
         serde_json::from_slice::<Value>(&run(&["network", "list"]).stdout).unwrap()["networks"],
         serde_json::json!([])
     );
+    let explained: Value = serde_json::from_slice(&run(&["config", id, "--explain"]).stdout).unwrap();
+    assert!(!explained.to_string().contains("subnet-a"), "{explained}");
 }
