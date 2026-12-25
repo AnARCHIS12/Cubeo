@@ -444,7 +444,7 @@ impl Page {
             }
             for user in item.used_by.iter().take(3) {
                 let label = format!("Go to {}", user.name);
-                if Button::new(label).icon(IconId::new("arrow_right")).variant(Variant::SECONDARY).show(ui).clicked() {
+                if Button::new(label).variant(Variant::SECONDARY).show(ui).clicked() {
                     event = Some(Event::GoTo(user.id));
                 }
             }

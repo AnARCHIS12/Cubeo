@@ -845,7 +845,10 @@ impl Editor {
             }
             if new
                 && self.setup_step < 3
-                && action(ui, super::i18n::tr("Next", "Suivant", "Siguiente", "Sekva"), "arrow_right", Variant::PRIMARY)
+                && Button::new(super::i18n::tr("Next", "Suivant", "Siguiente", "Sekva"))
+                    .variant(Variant::PRIMARY)
+                    .show(ui)
+                    .clicked()
             {
                 self.setup_step += 1;
             }
@@ -935,12 +938,17 @@ impl Editor {
                 "Choose an installer for suggested settings, or step through the wizard."
             },
         );
+        super::brand_rule(ui);
         ui.add_space(10.);
         ui.horizontal_wrapped(|ui| {
             for idx in 0..4 {
                 let variant = if self.setup_step == idx { Variant::PRIMARY } else { Variant::SECONDARY };
                 let step = Button::new(super::i18n::wizard_step(idx)).variant(variant).checked(self.setup_step == idx);
-                if step.show(ui).clicked() {
+                let step = step.show(ui);
+                if self.setup_step == idx {
+                    super::underline(ui, step.rect);
+                }
+                if step.clicked() {
                     self.setup_step = idx;
                 }
             }
@@ -948,8 +956,9 @@ impl Editor {
         ui.add_space(12.);
         match self.setup_step {
             0 => {
-                super::section(
+                super::band(
                     ui,
+                    &crate::art::MEDIA,
                     super::i18n::tr("Installer image", "Image d'installation", "Imagen de instalación", "Instalbildo"),
                 );
                 ui.horizontal_wrapped(|ui| {
@@ -977,21 +986,25 @@ impl Editor {
                     caption(ui, &self.hint);
                 }
                 ui.add_space(super::gaps(ui).section);
-                super::section(ui, super::i18n::tr("Machine", "Machine", "Máquina", "Maŝino"));
+                super::band(ui, &crate::art::GENERAL, super::i18n::tr("Machine", "Machine", "Máquina", "Maŝino"));
                 self.general(ui, focus);
             }
             1 => {
-                super::section(ui, super::i18n::tr("Hardware", "Matériel", "Hardware", "Aparataro"));
+                super::band(ui, &crate::art::SYSTEM, super::i18n::tr("Hardware", "Matériel", "Hardware", "Aparataro"));
                 self.hardware(ui);
             }
             2 => {
                 if super::MANAGED_DISK_HOST {
-                    super::section(ui, super::i18n::tr("Storage", "Stockage", "Almacenamiento", "Konservejo"));
+                    super::band(
+                        ui,
+                        &crate::art::STORAGE,
+                        super::i18n::tr("Storage", "Stockage", "Almacenamiento", "Konservejo"),
+                    );
                     self.disk_capacity(ui);
                     ui.add_space(12.);
                 }
                 if super::DISK_NETWORK_HOST {
-                    super::section(ui, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
+                    super::band(ui, &crate::art::NETWORK, super::i18n::tr("Network", "Réseau", "Red", "Reto"));
                     self.network_choices(ui);
                 }
                 if !super::MANAGED_DISK_HOST && !super::DISK_NETWORK_HOST {
@@ -999,7 +1012,7 @@ impl Editor {
                 }
             }
             _ => {
-                super::section(ui, super::i18n::tr("Summary", "Résumé", "Resumen", "Resumo"));
+                super::band(ui, &crate::art::LOG, super::i18n::tr("Summary", "Résumé", "Resumen", "Resumo"));
                 readout(ui, super::i18n::tr("Name", "Nom", "Nombre", "Nomo"), &self.name);
                 readout(
                     ui,

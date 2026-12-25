@@ -92,6 +92,14 @@ const UNLIT_SCREEN: egui::Color32 = egui::Color32::from_gray(13);
 const BRAND_ORANGE: egui::Color32 = egui::Color32::from_rgb(0xfb, 0x92, 0x3c);
 /// How thick that line is: a dimension of the brand's own drawing.
 const BRAND_LINE: f32 = 3.0;
+/// The room under the dialog footer's buttons.
+const FOOTER_FOOT: i8 = 6;
+/// The colour icon of a band: a dimension of the band's own drawing.
+const BAND_ICON: f32 = 20.0;
+/// The orange down a band's left edge: a dimension of the band's own drawing.
+const BAND_STRIPE: f32 = 4.0;
+/// The room inside a band.
+const BAND_MARGIN: egui::Margin = egui::Margin::symmetric(10, 5);
 /// What this host's managed disk is, as shown beside its capacity.
 const DISK_FORMAT: &str = if HYPERV_MANAGED_HOST {
     "VHDX"
@@ -1462,7 +1470,11 @@ impl Desktop {
                     if is_editor && let Some(editor) = &mut self.editor {
                         let session_open = !BACKGROUND_HOST && self.session.is_some();
                         let status = &self.host.status;
-                        Panel::bottom("editor actions").resizable(false).show(ui, |ui| {
+                        // The footer keeps the dialog's own surface, set off by the brand line.
+                        let footer =
+                            egui::Frame::NONE.inner_margin(egui::Margin { bottom: FOOTER_FOOT, ..Default::default() });
+                        Panel::bottom("editor actions").resizable(false).frame(footer).show(ui, |ui| {
+                            brand_rule(ui);
                             self.editor_action =
                                 ui.push_id(editor.id, |ui| editor.actions(ui, status, session_open)).inner;
                         });
@@ -1602,6 +1614,33 @@ fn caption(ui: &mut Ui, value: &str) {
 /// Something that went wrong, said on the page: the theme's failure mark beside the words, read out as an alert.
 fn problem(ui: &mut Ui, message: &str) {
     Notice::new(Tone::Bad, message.to_owned()).announce(Politeness::Assertive).show(ui);
+}
+
+/// The brand line across the width that is left, to set a part of a page apart.
+fn brand_rule(ui: &mut Ui) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), BRAND_LINE), egui::Sense::hover());
+    ui.painter().rect_filled(rect, 0.0, BRAND_ORANGE);
+}
+
+/// The brand line under a widget: the step the wizard is on.
+fn underline(ui: &Ui, rect: egui::Rect) {
+    ui.painter().hline(rect.x_range(), rect.bottom() + BRAND_LINE, (BRAND_LINE, BRAND_ORANGE));
+}
+
+/// A titled band with its colour icon and the brand's orange down its left edge.
+fn band(ui: &mut Ui, logo: &'static guest_icons::Logo, name: &str) {
+    let fill = ui.visuals().widgets.inactive.weak_bg_fill;
+    let band = egui::Frame::NONE.fill(fill).inner_margin(BAND_MARGIN).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(BAND_ICON), egui::Sense::hover());
+            logo.draw(ui.painter(), rect);
+            Text::new(name.to_owned()).role(TypeRole::Title).show(ui);
+        });
+    });
+    let edge = band.response.rect;
+    let stripe = egui::Rect::from_min_size(edge.min, egui::vec2(BAND_STRIPE, edge.height()));
+    ui.painter().rect_filled(stripe, 0.0, BRAND_ORANGE);
 }
 
 fn section(ui: &mut Ui, value: &'static str) {
