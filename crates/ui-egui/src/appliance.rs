@@ -1,4 +1,5 @@
 //! Preview an appliance without touching its disks; only an explicit import starts a background copy.
+use super::Checked as _;
 use super::*;
 use boxcraft_engine::{Appliance, Architecture, Firmware, import_check, import_notes, name_taken};
 use craft_ui::choice::Checkbox;
@@ -189,7 +190,7 @@ impl Preview {
                 };
                 let chosen = self.form.firmware == Some(firmware);
                 let variant = if chosen { Variant::PRIMARY } else { Variant::SECONDARY };
-                if Button::new(firmware.label()).selected(chosen).variant(variant).enabled(offered).show(ui).clicked() {
+                if Button::new(firmware.label()).checked(chosen).variant(variant).enabled(offered).show(ui).clicked() {
                     self.form.firmware = Some(firmware);
                 }
             }

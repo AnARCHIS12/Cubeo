@@ -1,3 +1,4 @@
+use super::Checked as _;
 use super::*;
 use crate::drives::{Request, clone_supported, snapshots_supported};
 use boxcraft_engine::{boot_desktop, live_compatibility, local_label};
@@ -1676,7 +1677,7 @@ impl Desktop {
                 let chosen = target.as_ref() == Some(&d.id);
                 let label = format!("{}   ·   {}", d.id, d.label);
                 if Button::new(label)
-                    .selected(chosen)
+                    .checked(chosen)
                     .enabled(d.blocked.is_none())
                     .variant(if chosen { Variant::PRIMARY } else { Variant::SECONDARY })
                     .show(ui)

@@ -1,4 +1,5 @@
 //! Stage edits until the whole set of loopback rules can be saved atomically.
+use super::Checked as _;
 use super::*;
 use crate::drives::Response;
 use boxcraft_engine::{Forward, Machine, Network, Transport};
@@ -29,7 +30,7 @@ impl Row {
             for (protocol, label) in [(Transport::Tcp, "TCP"), (Transport::Udp, "UDP")] {
                 let selected = protocol == self.protocol;
                 if Button::new(label)
-                    .selected(selected)
+                    .checked(selected)
                     .variant(if selected { Variant::PRIMARY } else { Variant::SECONDARY })
                     .show(ui)
                     .clicked()

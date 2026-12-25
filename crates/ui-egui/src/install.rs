@@ -1,4 +1,5 @@
 //! Review the exact machine and target before giving an installer write access.
+use super::Checked as _;
 use super::*;
 use crate::drives::{Request, Response};
 use boxcraft_engine::{
@@ -431,7 +432,7 @@ impl Review {
                     let selected = mode == self.mode;
                     if Button::new(name)
                         .variant(if selected { Variant::PRIMARY } else { Variant::SECONDARY })
-                        .selected(selected)
+                        .checked(selected)
                         .enabled(mode != Mode::Guided || (guided_host && eligibility.is_ok()))
                         .show(ui)
                         .clicked()

@@ -1,5 +1,6 @@
 //! Add a machine or disk made elsewhere. Choosing a file reads its settings and disk header and shows
 //! what was found; only Import copies the disk, in the background, and the source is never changed.
+use super::Checked as _;
 use super::*;
 use boxcraft_engine::{Architecture, Existing, ExistingKind, Firmware, import_check, inspect_existing};
 use craft_ui::choice::Checkbox;
@@ -79,7 +80,7 @@ pub(super) const IMPORT_ENGINE: &str = "Disk engine   ·   QEMU. An import alway
 /// One of a row of exclusive choices. The chosen one is filled and reported as selected.
 pub(super) fn choice(ui: &mut Ui, label: &'static str, chosen: bool) -> bool {
     let variant = if chosen { Variant::PRIMARY } else { Variant::SECONDARY };
-    Button::new(label).selected(chosen).variant(variant).show(ui).clicked()
+    Button::new(label).checked(chosen).variant(variant).show(ui).clicked()
 }
 
 /// The file types the dialog offers, as the engine tells them apart.

@@ -1,3 +1,4 @@
+use super::Checked as _;
 use super::{action, caption, heading};
 use boxcraft_engine::{
     Architecture, BootMenu, Clipboard, Clock, CpuModel, DataDisk, Definition, DiskController, DisplayAdapter, Firmware,
@@ -925,7 +926,6 @@ impl Editor {
                 }
             }
         }
-        heading(ui, super::i18n::modal_title("new_vm"));
         caption(
             ui,
             if super::APPLE_MANAGED_HOST {
@@ -938,7 +938,8 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             for idx in 0..4 {
                 let variant = if self.setup_step == idx { Variant::PRIMARY } else { Variant::SECONDARY };
-                if Button::new(super::i18n::wizard_step(idx)).variant(variant).show(ui).clicked() {
+                let step = Button::new(super::i18n::wizard_step(idx)).variant(variant).checked(self.setup_step == idx);
+                if step.show(ui).clicked() {
                     self.setup_step = idx;
                 }
             }
@@ -1459,7 +1460,7 @@ impl Editor {
                 let automatic = self.render_node.is_none();
                 if Button::new("Automatic")
                     .variant(if automatic { Variant::PRIMARY } else { Variant::SECONDARY })
-                    .selected(automatic)
+                    .checked(automatic)
                     .show(ui)
                     .clicked()
                 {
@@ -1473,7 +1474,7 @@ impl Editor {
                     }
                     let mut button = Button::new(label)
                         .variant(if chosen { Variant::PRIMARY } else { Variant::SECONDARY })
-                        .selected(chosen);
+                        .checked(chosen);
                     if !node.accessible {
                         button = button.enabled(false).tooltip(TooltipSpec::new(node.path.clone()).disabled_text(
                             "Cubeo cannot open this node. Join the group that owns it, usually render.",
@@ -1557,7 +1558,7 @@ impl Editor {
                         for mode in Network::ALL {
                             if Button::new(mode.label())
                                 .variant(if adapter.mode == mode { Variant::PRIMARY } else { Variant::SECONDARY })
-                                .selected(adapter.mode == mode)
+                                .checked(adapter.mode == mode)
                                 .enabled(adapter.enabled && network_offered(mode))
                                 .show(ui)
                                 .clicked()
@@ -2091,7 +2092,7 @@ impl Editor {
                 let selected = self.processor.nested == choice;
                 if Button::new(label)
                     .variant(if selected { Variant::PRIMARY } else { Variant::SECONDARY })
-                    .selected(selected)
+                    .checked(selected)
                     .enabled(choice != Some(true) || host.is_ok())
                     .show(ui)
                     .clicked()
@@ -2130,7 +2131,7 @@ impl Editor {
             for mode in Network::ALL {
                 if Button::new(mode.label())
                     .variant(if self.network == mode { Variant::PRIMARY } else { Variant::SECONDARY })
-                    .selected(self.network == mode)
+                    .checked(self.network == mode)
                     .enabled(network_offered(mode))
                     .show(ui)
                     .clicked()
@@ -2185,7 +2186,7 @@ impl Editor {
                 let chosen = self.bridge == uplink.name;
                 if Button::new(format!("{} ({})", uplink.name, uplink.kind.label()))
                     .variant(if chosen { Variant::PRIMARY } else { Variant::SECONDARY })
-                    .selected(chosen)
+                    .checked(chosen)
                     .enabled(uplink.refused.is_none())
                     .show(ui)
                     .clicked()
@@ -2270,7 +2271,7 @@ fn choices_where<T: Copy + PartialEq>(
             let selected = choice == *current;
             let mut button = Button::new(title(choice))
                 .variant(if selected { Variant::PRIMARY } else { Variant::SECONDARY })
-                .selected(selected);
+                .checked(selected);
             if let Some(reason) = off(choice) {
                 button = button.enabled(false).tooltip(TooltipSpec::new(title(choice)).disabled_text(reason));
             }

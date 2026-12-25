@@ -1647,6 +1647,18 @@ struct RemoveWhenOff {
 /// How long a disk to be trashed may stay held after its guest has stopped before the removal is given up.
 const RELEASE_WAIT: Duration = Duration::from_secs(30);
 
+/// A choice among several. The light theme draws a chosen button like the others, so it gets a tick.
+trait Checked: Sized {
+    fn checked(self, chosen: bool) -> Self;
+}
+
+impl Checked for Button<'_> {
+    fn checked(self, chosen: bool) -> Self {
+        let button = self.selected(chosen);
+        if chosen { button.icon(IconId::new("check")) } else { button }
+    }
+}
+
 fn action(ui: &mut Ui, text: &'static str, icon: &'static str, variant: Variant) -> bool {
     Button::new(text).icon(IconId::new(icon)).variant(variant).show(ui).clicked()
 }
