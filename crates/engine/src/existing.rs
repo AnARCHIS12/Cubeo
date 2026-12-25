@@ -68,6 +68,9 @@ pub struct Existing {
     pub firmware: Option<Firmware>,
     pub cpus: Option<u16>,
     pub memory_mib: Option<u32>,
+    /// The files a libvirt XML names as its disks. They can be anywhere, so they are shown before the import.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_disks: Vec<std::path::PathBuf>,
 }
 
 const CHOOSE: &str = "Choose a .boxcraft archive, a .vbox, .vmx or libvirt .xml machine file, or a standalone .img, .raw, .qcow2, .vdi, .vhd or .vmdk disk";
@@ -91,6 +94,7 @@ pub fn inspect_existing(path: &Path) -> Result<Existing, String> {
             firmware: Some(summary.firmware),
             cpus: Some(summary.cpus),
             memory_mib: Some(summary.memory_mib),
+            source_disks: Vec::new(),
         });
     }
     let (disks, settings) = match kind {
@@ -101,6 +105,10 @@ pub fn inspect_existing(path: &Path) -> Result<Existing, String> {
         ExistingKind::Disk => storage::open_standalone_disk(path).map(|raw| (vec![raw], None)),
     }
     .map_err(|error| error.to_string())?;
+    let source_disks = match kind {
+        ExistingKind::Libvirt => storage::libvirt_disk_paths(path).map_err(|error| error.to_string())?,
+        _ => Vec::new(),
+    };
     let mut disks = disks.into_iter();
     let raw = disks.next().ok_or("The source has no system disk")?;
     let disk_bytes = raw.bytes;
@@ -121,6 +129,7 @@ pub fn inspect_existing(path: &Path) -> Result<Existing, String> {
             firmware: Some(settings.firmware),
             cpus: Some(settings.cpus),
             memory_mib: Some(settings.memory_mib),
+            source_disks,
         },
         None => Existing {
             kind,
@@ -136,6 +145,7 @@ pub fn inspect_existing(path: &Path) -> Result<Existing, String> {
             firmware: None,
             cpus: None,
             memory_mib: None,
+            source_disks,
         },
     })
 }

@@ -635,6 +635,15 @@ pub(super) fn export_archive(
     Ok((destination, manifest))
 }
 
+/// Hardware saved with a snapshot is applied on restore, so it must be as valid as the machine's own.
+fn check_archived_hardware(config: &Definition, saved: &boxcraft_model::SnapshotHardware) -> Result<(), Error> {
+    let mut hardware = saved.clone();
+    hardware.disconnect_network();
+    let mut restored = config.clone();
+    hardware.apply_to(&mut restored);
+    restored.validate().map_err(|err| Error::Disk(format!("Invalid snapshot settings in archive: {err}")))
+}
+
 fn verify_uefi_vars_size(actual: u64, expected: u64) -> Result<(), Error> {
     if actual != expected {
         return Err(Error::Disk(format!(
@@ -831,6 +840,10 @@ pub(super) fn import_archive(
             fs::remove_file(&extracted_meta)?;
             let meta: tx::SnapshotMeta = serde_json::from_slice(&raw)
                 .map_err(|err| Error::Disk(format!("Invalid snapshot metadata in archive: {err}")))?;
+            if meta.version != 1 {
+                return Err(Error::Appliance("Unsupported snapshot metadata version in archive"));
+            }
+            check_archived_hardware(&config, &meta.hardware)?;
             if meta.disk.gib != new_system_disk.gib
                 || meta.disk.architecture != new_system_disk.architecture
                 || meta.disk.firmware != new_system_disk.firmware
@@ -1336,6 +1349,15 @@ mod tests {
         let mut restored = Definition::default();
         hardware.apply_to(&mut restored);
         assert!(restored.network == Network::Disconnected && restored.extra_adapters.iter().all(|a| !a.enabled));
+    }
+
+    #[test]
+    fn snapshot_settings_from_an_archive_are_validated_like_the_machine() {
+        let config = Definition { name: "Lab".into(), ..Definition::default() };
+        let mut hardware = boxcraft_model::SnapshotHardware::from_definition(&config);
+        check_archived_hardware(&config, &hardware).unwrap();
+        hardware.cpus = 0;
+        assert!(check_archived_hardware(&config, &hardware).unwrap_err().to_string().contains("snapshot settings"));
     }
 
     #[test]

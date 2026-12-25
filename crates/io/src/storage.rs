@@ -3100,6 +3100,13 @@ mod platform {
     }
 }
 
+/// The disk files a libvirt domain XML names, to show before an import. Call it once `open_libvirt` has
+/// accepted the file.
+pub fn libvirt_disk_paths(path: &Path) -> Result<Vec<PathBuf>, Error> {
+    let mut descriptor = std::fs::File::open(path)?;
+    Ok(crate::appliance::libvirt::read(&mut descriptor)?.disks.into_iter().map(|disk| disk.path).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::validate_name;

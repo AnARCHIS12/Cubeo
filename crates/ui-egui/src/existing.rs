@@ -196,6 +196,20 @@ impl Review {
         if !machine && !self.found.disk_bytes.is_multiple_of(1 << 30) {
             caption(ui, "The managed disk capacity rounds up to a whole GiB.");
         }
+        if !self.found.source_disks.is_empty() {
+            caption(
+                ui,
+                super::i18n::tr(
+                    "Disk files the XML names. Check them: they will be copied into the machine.",
+                    "Fichiers disques désignés par le XML. Vérifiez-les : ils seront copiés dans la machine.",
+                    "Archivos de disco indicados por el XML. Compruébelos: se copiarán en la máquina.",
+                    "Diskaj dosieroj nomitaj de la XML. Kontrolu ilin: ili estos kopiitaj en la maŝinon.",
+                ),
+            );
+            for disk in &self.found.source_disks {
+                Text::new(disk.display().to_string()).show(ui);
+            }
+        }
         for bytes in &self.found.data_disk_bytes {
             ui.horizontal(|ui| {
                 caption(ui, "Data disk");
@@ -416,6 +430,7 @@ mod tests {
             firmware,
             cpus: None,
             memory_mib: None,
+            source_disks: Vec::new(),
         }
     }
 

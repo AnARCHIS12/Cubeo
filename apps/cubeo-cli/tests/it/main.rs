@@ -1052,6 +1052,7 @@ fn cli_inspects_and_imports_cold_libvirt_domain_xml_with_extensionless_qcow2_dis
     assert!(inspected.status.success(), "{}", String::from_utf8_lossy(&inspected.stderr));
     let info: Value = serde_json::from_slice(&inspected.stdout).unwrap();
     assert_eq!(info["kind"], "libvirt");
+    assert_eq!(info["source_disks"].as_array().map(Vec::len), Some(1), "the files to be copied are listed: {info}");
     assert_eq!(info["name"], "GNOME Boxes Fedora");
     assert_eq!(info["cpus"], 2);
     assert_eq!(info["memory_mib"], 1024);
