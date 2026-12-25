@@ -5,7 +5,6 @@ Needs pandoc, and `gh` for the list of releases (or --releases FILE with the sam
 The pages load nothing from another server.
 """
 import argparse
-import hashlib
 import html
 import json
 import re
@@ -95,11 +94,11 @@ WORDS = {
     "build": ("Build it yourself", "Compiler soi-même", "Compilarlo", "Kompili mem"),
     "build2": ("Rust 1.95 or newer, Git and QEMU.", "Rust 1.95 ou plus, Git et QEMU.",
                "Rust 1.95 o superior, Git y QEMU.", "Rust 1.95 aŭ pli nova, Git kaj QEMU."),
-    "machine": ("", "Traduction automatique : en cas de doute, la version anglaise fait foi.",
-                "Traducción automática: en caso de duda, vale la versión inglesa.",
-                "Aŭtomata traduko: en kazo de dubo validas la angla versio."),
-    "english": ("The documentation is in English.", "La documentation est en anglais.",
-                "La documentación está en inglés.", "La dokumentado estas en la angla."),
+    "english": ("The documentation is only in English for now: translations are not there yet.",
+                "Pour l'instant, la documentation n'est qu'en anglais : les traductions ne sont pas encore là.",
+                "Por ahora, la documentación solo está en inglés: las traducciones aún no están.",
+                "Nuntempe la dokumentado estas nur en la angla: la tradukoj ankoraŭ mankas."),
+    "contribute": ("You can contribute.", "Vous pouvez contribuer.", "Puedes contribuir.", "Vi povas kontribui."),
     "license": ("MIT or Apache-2.0 licence. Nothing on this site comes from another server.",
                 "Licence MIT ou Apache-2.0. Rien sur ce site ne vient d'un autre serveur.",
                 "Licencia MIT o Apache-2.0. Nada en este sitio viene de otro servidor.",
@@ -232,15 +231,6 @@ def doc_link(match):
     return match.group(0)
 
 
-def translation(doc, lang, source):
-    """The stored translation of a page, while it was made from the current English text."""
-    path = ROOT / "docs" / "i18n" / "site" / lang / f"{doc}.html"
-    if not path.is_file():
-        return None
-    first, _, body = path.read_text(encoding="utf-8").partition("\n")
-    return body if first == f"<!-- en: {hashlib.sha256(source.encode()).hexdigest()} -->" else None
-
-
 def prepare(body):
     """Pictures copied and links rewritten for the website."""
     body = re.sub(r'<img src="([^"]+)"[^>]*>', lambda m: "" if Path(m[1]).name in STALE else m[0], body)
@@ -261,19 +251,9 @@ def docs_pages():
 
     for doc, label in DOCS:
         source = (ROOT / "docs" / f"{doc}.md").read_text(encoding="utf-8")
-        english = markdown(source)
-        bodies = []
-        for lang in LANGS:
-            text = english if lang == "en" else translation(doc, lang, source)
-            # Which note goes with the text: none for English, "machine translation", or "in English".
-            note = "" if lang == "en" else t("machine" if text else "english", "p")
-            hidden = "" if lang == "en" else " hidden"
-            body = prepare(text or english)
-            if lang != "en":
-                # The four texts share one page: each language needs anchors of its own.
-                body = re.sub(r'(\bid="|href="#)', lambda m: f"{m[1]}{lang}--", body)
-            bodies.append(f'<div class="body" data-body="{lang}"{hidden}>{note}{body}</div>')
-        content = f'<div class="docs">{toc(doc)}<article class="window">{"".join(bodies)}</article></div>'
+        note = f'<p>{t("english")} <a href="{BLOB}CONTRIBUTING.md">{t("contribute")}</a></p>'
+        article = f'<article class="window"><div class="body">{prepare(markdown(source))}</div></article>'
+        content = f'{note}<div class="docs">{toc(doc)}{article}</div>'
         page(f"doc-{doc.lower()}.html", f"Cubeo · {label}", "docs", content)
         if doc == DOCS[0][0]:
             page("docs.html", "Cubeo · Documentation", "docs", content)

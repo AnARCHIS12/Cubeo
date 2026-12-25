@@ -7,16 +7,8 @@ function show(lang) {
     const text = words[lang][el.dataset.t];
     if (text) el.textContent = text;
   }
-  for (const body of document.querySelectorAll("[data-body]")) {
-    body.hidden = body.dataset.body !== lang;
-  }
   for (const button of document.querySelectorAll(".lang button")) {
     button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
-  }
-  const anchor = location.hash.slice(1);
-  if (anchor) {
-    const target = document.getElementById(`${lang}--${anchor}`) || document.getElementById(anchor);
-    if (target) target.scrollIntoView();
   }
   try { localStorage.setItem("lang", lang); } catch (error) { console.warn("Language not kept:", error); }
 }
