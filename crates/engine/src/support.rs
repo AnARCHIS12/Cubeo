@@ -23,6 +23,7 @@ Removed or replaced
 - Your home folder, the library folder and shared-folder paths.
 - MAC addresses, and the part of each machine ID the MAC address is
   derived from.
+- The notes of a machine, which can hold anything you typed there.
 
 Never included
 - Guest disk contents, firmware variables, snapshots, screenshots, serial
@@ -222,6 +223,9 @@ impl Manager {
             for share in definition["shares"].as_array_mut().into_iter().flatten() {
                 share["path"] = json!("<shared folder>");
             }
+            if !machine.config.notes.is_empty() {
+                definition["config"]["notes"] = json!("<removed>");
+            }
             let log = self.launch_log(machine.id);
             let mut entry = json!({
                 "definition": definition,
@@ -266,7 +270,8 @@ mod tests {
     fn bundle_keeps_names_and_sizes_and_leaves_out_paths_macs_and_disk_contents() {
         let root = tempfile::tempdir().unwrap();
         let mut manager = Manager::open(Some(root.path().join("lab.json"))).unwrap();
-        let id = manager.create(Definition { name: "QA desktop".into(), ..Definition::default() }).unwrap();
+        let notes = "router login is hunter2".to_owned();
+        let id = manager.create(Definition { name: "QA desktop".into(), notes, ..Definition::default() }).unwrap();
         manager.create(Definition { name: "Unselected VM".into(), ..Definition::default() }).unwrap();
         let share = "/home/alice/Private Docs";
         // Shares and a disk are set in memory: saving would resolve and allocate on this host.
@@ -324,6 +329,7 @@ mod tests {
             &root.path().to_string_lossy(),
             "GUEST-DISK-CONTENT",
             "Unselected VM",
+            "hunter2",
         ] {
             assert!(!all.contains(secret), "{secret} in {all}");
         }
