@@ -2669,7 +2669,9 @@ pub fn start(plan: Boot<'_>) -> Result<LiveSession, String> {
 /// Until the state is loaded and deleted the guest does not run, so a failure leaves both as they were.
 pub fn resume(plan: Boot<'_>) -> Result<LiveSession, String> {
     let saved = suspend::Saved::load(plan.dir)?;
+    let config = saved.launch.agent_kept(plan.config);
     let plan = Boot {
+        config: &config,
         optical: saved.launch.optical.as_deref(),
         installer: saved.launch.installer,
         disc_prompt: saved.launch.disc_prompt,
