@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Reliability fixes taken from the original project:
+
+- A start that is refused no longer replaces your automatic snapshots, and a forwarded port already in use is reported first.
+- Restoring a snapshot after an interruption keeps its origin, and disks of an interrupted machine can be worked on once it is stopped.
+- The files of a running download cannot be deleted.
+- Guided Windows setup checks the answers before preparing anything, and limits the user name to 20 characters.
+- Windows 3.11, NT Server and Server 2003 machines no longer get the guest agent channel.
+- Fixes in the serial terminal.
+- Support bundles no longer contain the notes of your machines.
+
 - Cubeo is for Linux only. The FreeBSD build and packaging are removed, since no machine could run there. FreeBSD can still be installed in a machine.
 
 ## 0.1.3 (2026-12-25)

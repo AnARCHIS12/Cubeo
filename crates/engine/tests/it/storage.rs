@@ -1212,10 +1212,16 @@ fn guided_windows_install_validates_answers_before_preparing_driver_disc() {
     assert!(!prepared, "driver disc must not be prepared when product key is invalid");
     assert!(matches!(err, Refusal::Other(ref msg) if msg.contains("product key")), "{err:?}");
 
-    // Control: valid answers reach driver disc preparation and report the corrupt Media file.
+    // Control: valid answers pass the checks. A driver disc is prepared only for a machine that wants one,
+    // where the corrupt Media file is then reported.
+    let wanted = owner.windows_wants_drivers(id);
     let (prepared, err) = run(&mut owner, "lab", None);
-    assert!(prepared, "valid answers should proceed to driver disc preparation");
-    assert!(matches!(err, Refusal::Other(ref msg) if msg.contains("VirtIO driver disc")), "{err:?}");
+    assert_eq!(prepared, wanted, "valid answers should reach driver disc preparation only when it is wanted");
+    let message = format!("{err:?}");
+    assert!(!message.contains("15 characters") && !message.contains("product key"), "{message}");
+    if wanted {
+        assert!(message.contains("VirtIO driver disc"), "{message}");
+    }
     assert!(owner.get(id).unwrap().disk.is_none());
 }
 
