@@ -10,6 +10,25 @@ The [feature matrix](docs/FEATURES.md) tracks scope. A milestone is complete onl
 | M3 · advanced labs | Operate, protect and automate several interacting machines. | Exercise network shaping, specialist peripherals, accelerated rendering, protected VMs, recordings, background jobs, guest automation and API access. |
 | M4 · connected environments | Move workloads across managed hosts, clouds and local clusters. | Test remote inventory and roles, transfers, cloud workflows, shared services, physical migration, containers and Kubernetes. Repeat the reference audit including historical workflows. |
 
+## To bring from BoxCraft
+
+Functions the original project added after our fork that are worth taking. None of them is in Cubeo yet, or only in part. Commit numbers are BoxCraft's; reviewed on 27 December 2026.
+
+| Order | Function | BoxCraft commits | Matrix ID |
+| --- | --- | --- | --- |
+| 1 | Import VirtualBox machines with their snapshot trees (VDI, VHD, VMDK) | `73f0fe0`, `e179159`, `e24214c` | VM08 |
+| 2 | VirtIO drivers and guest agent for Windows on x86-64 | `a1ea4a3` | GUEST01 |
+| 3 | Clone a machine with several disks, with its snapshot history | `95e7407` | SNAP03, SNAP05 |
+| 4 | Disposable run that keeps no changes | `eb1595c` | SNAP |
+| 5 | Try the attached ISO first | `affab29` | RUN01 |
+| 6 | Console scaling preference and configurable release shortcut | `d848509`, `8a356f2` | VIEW |
+| 7 | Saved USB devices for a machine | `4e0d5ff` | DEV |
+| 8 | CPU model, mitigation flags and machine type; threads and core pinning | `36dec00`, `a772bc2` | DEV01 |
+| 9 | Edit snapshot descriptions in the window | `f34f53f` | SNAP04 |
+| 10 | Pause an idle machine and wake it on use (saves processor time, not memory) | `bfa0fbd` | RUN |
+
+Not planned: fixes for Windows or macOS hosts, remote access and Proxmox additions unless someone needs them, and the move to the `craft-libs` crates, which brings no new function but will make later changes harder to take.
+
 ## M1 progress and release checks
 
 On a Linux x86-64 development host we installed Ubuntu Server 24.04.5 automatically and 32-bit Alpine 3.25.1 manually. Both accepted a login from disk and retained a marker across a cold boot. We restored the Alpine marker from a snapshot, booted an independent clone and delivered a TCP message from a host loopback port to the guest. Closing the manager with Keep running and reconnecting preserved a paused guest. These runs are development evidence. The clean-host and interruption cases below remain release checks.
